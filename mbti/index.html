@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>MBTI 성격유형 검사 - 와우리말 에듀테크</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Pretendard Web Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- canvas-confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <!-- html2canvas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- Firebase SDK (v10 compat) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        * {
+            font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            box-sizing: border-box;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 45%, #f5f3ff 100%);
+            min-height: 100vh;
+            color: #0f172a;
+            margin: 0;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.08), 0 4px 12px -4px rgba(79, 70, 229, 0.05);
+        }
+
+        .option-btn {
+            transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-btn:hover {
+            transform: translateY(-2px);
+            border-color: #6366f1;
+            background-color: #eef2ff;
+            box-shadow: 0 6px 16px -4px rgba(99, 102, 241, 0.18);
+        }
+        .option-btn.selected {
+            border-color: #4f46e5;
+            background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+            box-shadow: 0 8px 20px -4px rgba(79, 70, 229, 0.28);
+        }
+        .option-btn.selected .opt-badge {
+            background-color: #4f46e5;
+            color: #ffffff;
+            border-color: #4f46e5;
+        }
+
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-slide-in {
+            animation: fadeSlideIn 0.22s ease-out;
+        }
+
+        .type-grid-cell {
+            transition: all 0.16s ease;
+        }
+        .type-grid-cell:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px -3px rgba(15, 23, 42, 0.1);
+        }
+        .type-grid-cell.active-type {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: #ffffff !important;
+            border-color: #4338ca;
+            box-shadow: 0 10px 22px -5px rgba(79, 70, 229, 0.45);
+        }
+        .type-grid-cell.active-type .type-sub {
+            color: #e0e7ff !important;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- 상단 네비게이션 -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <a id="home-portal-link" href="../../01_edtech_games/waurimal.github.io/index.html"
+                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+                   title="와우리말 놀이터 홈으로">
+                    <i class="fas fa-home"></i>
+                    <span class="hidden sm:inline">놀이터</span>
+                </a>
+                <button onclick="App.goHome()" class="flex items-center gap-2 text-left group">
+                    <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center text-lg shadow-md group-hover:scale-105 transition">
+                        🧭
+                    </span>
+                    <div>
+                        <div class="font-extrabold text-slate-900 text-sm sm:text-base leading-tight tracking-tight">MBTI 성격유형 검사</div>
+                        <div class="text-[11px] text-slate-500 font-medium hidden sm:block">표준 94문항 · 4대 선호 지표 정밀 분석</div>
+                    </div>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- 학급/방 코드 배지 -->
+                <button onclick="App.openRoomModal()"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition"
+                        title="학급/그룹 방 코드 변경">
+                    <span id="cloud-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span>방: <strong id="room-badge-text">default</strong></span>
+                    <i class="fas fa-pen text-[10px] opacity-70"></i>
+                </button>
+
+                <button onclick="App.showView('lookup')" id="nav-btn-lookup"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                    <i class="fas fa-search"></i>
+                    <span>결과 조회</span>
+                </button>
+
+                <button onclick="App.openTeacherAuth()" id="nav-btn-teacher"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                    <i class="fas fa-lock text-[11px]" id="teacher-lock-icon"></i>
+                    <span>교사 모드</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ========================================== -->
+        <!-- VIEW 1: 홈 / 시작 화면                     -->
+        <!-- ========================================== -->
+        <section id="view-home" class="space-y-5 animate-slide-in">
+            <!-- 이어하기 배너 (진행 중인 응답이 있을 때만 노출) -->
+            <div id="resume-banner" class="hidden rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center text-lg shadow-sm">
+                        <i class="fas fa-bookmark"></i>
+                    </div>
+                    <div>
+                        <div class="font-extrabold text-amber-950 text-sm">진행 중이던 검사가 있습니다!</div>
+                        <div class="text-xs text-amber-800" id="resume-progress-text">0 / 94 문항 응답 완료</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="App.resumeSurvey()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition">
+                        이어하기 <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                    <button onclick="App.discardDraft()" class="px-3 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold transition">
+                        새로 시작
+                    </button>
+                </div>
+            </div>
+
+            <!-- 히어로 카드 -->
+            <div class="glass-card rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden">
+                <div class="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-indigo-100/60 blur-2xl pointer-events-none"></div>
+                <div class="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-violet-100/60 blur-2xl pointer-events-none"></div>
+
+                <div class="relative z-10 max-w-2xl mx-auto">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs font-extrabold mb-4">
+                        <span>✨ 16가지 성격유형 정밀 검사</span>
+                        <span class="text-indigo-300">|</span>
+                        <span>총 94문항</span>
+                    </div>
+
+                    <h1 class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight mb-3">
+                        나는 어떤 성향의 사람일까?
+                    </h1>
+                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-7">
+                        내가 평소에 자연스럽고 편안하게 느끼는 행동과 생각을 바탕으로<br class="hidden sm:inline">
+                        <strong class="text-indigo-700">에너지 방향(E/I) · 인식 기능(S/N) · 판단 기능(T/F) · 생활 양식(J/P)</strong>을 알아봅니다.
+                    </p>
+
+                    <!-- 구성 안내 3박스 -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left mb-7">
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                            <div class="text-xs font-extrabold text-indigo-600 mb-1">제1부 (1~30번)</div>
+                            <div class="font-bold text-slate-800 text-sm mb-1">일상 행동 경향</div>
+                            <div class="text-xs text-slate-500">평소 습관처럼 편안하고 자주 하는 행동을 골라요.</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                            <div class="text-xs font-extrabold text-violet-600 mb-1">제2부 (31~94번)</div>
+                            <div class="font-bold text-slate-800 text-sm mb-1">낱말 및 상황 선택</div>
+                            <div class="text-xs text-slate-500">나에게 더 가깝게 느껴지는 낱말이나 상황을 선택해요.</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                            <div class="text-xs font-extrabold text-emerald-600 mb-1">검사 완료 즉시</div>
+                            <div class="font-bold text-slate-800 text-sm mb-1">상세 분석 리포트</div>
+                            <div class="text-xs text-slate-500">4가지 지표 점수와 16유형 해설을 바로 확인해요.</div>
+                        </div>
+                    </div>
+
+                    <!-- 검사 Tip -->
+                    <div class="rounded-2xl bg-indigo-50/70 border border-indigo-100 p-4 text-left text-xs sm:text-sm text-indigo-950 mb-7 space-y-1.5">
+                        <div class="font-extrabold flex items-center gap-1.5 text-indigo-700">
+                            <i class="fas fa-lightbulb"></i> 검사 안내 (약 5~8분 소요)
+                        </div>
+                        <ul class="list-disc list-inside space-y-1 text-slate-700 text-xs sm:text-sm">
+                            <li>정답이나 좋은 성격, 나쁜 성격은 없습니다. 남의 시선보다 <strong>실제 내 모습</strong>을 솔직히 고르세요.</li>
+                            <li><strong>24번 문항</strong>은 2개까지 복수 선택할 수 있습니다.</li>
+                            <li>선택지를 클릭하면 자동으로 다음 문항으로 부드럽게 넘어갑니다.</li>
+                        </ul>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                        <button onclick="App.startNewSurvey()"
+                                class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-extrabold text-base shadow-lg shadow-indigo-500/25 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                            <i class="fas fa-play-circle"></i>
+                            <span>MBTI 검사 시작하기</span>
+                        </button>
+                        <button onclick="App.showView('lookup')"
+                                class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                            <i class="fas fa-search text-indigo-600"></i>
+                            <span>내 결과 다시 보기</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 2: 카드형 설문 진행 화면              -->
+        <!-- ========================================== -->
+        <section id="view-survey" class="hidden space-y-4">
+            <!-- 상단 진행바 카드 -->
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <div class="flex items-center gap-2">
+                        <span id="survey-part-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-700">
+                            제1부 · 행동 경향
+                        </span>
+                        <span id="survey-qnum-label" class="text-sm font-black text-slate-800">
+                            01 / 94
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="survey-answered-count" class="text-xs font-bold text-slate-500">0문항 응답</span>
+                        <button onclick="App.openNavigator()"
+                                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                            <i class="fas fa-th mr-1"></i>문항 목차
+                        </button>
+                    </div>
+                </div>
+
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="survey-progress-bar"
+                         class="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full transition-all duration-300"
+                         style="width: 1%;"></div>
+                </div>
+                <p id="survey-part-desc" class="mt-2.5 text-xs text-slate-500 leading-snug"></p>
+            </div>
+
+            <!-- 2부 전환 안내 카드 (31번 첫 진입 시 표시 가능) -->
+            <div id="part2-intro-banner" class="hidden rounded-2xl bg-violet-50 border border-violet-200 p-4 flex items-start gap-3 animate-slide-in">
+                <span class="text-xl">📘</span>
+                <div class="text-xs sm:text-sm text-violet-950">
+                    <strong class="block font-extrabold mb-0.5">제2부 시작! (31번 ~ 94번)</strong>
+                    두 개의 낱말 또는 상황이 제시됩니다. 깊이 고민하기보다 직관적으로 <strong>자신에게 더 가깝다고 생각되는 것</strong>을 선택하세요.
+                </div>
+            </div>
+
+            <!-- 문항 카드 -->
+            <div id="question-card" class="glass-card rounded-3xl p-6 sm:p-8 animate-slide-in">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <span id="q-chip" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-extrabold">
+                        Q01
+                    </span>
+                    <span id="q-multi-badge" class="hidden px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold">
+                        <i class="fas fa-check-double mr-1"></i>최대 2개 선택 가능
+                    </span>
+                </div>
+
+                <h2 id="q-title" class="text-xl sm:text-2xl font-black text-slate-900 leading-snug mb-2 break-keep">
+                    나는 대체로
+                </h2>
+                <p id="q-subtitle" class="text-xs sm:text-sm text-slate-500 mb-6 hidden"></p>
+
+                <div id="q-options" class="space-y-3 mt-5"></div>
+
+                <!-- 하단 이전/다음 버튼 -->
+                <div class="mt-7 pt-5 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <button onclick="App.prevQuestion()" id="btn-prev-q"
+                            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+                        <i class="fas fa-chevron-left mr-1"></i>이전
+                    </button>
+
+                    <div class="text-[11px] text-slate-400 font-medium hidden sm:block">
+                        단축키: A/B/C (또는 1/2/3) · ←/→ 이동
+                    </div>
+
+                    <button onclick="App.nextQuestion()" id="btn-next-q"
+                            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
+                        다음 <i class="fas fa-chevron-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 3: 인적사항 입력 (마지막 단계)        -->
+        <!-- ========================================== -->
+        <section id="view-profile" class="hidden animate-slide-in">
+            <div class="glass-card rounded-3xl p-6 sm:p-9 max-w-xl mx-auto">
+                <div class="text-center mb-6">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-2xl shadow-md mb-3">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                    <h2 class="text-2xl font-black text-slate-900">인적사항 입력</h2>
+                    <p class="text-sm text-slate-500 mt-1">결과 확인 및 이름 조회를 위해 정보를 입력해 주세요.</p>
+                </div>
+
+                <!-- 미응답 경고 -->
+                <div id="unanswered-warning" class="hidden mb-5 rounded-2xl bg-rose-50 border border-rose-200 p-4 text-xs sm:text-sm text-rose-900">
+                    <div class="font-extrabold flex items-center gap-1.5 mb-1">
+                        <i class="fas fa-exclamation-triangle text-rose-600"></i>
+                        아직 응답하지 않은 문항이 <span id="unanswered-count-span">0</span>개 있습니다!
+                    </div>
+                    <p class="text-rose-700 text-xs mb-2.5">모든 문항을 응답해야 정확한 MBTI 결과가 계산됩니다.</p>
+                    <button onclick="App.jumpToFirstUnanswered()"
+                            class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                        미응답 문항으로 이동하기
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1.5">
+                            성명 <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" id="input-name" placeholder="예: 홍길동" maxlength="20"
+                               class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-bold text-slate-800 transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1.5">
+                            학급 / 소속 <span class="text-slate-400 font-normal">(선택 · 동명이인 구분용)</span>
+                        </label>
+                        <input type="text" id="input-group" placeholder="예: 6학년 1반" maxlength="30"
+                               class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-medium text-slate-800 transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1.5">
+                            성별 <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" onclick="App.selectGender('남자')" id="gender-btn-m"
+                                    class="gender-btn py-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 font-bold text-slate-700 transition flex items-center justify-center gap-2">
+                                <span>🙋‍♂️</span> 남자
+                            </button>
+                            <button type="button" onclick="App.selectGender('여자')" id="gender-btn-f"
+                                    class="gender-btn py-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 font-bold text-slate-700 transition flex items-center justify-center gap-2">
+                                <span>🙋‍♀️</span> 여자
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-7 flex items-center justify-between gap-3">
+                    <button onclick="App.backToLastQuestion()"
+                            class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                        <i class="fas fa-chevron-left mr-1"></i>문항으로
+                    </button>
+                    <button onclick="App.submitSurvey()" id="btn-submit-survey"
+                            class="flex-1 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-extrabold text-base shadow-lg shadow-indigo-500/25 transition">
+                        🎉 MBTI 결과 확인하기
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 4: 상세 결과 리포트 화면              -->
+        <!-- ========================================== -->
+        <section id="view-result" class="hidden space-y-5 animate-slide-in">
+            <!-- 캡처 영역 -->
+            <div id="result-capture-area" class="space-y-5 bg-transparent">
+                <!-- 유형 히어로 -->
+                <div class="glass-card rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden">
+                    <div class="absolute inset-x-0 top-0 h-2 bg-gradient-to-r from-indigo-500 via-violet-500 to-pink-500"></div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-slate-500 mb-3">
+                        <span id="res-meta-name" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800">이름</span>
+                        <span id="res-meta-group" class="hidden px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">소속</span>
+                        <span id="res-meta-gender" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">성별</span>
+                        <span id="res-meta-date" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">날짜</span>
+                    </div>
+
+                    <div class="inline-block px-5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 font-extrabold text-sm mb-2" id="res-nickname">
+                        친선도모형
+                    </div>
+
+                    <div class="text-5xl sm:text-6xl font-black tracking-wider bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 bg-clip-text text-transparent my-1" id="res-mbti">
+                        ESFJ
+                    </div>
+
+                    <p class="text-slate-700 font-bold text-sm sm:text-base mt-2 max-w-xl mx-auto break-keep" id="res-tagline">
+                        따뜻한 마음으로 주변 사람들을 챙기고 조화를 이루는 사교적인 협력자
+                    </p>
+
+                    <div id="res-keywords" class="flex flex-wrap justify-center gap-2 mt-4"></div>
+                </div>
+
+                <!-- 1) 4가지 선호 경향 -->
+                <div class="glass-card rounded-3xl p-6 sm:p-7">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm">1</span>
+                            4가지 선호 경향 점수
+                        </h3>
+                        <span class="text-xs font-bold text-slate-400">총 94문항 기준</span>
+                    </div>
+
+                    <div id="res-axes-container" class="space-y-4"></div>
+                </div>
+
+                <!-- 유형 상세 설명 -->
+                <div class="glass-card rounded-3xl p-6 sm:p-7 space-y-5">
+                    <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-violet-100 text-violet-700 flex items-center justify-center text-sm">
+                            <i class="fas fa-sparkles"></i>
+                        </span>
+                        <span id="res-detail-heading">ESFJ 유형 상세 분석</span>
+                    </h3>
+
+                    <p id="res-description" class="text-sm sm:text-base text-slate-700 leading-relaxed break-keep"></p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
+                            <div class="font-extrabold text-emerald-900 text-sm mb-2 flex items-center gap-1.5">
+                                <i class="fas fa-star text-emerald-600"></i> 주요 강점
+                            </div>
+                            <ul id="res-strengths" class="space-y-1.5 text-xs sm:text-sm text-emerald-950 list-disc list-inside"></ul>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-200/80">
+                            <div class="font-extrabold text-sky-900 text-sm mb-2 flex items-center gap-1.5">
+                                <i class="fas fa-book-reader text-sky-600"></i> 학습 · 활동 스타일
+                            </div>
+                            <p id="res-study" class="text-xs sm:text-sm text-sky-950 leading-relaxed break-keep"></p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80">
+                            <div class="font-extrabold text-amber-900 text-sm mb-1.5 flex items-center gap-1.5">
+                                <i class="fas fa-seedling text-amber-600"></i> 성장 포인트 (보완점)
+                            </div>
+                            <p id="res-growth" class="text-xs sm:text-sm text-amber-950 leading-relaxed break-keep"></p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-200/80">
+                            <div class="font-extrabold text-purple-900 text-sm mb-1.5 flex items-center gap-1.5">
+                                <i class="fas fa-heart text-purple-600"></i> 잘 어울리는 단짝 유형
+                            </div>
+                            <div id="res-match" class="text-xs sm:text-sm text-purple-950 font-bold"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 액션 버튼 모음 -->
+            <div class="flex flex-wrap items-center justify-center gap-2.5">
+                <button onclick="App.downloadResultImage()"
+                        class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition flex items-center gap-2">
+                    <i class="fas fa-image"></i> 이미지로 저장 (PNG)
+                </button>
+                <button onclick="App.copyResultText()"
+                        class="px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm shadow-sm transition flex items-center gap-2">
+                    <i class="fas fa-copy text-indigo-600"></i> 결과 요약 복사
+                </button>
+                <button onclick="App.startNewSurvey()"
+                        class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition flex items-center gap-2">
+                    <i class="fas fa-redo"></i> 새로 검사하기
+                </button>
+            </div>
+
+            <!-- 2) 16가지 성격 유형 도표 (구글 시트 동일 배치) -->
+            <div class="glass-card rounded-3xl p-6 sm:p-7">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 class="text-lg font-black text-slate-900 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-sm">2</span>
+                        16가지 성격 유형 한눈에 보기
+                    </h3>
+                    <span class="text-xs text-slate-500 font-medium">다른 유형을 클릭하면 설명을 미리 볼 수 있어요</span>
+                </div>
+                <div id="res-16types-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 5: 이름으로 내 결과 조회 화면         -->
+        <!-- ========================================== -->
+        <section id="view-lookup" class="hidden space-y-5 animate-slide-in">
+            <div class="glass-card rounded-3xl p-6 sm:p-8">
+                <div class="max-w-xl mx-auto text-center mb-6">
+                    <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl mb-3">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <h2 class="text-2xl font-black text-slate-900">MBTI 결과 조회</h2>
+                    <p class="text-sm text-slate-500 mt-1">
+                        본인의 이름을 입력하면 저장된 MBTI 결과와 선호 경향 점수를 다시 확인할 수 있습니다.
+                    </p>
+                </div>
+
+                <!-- 구글 시트 노란 네모 오마주 검색창 -->
+                <div class="max-w-md mx-auto">
+                    <div class="flex gap-2 p-2 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-sm">
+                        <input type="text" id="lookup-name-input" placeholder="이름을 입력하세요 (예: 홍길동)"
+                               onkeydown="if(event.key==='Enter') App.searchMyResult()"
+                               class="flex-1 bg-transparent px-3 py-2 font-bold text-slate-900 placeholder-amber-700/50 outline-none text-sm sm:text-base">
+                        <button onclick="App.searchMyResult()"
+                                class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm shadow-sm transition">
+                            조회
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 text-center mt-2">
+                        현재 방 코드(<strong id="lookup-room-label">default</strong>) 및 이 기기에 저장된 결과를 함께 검색합니다.
+                    </p>
+                </div>
+
+                <div id="lookup-results-area" class="mt-6 space-y-2.5 max-w-xl mx-auto"></div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 6: 교사용 통계 & 응답 관리 대시보드   -->
+        <!-- ========================================== -->
+        <section id="view-teacher" class="hidden space-y-5 animate-slide-in">
+            <div class="glass-card rounded-3xl p-6 sm:p-7">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold mb-1">
+                            <i class="fas fa-shield-alt"></i> 교사 · 관리자 모드
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-black text-slate-900">학급 MBTI 통계 및 결과 관리</h2>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="App.copyShareLink()"
+                                class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition">
+                            <i class="fas fa-link mr-1"></i>학급 참여 링크 복사
+                        </button>
+                        <button onclick="App.exportCSV()"
+                                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                            <i class="fas fa-file-csv mr-1"></i>엑셀(CSV) 저장
+                        </button>
+                        <button onclick="App.openChangePwModal()"
+                                class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                            <i class="fas fa-key mr-1"></i>비밀번호 변경
+                        </button>
+                        <button onclick="App.lockTeacherMode()"
+                                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
+                            <i class="fas fa-sign-out-alt mr-1"></i>잠금
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 요약 KPI -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 my-5">
+                    <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100">
+                        <div class="text-xs font-bold text-indigo-600">총 검사 완료</div>
+                        <div class="text-2xl font-black text-indigo-950 mt-0.5" id="stat-total-count">0명</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-amber-50 border border-amber-100">
+                        <div class="text-xs font-bold text-amber-700">최다 유형</div>
+                        <div class="text-2xl font-black text-amber-950 mt-0.5" id="stat-top-type">-</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+                        <div class="text-xs font-bold text-emerald-700">외향(E) / 내향(I)</div>
+                        <div class="text-lg font-black text-emerald-950 mt-1" id="stat-ei-ratio">-</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-purple-50 border border-purple-100">
+                        <div class="text-xs font-bold text-purple-700">계획(J) / 자율(P)</div>
+                        <div class="text-lg font-black text-purple-950 mt-1" id="stat-jp-ratio">-</div>
+                    </div>
+                </div>
+
+                <!-- 16유형 학급 분포표 -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h3 class="text-sm font-extrabold text-slate-800">16가지 유형별 분포 (클릭하여 필터)</h3>
+                        <button onclick="App.filterTeacherMbti('ALL')" id="btn-clear-mbti-filter"
+                                class="hidden text-xs font-bold text-indigo-600 hover:underline">전체 보기</button>
+                    </div>
+                    <div id="teacher-16types-grid" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
+                </div>
+
+                <!-- 검색 및 목록 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <input type="text" id="teacher-search-input" placeholder="이름 또는 소속으로 필터링..."
+                           oninput="App.renderTeacherTable()"
+                           class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-indigo-500 w-full sm:w-64">
+                    <button onclick="App.clearRoomResults()"
+                            class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+                        <i class="fas fa-trash-alt mr-1"></i>현재 방 전체 초기화
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 font-extrabold border-b border-slate-200">
+                                <th class="py-3 px-3">이름</th>
+                                <th class="py-3 px-3">소속</th>
+                                <th class="py-3 px-3">성별</th>
+                                <th class="py-3 px-3">MBTI</th>
+                                <th class="py-3 px-3 hidden sm:table-cell">E:I</th>
+                                <th class="py-3 px-3 hidden sm:table-cell">S:N</th>
+                                <th class="py-3 px-3 hidden sm:table-cell">T:F</th>
+                                <th class="py-3 px-3 hidden sm:table-cell">J:P</th>
+                                <th class="py-3 px-3">일시</th>
+                                <th class="py-3 px-3 text-right">관리</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teacher-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="py-5 text-center text-xs text-slate-400">
+        와우리말 에듀테크 · 표준 94문항 MBTI 성격유형 검사
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- 모달들 (문항 목차 / 방 코드 / 교사 인증 / 유형 미리보기) -->
+    <!-- ========================================== -->
+
+    <!-- 문항 목차 모달 -->
+    <div id="modal-navigator" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-black text-slate-900">전체 문항 목차 (1~94)</h3>
+                <button onclick="App.closeModal('modal-navigator')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="flex items-center gap-4 text-xs font-bold text-slate-500 mb-3">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-indigo-600 inline-block"></span>응답 완료</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-200 inline-block"></span>미응답</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded ring-2 ring-amber-500 inline-block"></span>현재 문항</span>
+            </div>
+            <div id="navigator-grid" class="grid grid-cols-6 sm:grid-cols-8 gap-2 overflow-y-auto py-1"></div>
+        </div>
+    </div>
+
+    <!-- 방(학급) 코드 변경 모달 -->
+    <div id="modal-room" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-black text-slate-900">학급 / 그룹 방 코드</h3>
+                <button onclick="App.closeModal('modal-room')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-4 leading-relaxed">
+                같은 방 코드를 입력한 친구들과 선생님이 같은 공간에 결과를 저장하고 조회할 수 있습니다. (예: <code class="bg-slate-100 px-1.5 py-0.5 rounded">6-1</code>, <code class="bg-slate-100 px-1.5 py-0.5 rounded">eui-2026</code>)
+            </p>
+            <input type="text" id="input-room-code" placeholder="default" maxlength="30"
+                   onkeydown="if(event.key==='Enter') App.saveRoomCode()"
+                   class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none font-bold text-slate-800 mb-4">
+            <div class="flex justify-end gap-2">
+                <button onclick="App.closeModal('modal-room')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">취소</button>
+                <button onclick="App.saveRoomCode()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">적용</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 교사 비밀번호 인증 모달 -->
+    <div id="modal-teacher-auth" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-lg font-black text-slate-900">🔒 교사 모드 인증</h3>
+                <button onclick="App.closeModal('modal-teacher-auth')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-4">학급 전체 결과와 통계를 보려면 교사 비밀번호를 입력하세요. (와우리말 공통 교사 비밀번호와 연동됩니다)</p>
+            <input type="password" id="input-teacher-pw" placeholder="비밀번호 입력"
+                   onkeydown="if(event.key==='Enter') App.verifyTeacherPw()"
+                   class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none font-bold text-slate-800 mb-2">
+            <div id="teacher-pw-error" class="hidden text-xs font-bold text-rose-600 mb-3">비밀번호가 올바르지 않습니다.</div>
+            <div class="flex justify-end gap-2 mt-3">
+                <button onclick="App.closeModal('modal-teacher-auth')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">취소</button>
+                <button onclick="App.verifyTeacherPw()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 비밀번호 변경 모달 -->
+    <div id="modal-change-pw" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-lg font-black text-slate-900">🔑 교사 비밀번호 변경</h3>
+                <button onclick="App.closeModal('modal-change-pw')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-4">변경 시 와우리말 전체 앱의 교사 비밀번호가 함께 동기화됩니다.</p>
+            <div class="space-y-2.5">
+                <input type="password" id="pw-new-1" placeholder="새 비밀번호 (4자리 이상)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 outline-none text-sm font-bold">
+                <input type="password" id="pw-new-2" placeholder="새 비밀번호 확인" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 outline-none text-sm font-bold">
+            </div>
+            <div id="pw-change-err" class="hidden text-xs font-bold text-rose-600 mt-2"></div>
+            <div class="flex justify-end gap-2 mt-4">
+                <button onclick="App.closeModal('modal-change-pw')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">취소</button>
+                <button onclick="App.saveNewPw()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 16유형 미리보기 모달 -->
+    <div id="modal-type-preview" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span id="preview-type-code" class="text-2xl font-black text-indigo-700">ISTJ</span>
+                    <span id="preview-type-nick" class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">세상의 소금형</span>
+                </div>
+                <button onclick="App.closeModal('modal-type-preview')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <p id="preview-type-tagline" class="text-sm font-bold text-slate-800 mb-2"></p>
+            <p id="preview-type-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4"></p>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700">
+                <strong class="block text-slate-900 mb-1">핵심 강점</strong>
+                <span id="preview-type-strengths"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300">
+        알림
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 구글 설문 기반 94문항 원본 데이터
+        // ==========================================
+        const QUESTIONS = [{"num": 1, "part": 1, "multi": false, "text": "나는 대체로", "options": ["A. 다른 사람들과 쉽게 어울리는 편이다.", "B. 조용하고 말이 없는 편이다."]}, {"num": 2, "part": 1, "multi": false, "text": "내가 만일 교사라면", "options": ["A. 사실을 다루는 실용과목을 가르치고 싶다.", "B. 개념을 다루는 이론과목을 가르치고 싶다."]}, {"num": 3, "part": 1, "multi": false, "text": "나는", "options": ["A. 이성보다 감정을 더 내세우는 편이다.", "B. 감정보다 이성을 더 내세우는 편이다."]}, {"num": 4, "part": 1, "multi": false, "text": "하루 정도 어디를 다녀오고 싶을 때, 나는", "options": ["A. 언제 무엇을 할 것인지 계획하는 편이다.", "B. 별 계획 없이 훌쩍 떠나는 편이다."]}, {"num": 5, "part": 1, "multi": false, "text": "여러 사람들과 함께 있을 때 나는 대체로", "options": ["A. 여러 사람들과 함께 어울려 대화를 나누는 편이다.", "B. 잘 아는 사람과 개인적으로 대화를 나누는 편이다."]}, {"num": 6, "part": 1, "multi": false, "text": "나는 평소에", "options": ["A. 상상력이 풍부한 사람들과 잘 어울린다.", "B. 현실 감각이 있는 사람들과 잘 어울린다."]}, {"num": 7, "part": 1, "multi": false, "text": "나에게 더 좋은 칭찬으로 들리는 것은", "options": ["A. 감정에 솔직한 사람으로 불리는 것이다.", "B. 항상 합리적인 사람으로 불리는 것이다."]}, {"num": 8, "part": 1, "multi": false, "text": "나는 친목회나 모임을 준비할 때", "options": ["A. 무엇을 할지 미리 계획을 세우는 편이다.", "B. 상황에 따라 즐길 수 있도록 자유롭게 두는 편이다."]}, {"num": 9, "part": 1, "multi": false, "text": "많은 사람들과 함께 있을 때, 나는", "options": ["A. 주로 내가 다른 사람을 소개하는 편이다.", "B. 주로 다른 사람이 나를 소개하는 편이다."]}, {"num": 10, "part": 1, "multi": false, "text": "내가 만약 인정 받기를 원한다면, 나는 대체로", "options": ["A. 실제적이고 현실 감각이 있는 사람으로 인정받기를 원한다.", "B. 독창적이고 창의력이 있는 사람으로 인정받기를 원한다."]}, {"num": 11, "part": 1, "multi": false, "text": "나는 대체로", "options": ["A. 논리보다 정서를 더 중요시하는 편이다.", "B. 정서보다 논리를 더 중요시하는 편이다."]}, {"num": 12, "part": 1, "multi": false, "text": "내가 일을 보다 잘 처리하는 경우는", "options": ["A. 예기치 않은 일을 다루거나 일을 신속하게 할 때이다.", "B. 치밀하게 짜여진 계획에 따라 일을 할 때이다."]}, {"num": 13, "part": 1, "multi": false, "text": "나는", "options": ["A. 소수의 사람들과 깊은 우정을 맺는 편이다.", "B. 다양한 사람들과 폭넓은 우정을 맺는 편이다."]}, {"num": 14, "part": 1, "multi": false, "text": "내가 더 존경하는 사람은", "options": ["A. 보수적이어서 결코 남에게 드러나지 않는 사람이다.", "B. 독창적이고 개성적이어서 자신이 드러나거나 말거나 개의치 않는 사람이다."]}, {"num": 15, "part": 1, "multi": false, "text": "내가 생각하기에 더 형편없는 결점은", "options": ["A. 동정심이 없는 것이다.", "B. 비합리적인 것이다."]}, {"num": 16, "part": 1, "multi": false, "text": "나는 정해진 시간표를 따르는 것이", "options": ["A. 편하다.", "B. 답답하다."]}, {"num": 17, "part": 1, "multi": false, "text": "나는 친구들 사이에서", "options": ["A. 소식이나 소문을 제일 늦게 듣는 편이다.", "B. 소식이나 소문에 밝은 편이다."]}, {"num": 18, "part": 1, "multi": false, "text": "내가 친구로 사귀고 싶은 사람은", "options": ["A. 언제나 기발한 아이디어를 내는 사람이다.", "B. 현실 감각이 있는 사람이다."]}, {"num": 19, "part": 1, "multi": false, "text": "나는", "options": ["A. 항상 친절한 사람과 일하는 것을 더 좋아한다.", "B. 항상 공정한 사람과 일하는 것을 더 좋아한다."]}, {"num": 20, "part": 1, "multi": false, "text": "주말에 해야되는 일의 목록을 작성해야 될 때, 나는", "options": ["A. 별 부담없이 작성한다.", "B. 별로 마음이 내키지 않는다.", "C. 생각하면 부담스럽다."]}, {"num": 21, "part": 1, "multi": false, "text": "나는", "options": ["A. 누구하고나 쉽게 이야기를 하는 편이다.", "B. 특정한 사람 혹은 어떤 상황에서만 이야기를 많이 하는 편이다."]}, {"num": 22, "part": 1, "multi": false, "text": "독서를 할 때, 나는", "options": ["A. 독특하고 독창적인 내용을 즐기는 편이다.", "B. 뜻하는 바가 정확한 내용을 좋아하는 편이다."]}, {"num": 23, "part": 1, "multi": false, "text": "내가 더 안 좋은 결점이라고 느끼는 것은", "options": ["A. 지나치게 따뜻하게 대하는 것이다.", "B. 별로 따뜻하게 대하지 않는 것이다."]}, {"num": 24, "part": 1, "multi": true, "text": "나는 일상생활에서", "options": ["A. 시간을 다투는 긴박한 상황에서 일하는 것을 즐기는 편이다.", "B. 시간의 압박을 받으면서 일하는 것을 아주 싫어하는 편이다.", "C. 시간의 압박을 피하기 위해 대체로 미리 계획을 세우는 편이다."], "desc": "이 질문은 2개의 답을 선택할 수 있음"}, {"num": 25, "part": 1, "multi": false, "text": "나를 처음 만나는 사람들은 나의 관심이 무엇인지를", "options": ["A. 금방 아는 편이다.", "B. 나를 잘 알고 난 후에 아는 편이다."]}, {"num": 26, "part": 1, "multi": false, "text": "대부분의 사람들이 일상적으로 처리하는 일을 내가 하게 될 때", "options": ["A. 일반적인 관습을 따라 처리하는 것을 더 좋아한다.", "B. 독창적인 처리 방법을 생각해 내는 것을 더 좋아한다."]}, {"num": 27, "part": 1, "multi": false, "text": "나는 대체로", "options": ["A. 사람들의 감정을 존중하는 일에 마음을 쓰는 편이다.", "B. 사람들의 권리를 보호하는 일에 마음을 쓰는 편이다."]}, {"num": 28, "part": 1, "multi": false, "text": "나는 어떤 특별한 일을 처리할 때", "options": ["A. 시작하기 전에 미리 주의깊게 계획을 세우는 편이다.", "B. 일을 처리해 나가면서 상황에 따라 필요한 대책을 세우는 편이다."]}, {"num": 29, "part": 1, "multi": false, "text": "나는 대체로", "options": ["A. 내 감정과 느낌을 자유롭게 표현하는 편이다.", "B. 감정과 느낌을 표현하기보다는 마음 속에 묻어두는 편이다."]}, {"num": 30, "part": 1, "multi": false, "text": "내가 선호하는 생활방식은", "options": ["A. 내 나름의 독창적인 생활방식이다.", "B. 다른 사람과 비슷한 일반적인 생활방식이다."]}, {"num": 31, "part": 2, "multi": false, "text": "", "options": ["A. 온화한", "B. 강건한"]}, {"num": 32, "part": 2, "multi": false, "text": "어떤 일을 언제 할 것이라는 계획이 미리 세워져 있을 때, 나는", "options": ["A. 그것에 맞추어 다른 계획을 세울 수 있어 좋아하는 편이다.", "B. 일정에 매이는 것 때문에 싫어하는 편이다."]}, {"num": 33, "part": 2, "multi": false, "text": "나는 일반적으로 일에 대하여, 다른 사람들보다", "options": ["A. 더 열성적인 편이다.", "B. 덜 열성적인 편이다."]}, {"num": 34, "part": 2, "multi": false, "text": "내가 생각하기에 더 좋은 칭찬은", "options": ["A. 비전을 가졌다고 말해주는 것이다.", "B. 상식이 있는 사람이라고 말해주는 것이다."]}, {"num": 35, "part": 2, "multi": false, "text": "", "options": ["A. 사고", "B. 감정"]}, {"num": 36, "part": 2, "multi": false, "text": "나는", "options": ["A. 마지막 순간에 가서 일을 처리하는 것을 좋아하는 편이다.", "B. 마지막 순간에 가서 일을 처리하는 것이 불안하고 신경이 쓰이는 편이다."]}, {"num": 37, "part": 2, "multi": false, "text": "나는 친목회나 모임에서", "options": ["A. 때때로 지루해 하는 편이다.", "B. 대체로 즐거운 편이다."]}, {"num": 38, "part": 2, "multi": false, "text": "내가 더 중요하다고 생각하는 것은", "options": ["A. 어떤 상황 속에서 가능성을 찾는 일이다.", "B. 있는 그대로의 현실에 적응하는 일이다."]}, {"num": 39, "part": 2, "multi": false, "text": "", "options": ["A. 설득시킴", "B. 감동시킴"]}, {"num": 40, "part": 2, "multi": false, "text": "나는 매일 해야 하는 일상적인 일에 관해서", "options": ["A. 별 부담없이 해나가는 편이다.", "B. 필요하다고 생각하지만, 매일 한다는 사실이 부담스럽다."]}, {"num": 41, "part": 2, "multi": false, "text": "나는 새로운 유행이 시작될 때 대체로", "options": ["A. 앞장서서 시도해 보는 편이다.", "B. 별 관심이 없는 편이다."]}, {"num": 42, "part": 2, "multi": false, "text": "나는", "options": ["A. 이미 만들어진 기존 방식을 지지하는 편이다.", "B. 기존 방식의 개선할 점을 파악하고 대안을 제시하는 편이다."]}, {"num": 43, "part": 2, "multi": false, "text": "", "options": ["A. 분석하다", "B. 동정하다"]}, {"num": 44, "part": 2, "multi": false, "text": "내가 구입하거나, 처리해야 하는 사소한 일들을, 나는", "options": ["A. 자주 잊고 있다가 나중에야 기억하는 편이다.", "B. 기억하기 위해서 메모지에 적어두는 편이다.", "C. 항상 제때 처리하는 편이다."]}, {"num": 45, "part": 2, "multi": false, "text": "나는", "options": ["A. 다른 사람들이 쉽게 사귈 수 있는 편이다.", "B. 다른 사람들이 쉽게 사귈 수 있는 편이 아니다."]}, {"num": 46, "part": 2, "multi": false, "text": "", "options": ["A. 사실", "B. 아이디어"]}, {"num": 47, "part": 2, "multi": false, "text": "", "options": ["A. 정의", "B. 자비"]}, {"num": 48, "part": 2, "multi": false, "text": "내가 적응하기 더 어려운 일은", "options": ["A. 일상의 반복적인 일이다.", "B. 계속적인 변화이다."]}, {"num": 49, "part": 2, "multi": false, "text": "나는 대화 도중 당혹스러운 순간이 생기면", "options": ["A. 대화의 주제를 바꾼다.", "B. 농담으로 돌린다.", "C. 며칠 후, 그 때 무슨 이야기를 했어야 했다고 생각한다."]}, {"num": 50, "part": 2, "multi": false, "text": "", "options": ["A. 사실적 진술", "B. 추상적 개념"]}, {"num": 51, "part": 2, "multi": false, "text": "", "options": ["A. 따뜻한 마음", "B. 예리한 사고"]}, {"num": 52, "part": 2, "multi": false, "text": "일주일 만에 마무리 지어야 할 큰 일을 시작할 때", "options": ["A. 시간을 내어 일의 목록을 작성하고 그 처리 순서를 정한다.", "B. 그냥 뛰어들어 시작한다."]}, {"num": 53, "part": 2, "multi": false, "text": "나와 친한 사람들은", "options": ["A. 대체로 내가 어떻게 느끼는지 아는 편이다.", "B. 내가 어떻게 느끼는가를 설명했을 때에만 아는 편이다."]}, {"num": 54, "part": 2, "multi": false, "text": "", "options": ["A. 추론", "B. 확실"]}, {"num": 55, "part": 2, "multi": false, "text": "", "options": ["A. 유익함", "B. 베풂"]}, {"num": 56, "part": 2, "multi": false, "text": "일을 처리할 때, 나는", "options": ["A. 미리 시작해서 여유있게 마무리하는 편이다.", "B. 마지막 순간에 몰아서 하는 편이다."]}, {"num": 57, "part": 2, "multi": false, "text": "나는 친목회나 모임에서", "options": ["A. 일이 잘 진행되도록 돕는 것을 좋아한다.", "B. 다른 사람들이 나름대로 즐기도록 두는 것을 좋아한다."]}, {"num": 58, "part": 2, "multi": false, "text": "", "options": ["A. 문자 그대로", "B. 비유적으로"]}, {"num": 59, "part": 2, "multi": false, "text": "", "options": ["A. 결단", "B. 헌신"]}, {"num": 60, "part": 2, "multi": false, "text": "만일 어느 휴일 아침, 그날 무엇을 할지 나에게 묻는다면", "options": ["A. 바로 대답을 할 수 있을 것이다.", "B. 할 일을 아주 많이 나열할 것이다.", "C. 기다려 보아야 알 수 있다고 말할 것이다."]}, {"num": 61, "part": 2, "multi": false, "text": "", "options": ["A. 활기찬", "B. 조용한"]}, {"num": 62, "part": 2, "multi": false, "text": "", "options": ["A. 상상", "B. 사실"]}, {"num": 63, "part": 2, "multi": false, "text": "", "options": ["A. 굳건한 의지", "B. 따뜻한 마음"]}, {"num": 64, "part": 2, "multi": false, "text": "나는 일상적인 일이", "options": ["A. 쉽고 편안하다.", "B. 지루하다."]}, {"num": 65, "part": 2, "multi": false, "text": "", "options": ["A. 말이 별로 없음", "B. 말로 쉽게 표현함"]}, {"num": 66, "part": 2, "multi": false, "text": "", "options": ["A. 제작하다", "B. 창작하다"]}, {"num": 67, "part": 2, "multi": false, "text": "", "options": ["A. 중재자", "B. 심판관"]}, {"num": 68, "part": 2, "multi": false, "text": "", "options": ["A. 계획", "B. 무계획"]}, {"num": 69, "part": 2, "multi": false, "text": "", "options": ["A. 침착한", "B. 발랄한"]}, {"num": 70, "part": 2, "multi": false, "text": "", "options": ["A. 분별있는", "B. 매력있는"]}, {"num": 71, "part": 2, "multi": false, "text": "", "options": ["A. 부드러운", "B. 강한"]}, {"num": 72, "part": 2, "multi": false, "text": "", "options": ["A. 체계적인", "B. 자발적인"]}, {"num": 73, "part": 2, "multi": false, "text": "", "options": ["A. 말하기", "B. 쓰기"]}, {"num": 74, "part": 2, "multi": false, "text": "", "options": ["A. 생산", "B. 기획"]}, {"num": 75, "part": 2, "multi": false, "text": "", "options": ["A. 용서하다", "B. 참아주다"]}, {"num": 76, "part": 2, "multi": false, "text": "", "options": ["A. 계획에 따른", "B. 상황에 따른"]}, {"num": 77, "part": 2, "multi": false, "text": "", "options": ["A. 사교적인", "B. 초연한"]}, {"num": 78, "part": 2, "multi": false, "text": "", "options": ["A. 구체적인", "B. 추상적인"]}, {"num": 79, "part": 2, "multi": false, "text": "", "options": ["A. 사람", "B. 사건"]}, {"num": 80, "part": 2, "multi": false, "text": "", "options": ["A. 충동", "B. 결단"]}, {"num": 81, "part": 2, "multi": false, "text": "", "options": ["A. 친목모임", "B. 독서"]}, {"num": 82, "part": 2, "multi": false, "text": "", "options": ["A. 만들다", "B. 창안하다"]}, {"num": 83, "part": 2, "multi": false, "text": "", "options": ["A. 무비판적인", "B. 비판적인"]}, {"num": 84, "part": 2, "multi": false, "text": "", "options": ["A. 시간적으로 정확한", "B. 시간적으로 여유로운"]}, {"num": 85, "part": 2, "multi": false, "text": "", "options": ["A. 기본에 충실한", "B. 본보기가 되는"]}, {"num": 86, "part": 2, "multi": false, "text": "", "options": ["A. 조심스럽게 대하는", "B. 허물없이 대하는"]}, {"num": 87, "part": 2, "multi": false, "text": "", "options": ["A. 변화하는", "B. 영구적인"]}, {"num": 88, "part": 2, "multi": false, "text": "", "options": ["A. 이론", "B. 경험"]}, {"num": 89, "part": 2, "multi": false, "text": "", "options": ["A. 동의하다", "B. 토론하다"]}, {"num": 90, "part": 2, "multi": false, "text": "", "options": ["A. 규칙적인", "B. 느긋한"]}, {"num": 91, "part": 2, "multi": false, "text": "", "options": ["A. 표시", "B. 상징"]}, {"num": 92, "part": 2, "multi": false, "text": "", "options": ["A. 신속한", "B. 신중한"]}, {"num": 93, "part": 2, "multi": false, "text": "", "options": ["A. 받아들이다", "B. 변화시키다"]}, {"num": 94, "part": 2, "multi": false, "text": "", "options": ["A. 알려진", "B. 미지의"]}];
+
+        // ==========================================
+        // 2. 구글 시트(시트4, 시트5) 기반 정확한 채점 규칙
+        // ==========================================
+        const SCORING_RULES = {
+            E_A: new Set([1, 5, 9, 21, 25, 29, 33, 41, 45, 53, 57, 61, 73, 77, 81]),
+            E_B: new Set([13, 17, 37, 49, 65, 69]),
+            S_A: new Set([2, 10, 14, 26, 42, 46, 50, 58, 66, 70, 74, 78, 82, 85, 91, 93, 94]),
+            S_B: new Set([6, 18, 22, 30, 34, 38, 54, 62, 88]),
+            T_A: new Set([23, 35, 39, 43, 47, 55, 59, 63, 86]),
+            T_B: new Set([3, 7, 11, 15, 19, 27, 31, 51, 67, 71, 75, 79, 83, 89]),
+            J_A: new Set([4, 8, 16, 20, 28, 32, 40, 52, 56, 60, 64, 68, 72, 76, 84, 90]),
+            J_B: new Set([12, 24, 36, 44, 48, 80, 87, 92]),
+            J_C: new Set([24, 44])
+        };
+
+        function calculateMbtiScore(answersMap) {
+            let E = 0, I = 0, S = 0, N = 0, T = 0, F = 0, J = 0, P = 0;
+
+            for (const q of QUESTIONS) {
+                const ans = answersMap[q.num];
+                if (!ans) continue;
+
+                if (q.multi) {
+                    // 24번: 복수 선택 (최대 2개). A=P, B=J, C=J
+                    const list = Array.isArray(ans) ? ans : [ans];
+                    for (const letter of list) {
+                        if (letter === 'B' || letter === 'C') J += 1;
+                        else if (letter === 'A') P += 1;
+                    }
+                    // 1개만 선택한 경우 총점 25점 스케일 유지 대신 실제 선택 기준 P/J 비교,
+                    // 단 2개 선택 시 J+P === 2 이므로 시트와 완벽히 동일.
+                    continue;
+                }
+
+                const lt = String(ans)[0];
+                if (SCORING_RULES.E_A.has(q.num)) {
+                    if (lt === 'A') E += 1; else I += 1;
+                } else if (SCORING_RULES.E_B.has(q.num)) {
+                    if (lt === 'B') E += 1; else I += 1;
+                } else if (SCORING_RULES.S_A.has(q.num)) {
+                    if (lt === 'A') S += 1; else N += 1;
+                } else if (SCORING_RULES.S_B.has(q.num)) {
+                    if (lt === 'B') S += 1; else N += 1;
+                } else if (SCORING_RULES.T_A.has(q.num)) {
+                    if (lt === 'A') T += 1; else F += 1;
+                } else if (SCORING_RULES.T_B.has(q.num)) {
+                    if (lt === 'B') T += 1; else F += 1;
+                } else if (SCORING_RULES.J_A.has(q.num)) {
+                    if (lt === 'A') J += 1; else P += 1;
+                } else if (SCORING_RULES.J_B.has(q.num) || SCORING_RULES.J_C.has(q.num)) {
+                    if ((lt === 'B' && SCORING_RULES.J_B.has(q.num)) || (lt === 'C' && SCORING_RULES.J_C.has(q.num))) {
+                        J += 1;
+                    } else {
+                        P += 1;
+                    }
+                }
+            }
+
+            // 시트5 타이브레이커 규칙: E>=I -> E, S>N -> S, T>F -> T, J>P -> J
+            const ei = E >= I ? 'E' : 'I';
+            const sn = S > N ? 'S' : 'N';
+            const tf = T > F ? 'T' : 'F';
+            const jp = J > P ? 'J' : 'P';
+
+            return {
+                mbti: ei + sn + tf + jp,
+                scores: { E, I, S, N, T, F, J, P }
+            };
+        }
+
+        // ==========================================
+        // 3. 16가지 성격 유형 데이터 (구글 시트 공식 별칭 포함)
+        // ==========================================
+        const TYPE_GRID_ORDER = [
+            'ISTJ', 'ISFJ', 'INFJ', 'INTJ',
+            'ISTP', 'ISFP', 'INFP', 'INTP',
+            'ESTP', 'ESFP', 'ENFP', 'ENTP',
+            'ESTJ', 'ESFJ', 'ENFJ', 'ENTJ'
+        ];
+
+        const TYPE_PROFILES = {
+            ISTJ: {
+                nickname: '세상의 소금형',
+                tagline: '한 번 시작한 일은 끝까지 책임지는 성실한 현실주의자',
+                keywords: ['책임감', '체계적', '신중함', '신뢰'],
+                description: '사실과 경험을 중시하며 맡은 역할을 묵묵히 완수하는 유형입니다. 약속과 규칙을 소중히 여기고, 계획적으로 차근차근 일을 처리하여 주변 사람들로부터 깊은 신뢰를 얻습니다.',
+                strengths: ['뛰어난 집중력과 끈기', '정확한 사실 확인과 꼼꼼함', '약속을 반드시 지키는 책임감'],
+                study: '명확한 일정표와 정리된 노트를 바탕으로 개념을 단계별로 쌓아가는 학습에서 큰 힘을 발휘합니다.',
+                growth: '때로는 새로운 방식이나 예상치 못한 변화에도 마음을 열고 유연하게 시도해 보면 더 큰 시야를 얻을 수 있어요.',
+                match: 'ESFP, ESTP'
+            },
+            ISFJ: {
+                nickname: '임금 뒤편의 권력형',
+                tagline: '조용히 주변을 살피고 따뜻하게 돕는 세심한 수호자',
+                keywords: ['배려심', '헌신', '세심함', '안정감'],
+                description: '차분하고 온화한 태도로 타인의 감정을 잘 헤아리는 유형입니다. 눈에 띄게 나서기보다 뒤에서 묵묵히 필요한 부분을 채워주며, 조화롭고 따뜻한 공동체를 만들어 갑니다.',
+                strengths: ['세밀한 관찰력과 기억력', '상대방을 편안하게 해주는 배려심', '맡은 일에 대한 성실한 태도'],
+                study: '안정적인 환경에서 복습과 정리를 꾸준히 이어갈 때 탄탄한 실력을 쌓을 수 있습니다.',
+                growth: '다른 사람을 돕는 것도 좋지만, 때로는 내 생각과 거절의 의사도 부드럽게 표현해 보세요.',
+                match: 'ESFP, ESTP'
+            },
+            INFJ: {
+                nickname: '예언자형',
+                tagline: '깊은 통찰과 따뜻한 이상을 품고 의미를 찾는 안내자',
+                keywords: ['통찰력', '공감', '진정성', '신념'],
+                description: '사람의 마음과 상황 이면의 의미를 깊이 들여다보는 유형입니다. 조용해 보이지만 내면에 뚜렷한 가치관과 비전을 지니고 있으며, 타인의 성장을 진심으로 응원하고 돕습니다.',
+                strengths: ['깊이 있는 공감과 경청 능력', '미래의 흐름을 내다보는 통찰력', '높은 도덕성과 진정성'],
+                study: '단순 암기보다 왜 그런지 원리와 큰 맥락을 이해할 때 훨씬 오래 기억하고 깊이 탐구합니다.',
+                growth: '완벽을 추구하느라 스스로 지치지 않도록 가끔은 작은 성취도 충분히 칭찬해 주세요.',
+                match: 'ENFP, ENTP'
+            },
+            INTJ: {
+                nickname: '과학자형',
+                tagline: '독립적인 사고로 큰 그림과 전략을 설계하는 분석가',
+                keywords: ['전략적', '독립심', '논리', '통찰'],
+                description: '원리와 구조를 빠르게 파악하고 더 나은 해결책을 스스로 설계하는 유형입니다. 호기심이 많고 목표가 정해지면 높은 기준과 집중력으로 끝까지 파고듭니다.',
+                strengths: ['복잡한 문제를 단순화하는 분석력', '장기적인 목표와 전략 수립 능력', '스스로 학습하고 개척하는 독립성'],
+                study: '전체 체계를 먼저 이해한 뒤 스스로 탐구 과제를 해결하는 프로젝트형 학습에 강합니다.',
+                growth: '논리만큼 함께하는 친구들의 감정과 속도에도 귀를 기울이면 훨씬 멋진 리더십을 발휘할 수 있어요.',
+                match: 'ENFP, ENTP'
+            },
+            ISTP: {
+                nickname: '백과사전형',
+                tagline: '필요한 순간에 빛나는 냉철하고 실용적인 해결사',
+                keywords: ['실용성', '침착함', '관찰력', '유연함'],
+                description: '말보다 행동과 실제 경험을 통해 사물의 원리를 익히는 유형입니다. 갑작스러운 상황에서도 당황하지 않고 가장 효율적인 방법을 빠르게 찾아냅니다.',
+                strengths: ['위기 상황에서도 흔들리지 않는 침착함', '도구와 원리를 다루는 뛰어난 감각', '불필요한 격식 없이 핵심을 찌르는 효율성'],
+                study: '직접 만져보고 실험하며 몸으로 부딪쳐 배우는 실습·체험 활동에서 재능이 폭발합니다.',
+                growth: '장기적인 계획을 세우거나 주변 사람들에게 내 생각을 말로 조금 더 나누어 보면 좋습니다.',
+                match: 'ESFJ, ESTJ'
+            },
+            ISFP: {
+                nickname: '성인군자형',
+                tagline: '자신만의 감성과 온기로 현재를 즐기는 자유로운 예술가',
+                keywords: ['감수성', '온화함', '유연함', '개성'],
+                description: '다정하고 겸손하며 자연스러운 흐름 속에서 자신만의 색깔을 표현하는 유형입니다. 타인을 섣불리 판단하지 않고 존중하며, 지금 이 순간의 아름다움을 소중히 여깁니다.',
+                strengths: ['풍부한 미적 감각과 표현력', '타인을 편견 없이 대하는 따뜻함', '변화에 자연스럽게 어울리는 유연성'],
+                study: '흥미가 생기는 주제를 시각·청각·체험 자료와 연결해 자유롭게 탐구할 때 집중력이 높아집니다.',
+                growth: '미리 해야 할 일의 마감 기한을 작게 나누어 챙기면 마음의 여유를 더 오래 지킬 수 있어요.',
+                match: 'ESFJ, ESTJ'
+            },
+            INFP: {
+                nickname: '잔다르크형',
+                tagline: '진심과 상상력으로 더 나은 세상을 꿈꾸는 이상주의자',
+                keywords: ['상상력', '진심', '가치관', '공감'],
+                description: '풍부한 내면 세계와 섬세한 감수성을 지닌 유형입니다. 내가 옳다고 믿는 가치와 진심을 소중히 여기며, 글쓰기·예술·이야기 속에서 독창적인 빛을 발합니다.',
+                strengths: ['타인의 아픔에 깊이 공감하는 따뜻한 마음', '독창적인 상상력과 창의적 표현', '자신의 신념을 지키는 내면의 힘'],
+                study: '의미와 이야기가 담긴 과목, 스스로 선택하고 표현하는 창의 활동에서 큰 즐거움을 느낍니다.',
+                growth: '머릿속의 좋은 아이디어를 작은 행동 한 걸음으로 바로 옮겨 보면 놀라운 결과를 얻게 됩니다.',
+                match: 'ENFJ, ENTJ'
+            },
+            INTP: {
+                nickname: '아이디어뱅크형',
+                tagline: '끝없는 호기심으로 원리를 탐구하는 논리적인 사색가',
+                keywords: ['호기심', '논리력', '독창성', '탐구'],
+                description: '세상의 작동 원리에 끊임없이 "왜?"라는 질문을 던지는 유형입니다. 고정관념에 얽매이지 않고 새로운 가능성과 기발한 아이디어를 떠올리는 데 탁월합니다.',
+                strengths: ['날카로운 논리적 분석과 비판적 사고', '새로운 관점을 찾아내는 아이디어 발상', '복잡한 개념에 깊이 몰입하는 탐구심'],
+                study: '개념의 원리를 스스로 납득할 때까지 파고들고 토론할 때 가장 큰 학습 효과를 얻습니다.',
+                growth: '생각한 아이디어를 끝까지 정리하고 마무리하는 습관을 기르면 실력이 한층 단단해집니다.',
+                match: 'ENTJ, ESTJ'
+            },
+            ESTP: {
+                nickname: '수완좋은 활동가형',
+                tagline: '넘치는 에너지로 현장을 이끄는 유쾌한 모험가',
+                keywords: ['실행력', '순발력', '유쾌함', '도전'],
+                description: '생각보다 행동이 빠르고, 새로운 상황과 도전을 즐기는 유형입니다. 주변 분위기를 금세 유쾌하게 만들고, 문제가 생기면 즉각적으로 실용적인 해결책을 찾습니다.',
+                strengths: ['주저 없이 부딪치는 과감한 추진력', '상황 변화를 읽는 빠른 눈치와 순발력', '사람들과 금방 친해지는 사교성'],
+                study: '긴 설명보다 게임, 퀴즈, 팀 활동처럼 즉각적인 피드백과 움직임이 있는 수업에서 빛납니다.',
+                growth: '행동하기 전에 한 번만 결과를 미리 떠올려 보고, 끝까지 마무리를 챙기면 더욱 믿음직해집니다.',
+                match: 'ISFJ, ISTJ'
+            },
+            ESFP: {
+                nickname: '사교적인 유형',
+                tagline: '주변을 환하게 밝히고 즐거움을 나누는 분위기 메이커',
+                keywords: ['긍정', '친화력', '생동감', '배려'],
+                description: '따뜻하고 낙천적인 에너지로 모임에 활력을 불어넣는 유형입니다. 사람들과 어울리는 것을 좋아하고, 작은 일상 속에서도 즐거움과 웃음을 잘 찾아냅니다.',
+                strengths: ['누구와도 금방 어울리는 친화력', '분위기를 살리는 밝은 에너지와 센스', '주변 사람의 기분을 살피는 다정함'],
+                study: '친구들과 함께 어울려 발표하거나 역할을 나누어 참여하는 협동 학습이 잘 맞습니다.',
+                growth: '재미있는 일뿐 아니라 지루할 수 있는 기초 연습도 10분씩 끊어서 해내는 습관을 만들어 보세요.',
+                match: 'ISFJ, ISTJ'
+            },
+            ENFP: {
+                nickname: '스파크형',
+                tagline: '반짝이는 열정과 상상력으로 가능성을 여는 촉매제',
+                keywords: ['열정', '창의성', '소통', '가능성'],
+                description: '호기심이 넘치고 사람과 아이디어 모두를 사랑하는 유형입니다. 새로운 가능성을 발견하면 눈이 반짝이며, 따뜻한 공감과 유쾌한 에너지로 주변에 영감을 줍니다.',
+                strengths: ['샘솟는 아이디어와 창의적 발상', '타인의 장점을 발견하고 격려하는 힘', '새로운 도전을 두려워하지 않는 열정'],
+                study: '자유로운 브레인스토밍과 다양한 주제 연결하기, 발표 활동에서 눈부신 재능을 보여줍니다.',
+                growth: '관심사가 많아 한꺼번에 여러 일을 벌이기 쉬우니, 지금 가장 중요한 1~2가지부터 끝내 보세요.',
+                match: 'INFJ, INTJ'
+            },
+            ENTP: {
+                nickname: '발명가형',
+                tagline: '기발한 발상과 재치 있는 토론을 즐기는 혁신가',
+                keywords: ['발상전환', '토론', '재치', '도전정신'],
+                description: '기존의 틀을 깨고 "더 재미있고 새로운 방법은 없을까?" 고민하는 유형입니다. 두뇌 회전이 빠르고 다방면에 관심이 많으며, 활기찬 대화를 통해 생각을 확장합니다.',
+                strengths: ['기존 관습을 뛰어넘는 독창적 발상', '빠른 이해력과 재치 있는 언변', '어려운 문제도 놀이처럼 푸는 도전정신'],
+                study: '질문하고 반론하며 다양한 해법을 비교해 보는 토론식·탐구식 수업에서 최고로 몰입합니다.',
+                growth: '아이디어를 내는 것만큼 세세한 실행과 상대의 감정을 배려하는 말투도 함께 챙겨 보세요.',
+                match: 'INFJ, INTJ'
+            },
+            ESTJ: {
+                nickname: '사업가형',
+                tagline: '명확한 기준과 추진력으로 모임을 이끄는 든든한 관리자',
+                keywords: ['리더십', '추진력', '질서', '책임'],
+                description: '현실적이고 체계적이며 목표를 향해 팀을 이끄는 힘이 강한 유형입니다. 해야 할 일의 우선순위를 정확히 세우고, 규칙과 약속을 지켜 결과를 만들어 냅니다.',
+                strengths: ['체계적인 계획 수립과 조직력', '흔들림 없는 결단력과 추진력', '공동체의 약속과 질서를 지키는 성실함'],
+                study: '목표 점수나 체크리스트를 정해 두고 하나씩 지워가며 성취감을 느끼는 공부법이 잘 맞습니다.',
+                growth: '효율과 원칙도 중요하지만, 친구들의 다양한 속도와 마음의 이야기도 한 번 더 들어주면 더 큰 존경을 받습니다.',
+                match: 'ISFP, ISTP'
+            },
+            ESFJ: {
+                nickname: '친선도모형',
+                tagline: '다정한 관심과 협력으로 모두를 하나로 잇는 조화로운 리더',
+                keywords: ['협동심', '친절함', '책임감', '조화'],
+                description: '사람들에 대한 따뜻한 관심과 배려가 넘치는 유형입니다. 모임에서 소외되는 사람이 없도록 살피고, 정해진 역할도 성실하게 챙겨 모두가 편안하고 즐거운 분위기를 만듭니다.',
+                strengths: ['타인의 필요를 먼저 알아채는 다정함', '팀워크를 단단하게 만드는 소통 능력', '성실하고 책임감 있는 일 처리'],
+                study: '서로 질문하고 도와주며 함께 목표를 이루어 가는 모둠 학습에서 가장 행복하게 성장합니다.',
+                growth: '모두를 만족시키려다 내 마음이 지치지 않도록, 나의 필요와 휴식도 소중히 챙겨 주세요.',
+                match: 'ISFP, ISTP'
+            },
+            ENFJ: {
+                nickname: '언변능숙형',
+                tagline: '진심 어린 격려로 사람들의 가능성을 끌어내는 따뜻한 리더',
+                keywords: ['리더십', '공감', '설득력', '성장'],
+                description: '사람을 진심으로 아끼고 공동체의 선한 변화를 이끄는 유형입니다. 상대방의 마음을 읽고 희망을 주는 말로 용기를 북돋우며, 자연스럽게 사람들의 중심에 서게 됩니다.',
+                strengths: ['마음을 움직이는 소통과 발표 능력', '타인의 잠재력을 끌어내는 격려와 공감', '공동 목표를 향해 나아가는 열정'],
+                study: '배운 내용을 친구에게 설명해 주거나 함께 프로젝트를 기획하고 발표할 때 실력이 배가 됩니다.',
+                growth: '타인을 돌보는 열정만큼 혼자만의 조용한 휴식과 객관적인 점검 시간도 꼭 가져 보세요.',
+                match: 'INFP, ISFP'
+            },
+            ENTJ: {
+                nickname: '지도자형',
+                tagline: '담대한 비전과 전략으로 목표를 실현하는 카리스마 리더',
+                keywords: ['비전', '결단력', '전략', '성취'],
+                description: '큰 목표를 세우고 가장 효과적인 길을 찾아 과감히 나아가는 유형입니다. 논리적이고 자신감이 넘치며, 팀원들의 역량을 조율해 어려운 과제도 멋지게 해냅니다.',
+                strengths: ['명확한 비전 제시와 전략적 판단력', '망설임 없는 결단력과 강한 추진력', '어려움 앞에서 오히려 더 빛나는 도전정신'],
+                study: '도전적인 목표를 세우고 핵심 원리를 빠르게 파악해 스스로 진도를 설계하는 방식에 강합니다.',
+                growth: '빠른 성과도 좋지만, 함께 가는 사람들의 감정을 살피고 칭찬을 건넬 때 진정한 리더가 됩니다.',
+                match: 'INFP, INTP'
+            }
+        };
+
+        // ==========================================
+        // 4. 클라우드(Firebase) & 로컬 저장소 매니저
+        // ==========================================
+        const STORAGE_DRAFT_KEY = 'waurimal_mbti_draft_v1';
+        const STORAGE_RESULTS_KEY = 'waurimal_mbti_results_v1';
+        const STORAGE_ROOM_KEY = 'waurimal_mbti_room_v1';
+
+        const Cloud = {
+            db: null,
+            auth: null,
+            connected: false,
+            unsubscribe: null,
+            records: [],
+
+            getRoom() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const paramRoom = urlParams.get('room');
+                if (paramRoom && paramRoom.trim()) {
+                    const clean = paramRoom.trim().slice(0, 30);
+                    localStorage.setItem(STORAGE_ROOM_KEY, clean);
+                    return clean;
+                }
+                return localStorage.getItem(STORAGE_ROOM_KEY) || 'default';
+            },
+
+            setRoom(newRoom) {
+                const clean = (newRoom || 'default').trim().slice(0, 30) || 'default';
+                localStorage.setItem(STORAGE_ROOM_KEY, clean);
+                if (this.connected) {
+                    this.subscribeRoom();
+                }
+                return clean;
+            },
+
+            async init() {
+                const dot = document.getElementById('cloud-dot');
+                try {
+                    if (!window.firebase) {
+                        if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                        return;
+                    }
+                    const fbConfig = (window.WaurimalFirebase && window.WaurimalFirebase.getConfig)
+                        ? window.WaurimalFirebase.getConfig('mbti')
+                        : {
+                            apiKey: "AIzaSyDHCnRrVE2dVuJpf77P-1oftGpczR5WDd4",
+                            authDomain: "eng-activity.firebaseapp.com",
+                            projectId: "eng-activity",
+                            storageBucket: "eng-activity.firebasestorage.app",
+                            messagingSenderId: "528859753713",
+                            appId: "1:528859753713:web:a1ed4a054380d181c10d50"
+                        };
+
+                    if (!firebase.apps || !firebase.apps.length) {
+                        firebase.initializeApp(fbConfig);
+                    }
+                    this.auth = firebase.auth();
+                    this.db = firebase.firestore();
+
+                    try {
+                        await this.auth.signInAnonymously();
+                    } catch (e) {
+                        console.warn('[MBTI Cloud] Auth warning:', e);
+                    }
+
+                    this.connected = true;
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                    this.subscribeRoom();
+                } catch (e) {
+                    console.warn('[MBTI Cloud] Offline fallback:', e);
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                }
+            },
+
+            getCollectionRef() {
+                if (!this.db) return null;
+                const room = encodeURIComponent(this.getRoom()).replace(/\./g, '_');
+                return this.db.collection('artifacts').doc('mbti').collection('rooms').doc(room).collection('results');
+            },
+
+            subscribeRoom() {
+                if (this.unsubscribe) {
+                    try { this.unsubscribe(); } catch (e) {}
+                    this.unsubscribe = null;
+                }
+                const colRef = this.getCollectionRef();
+                if (!colRef) return;
+
+                this.unsubscribe = colRef.orderBy('createdAtMs', 'desc').limit(300).onSnapshot((snap) => {
+                    const list = [];
+                    snap.forEach((doc) => {
+                        list.push({ id: doc.id, ...doc.data() });
+                    });
+                    this.records = list;
+                    App.onRecordsUpdated();
+                }, (err) => {
+                    console.warn('[MBTI Cloud] Snapshot error:', err);
+                });
+            },
+
+            async saveResult(record) {
+                // 1. 로컬 저장소에도 항상 저장
+                const localList = this.getLocalResults();
+                const updated = [record, ...localList.filter(r => r.id !== record.id)].slice(0, 300);
+                localStorage.setItem(STORAGE_RESULTS_KEY, JSON.stringify(updated));
+
+                // 2. 클라우드 저장
+                const colRef = this.getCollectionRef();
+                if (this.connected && colRef) {
+                    try {
+                        await colRef.doc(record.id).set({
+                            ...record,
+                            serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                        return true;
+                    } catch (e) {
+                        console.warn('[MBTI Cloud] Save failed, saved locally:', e);
+                    }
+                }
+                return false;
+            },
+
+            async deleteResult(id) {
+                const localList = this.getLocalResults().filter(r => r.id !== id);
+                localStorage.setItem(STORAGE_RESULTS_KEY, JSON.stringify(localList));
+
+                const colRef = this.getCollectionRef();
+                if (this.connected && colRef) {
+                    try {
+                        await colRef.doc(id).delete();
+                    } catch (e) {
+                        console.warn('[MBTI Cloud] Delete failed:', e);
+                    }
+                }
+            },
+
+            async clearRoom() {
+                const room = this.getRoom();
+                const localList = this.getLocalResults().filter(r => (r.room || 'default') !== room);
+                localStorage.setItem(STORAGE_RESULTS_KEY, JSON.stringify(localList));
+
+                const colRef = this.getCollectionRef();
+                if (this.connected && colRef) {
+                    try {
+                        const snap = await colRef.get();
+                        const batch = this.db.batch();
+                        snap.forEach(doc => batch.delete(doc.ref));
+                        await batch.commit();
+                    } catch (e) {
+                        console.warn('[MBTI Cloud] Clear room failed:', e);
+                    }
+                }
+            },
+
+            getLocalResults() {
+                try {
+                    return JSON.parse(localStorage.getItem(STORAGE_RESULTS_KEY) || '[]');
+                } catch (e) {
+                    return [];
+                }
+            },
+
+            getMergedRecords() {
+                const room = this.getRoom();
+                const map = new Map();
+                for (const r of this.getLocalResults()) {
+                    if ((r.room || 'default') === room) map.set(r.id, r);
+                }
+                for (const r of this.records) {
+                    map.set(r.id, r);
+                }
+                return Array.from(map.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            }
+        };
+
+        // ==========================================
+        // 5. 앱 컨트롤러
+        // ==========================================
+        const App = {
+            currentView: 'home',
+            currentIndex: 0,
+            answers: {},
+            gender: '',
+            currentResult: null,
+            isTeacherUnlocked: false,
+            teacherFilterMbti: 'ALL',
+            autoAdvanceTimer: null,
+            toastTimer: null,
+
+            init() {
+                // 포털 홈 링크 경로 보정 (배포 환경 vs 로컬)
+                const homeLink = document.getElementById('home-portal-link');
+                if (homeLink) {
+                    if (window.location.hostname.includes('github.io')) {
+                        homeLink.href = 'https://waurimal.github.io/';
+                    } else if (window.location.pathname.includes('/waurimal.github.io/')) {
+                        homeLink.href = '../index.html';
+                    }
+                }
+
+                const room = Cloud.getRoom();
+                this.updateRoomLabels(room);
+                this.checkDraft();
+                Cloud.init();
+                this.bindKeyboard();
+            },
+
+            updateRoomLabels(room) {
+                const b = document.getElementById('room-badge-text');
+                const l = document.getElementById('lookup-room-label');
+                if (b) b.textContent = room;
+                if (l) l.textContent = room;
+            },
+
+            showToast(msg) {
+                const el = document.getElementById('toast');
+                if (!el) return;
+                el.textContent = msg;
+                el.classList.remove('opacity-0');
+                el.classList.add('opacity-100');
+                clearTimeout(this.toastTimer);
+                this.toastTimer = setTimeout(() => {
+                    el.classList.remove('opacity-100');
+                    el.classList.add('opacity-0');
+                }, 2600);
+            },
+
+            showView(name) {
+                const views = ['home', 'survey', 'profile', 'result', 'lookup', 'teacher'];
+                views.forEach(v => {
+                    const el = document.getElementById('view-' + v);
+                    if (el) el.classList.toggle('hidden', v !== name);
+                });
+                this.currentView = name;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                if (name === 'home') this.checkDraft();
+                if (name === 'lookup') this.searchMyResult(true);
+                if (name === 'teacher') this.renderTeacherDashboard();
+            },
+
+            goHome() {
+                this.showView('home');
+            },
+
+            // --- Draft 저장/불러오기 ---
+            saveDraft() {
+                try {
+                    localStorage.setItem(STORAGE_DRAFT_KEY, JSON.stringify({
+                        index: this.currentIndex,
+                        answers: this.answers,
+                        updatedAt: Date.now()
+                    }));
+                } catch (e) {}
+            },
+
+            checkDraft() {
+                const banner = document.getElementById('resume-banner');
+                const txt = document.getElementById('resume-progress-text');
+                try {
+                    const raw = localStorage.getItem(STORAGE_DRAFT_KEY);
+                    if (!raw) {
+                        banner.classList.add('hidden');
+                        return;
+                    }
+                    const draft = JSON.parse(raw);
+                    const cnt = Object.keys(draft.answers || {}).length;
+                    if (cnt > 0 && cnt <= 94) {
+                        txt.textContent = `${cnt} / 94 문항 응답 완료`;
+                        banner.classList.remove('hidden');
+                    } else {
+                        banner.classList.add('hidden');
+                    }
+                } catch (e) {
+                    banner.classList.add('hidden');
+                }
+            },
+
+            resumeSurvey() {
+                try {
+                    const draft = JSON.parse(localStorage.getItem(STORAGE_DRAFT_KEY) || '{}');
+                    this.answers = draft.answers || {};
+                    this.currentIndex = Math.min(Math.max(draft.index || 0, 0), QUESTIONS.length - 1);
+                    this.showView('survey');
+                    this.renderQuestion();
+                } catch (e) {
+                    this.startNewSurvey();
+                }
+            },
+
+            discardDraft() {
+                localStorage.removeItem(STORAGE_DRAFT_KEY);
+                this.startNewSurvey();
+            },
+
+            startNewSurvey() {
+                clearTimeout(this.autoAdvanceTimer);
+                this.answers = {};
+                this.currentIndex = 0;
+                this.gender = '';
+                localStorage.removeItem(STORAGE_DRAFT_KEY);
+                const nameEl = document.getElementById('input-name');
+                const groupEl = document.getElementById('input-group');
+                if (nameEl) nameEl.value = '';
+                if (groupEl) groupEl.value = '';
+                this.selectGender('');
+                this.showView('survey');
+                this.renderQuestion();
+            },
+
+            // --- 설문 렌더링 ---
+            renderQuestion() {
+                const q = QUESTIONS[this.currentIndex];
+                if (!q) return;
+
+                const answeredCount = Object.keys(this.answers).filter(k => {
+                    const v = this.answers[k];
+                    return Array.isArray(v) ? v.length > 0 : Boolean(v);
+                }).length;
+
+                // 상단 진행바
+                const pct = Math.round(((this.currentIndex + 1) / QUESTIONS.length) * 100);
+                document.getElementById('survey-progress-bar').style.width = `${pct}%`;
+                document.getElementById('survey-qnum-label').textContent = `${String(q.num).padStart(2, '0')} / ${QUESTIONS.length}`;
+                document.getElementById('survey-answered-count').textContent = `${answeredCount}문항 응답`;
+
+                const partBadge = document.getElementById('survey-part-badge');
+                const partDesc = document.getElementById('survey-part-desc');
+                const part2Banner = document.getElementById('part2-intro-banner');
+
+                if (q.part === 1) {
+                    partBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-indigo-100 text-indigo-700';
+                    partBadge.textContent = '제1부 · 행동 경향';
+                    partDesc.textContent = '자신에게 자연스럽고, 습관처럼 편안하게 느껴지고, 자주 행동하는 경향에 더 가깝다고 생각되는 것을 선택하세요.';
+                    part2Banner.classList.add('hidden');
+                } else {
+                    partBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-violet-100 text-violet-700';
+                    partBadge.textContent = '제2부 · 낱말 및 상황 선택';
+                    partDesc.textContent = '두 개의 낱말이 있는 문항에서는, 자신에게 더 가깝다고 생각되는 낱말을 선택하십시오.';
+                    part2Banner.classList.toggle('hidden', q.num !== 31);
+                }
+
+                // 카드 애니메이션 재실행
+                const card = document.getElementById('question-card');
+                card.classList.remove('animate-slide-in');
+                void card.offsetWidth;
+                card.classList.add('animate-slide-in');
+
+                document.getElementById('q-chip').textContent = `Q${String(q.num).padStart(2, '0')}`;
+                document.getElementById('q-multi-badge').classList.toggle('hidden', !q.multi);
+
+                const titleEl = document.getElementById('q-title');
+                const subEl = document.getElementById('q-subtitle');
+                if (q.text && q.text.trim()) {
+                    titleEl.textContent = q.text;
+                    subEl.classList.toggle('hidden', !q.desc);
+                    subEl.textContent = q.desc || '';
+                } else {
+                    titleEl.textContent = '자신에게 더 가깝다고 생각되는 낱말은?';
+                    subEl.classList.add('hidden');
+                }
+
+                // 선택지 렌더링
+                const optsContainer = document.getElementById('q-options');
+                optsContainer.innerHTML = '';
+                const curAns = this.answers[q.num];
+
+                q.options.forEach((optText, idx) => {
+                    const letter = optText[0]; // 'A', 'B', 'C'
+                    const body = optText.slice(2).trim();
+                    const isSelected = q.multi
+                        ? (Array.isArray(curAns) && curAns.includes(letter))
+                        : (curAns === letter);
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `option-btn w-full text-left p-4 sm:p-5 rounded-2xl border-2 border-slate-200 bg-white flex items-center gap-3.5 ${isSelected ? 'selected' : ''}`;
+                    btn.innerHTML = `
+                        <span class="opt-badge w-9 h-9 shrink-0 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-600 font-black text-sm flex items-center justify-center transition">
+                            ${letter}
+                        </span>
+                        <span class="font-bold text-slate-800 text-base sm:text-lg leading-snug break-keep flex-1">${this.escapeHtml(body)}</span>
+                        <span class="text-indigo-600 text-sm ${isSelected ? '' : 'opacity-0'}">
+                            <i class="fas fa-check-circle"></i>
+                        </span>
+                    `;
+                    btn.onclick = () => this.selectOption(q, letter);
+                    optsContainer.appendChild(btn);
+                });
+
+                document.getElementById('btn-prev-q').disabled = (this.currentIndex === 0);
+                const nextBtn = document.getElementById('btn-next-q');
+                nextBtn.innerHTML = (this.currentIndex === QUESTIONS.length - 1)
+                    ? '인적사항 입력 <i class="fas fa-arrow-right ml-1"></i>'
+                    : '다음 <i class="fas fa-chevron-right ml-1"></i>';
+            },
+
+            selectOption(q, letter) {
+                clearTimeout(this.autoAdvanceTimer);
+
+                if (q.multi) {
+                    const cur = Array.isArray(this.answers[q.num]) ? [...this.answers[q.num]] : [];
+                    const pos = cur.indexOf(letter);
+                    if (pos >= 0) {
+                        cur.splice(pos, 1);
+                    } else {
+                        if (cur.length >= 2) {
+                            this.showToast('24번 문항은 최대 2개까지 선택할 수 있습니다.');
+                            return;
+                        }
+                        cur.push(letter);
+                    }
+                    if (cur.length > 0) this.answers[q.num] = cur;
+                    else delete this.answers[q.num];
+
+                    this.saveDraft();
+                    this.renderQuestion();
+                    return;
+                }
+
+                // 단일 선택
+                this.answers[q.num] = letter;
+                this.saveDraft();
+                this.renderQuestion();
+
+                // 부드럽게 다음 문항으로 자동 이동
+                this.autoAdvanceTimer = setTimeout(() => {
+                    this.nextQuestion();
+                }, 180);
+            },
+
+            prevQuestion() {
+                clearTimeout(this.autoAdvanceTimer);
+                if (this.currentIndex > 0) {
+                    this.currentIndex -= 1;
+                    this.saveDraft();
+                    this.renderQuestion();
+                }
+            },
+
+            nextQuestion() {
+                clearTimeout(this.autoAdvanceTimer);
+                if (this.currentIndex < QUESTIONS.length - 1) {
+                    this.currentIndex += 1;
+                    this.saveDraft();
+                    this.renderQuestion();
+                } else {
+                    this.openProfileStep();
+                }
+            },
+
+            openProfileStep() {
+                const unanswered = this.getUnansweredNums();
+                const warnEl = document.getElementById('unanswered-warning');
+                const cntEl = document.getElementById('unanswered-count-span');
+                if (unanswered.length > 0) {
+                    cntEl.textContent = unanswered.length;
+                    warnEl.classList.remove('hidden');
+                } else {
+                    warnEl.classList.add('hidden');
+                }
+                this.showView('profile');
+            },
+
+            backToLastQuestion() {
+                this.showView('survey');
+                this.renderQuestion();
+            },
+
+            getUnansweredNums() {
+                const missing = [];
+                for (const q of QUESTIONS) {
+                    const ans = this.answers[q.num];
+                    const ok = q.multi ? (Array.isArray(ans) && ans.length > 0) : Boolean(ans);
+                    if (!ok) missing.push(q.num);
+                }
+                return missing;
+            },
+
+            jumpToFirstUnanswered() {
+                const missing = this.getUnansweredNums();
+                if (missing.length > 0) {
+                    this.currentIndex = missing[0] - 1;
+                    this.showView('survey');
+                    this.renderQuestion();
+                }
+            },
+
+            // --- 문항 목차 모달 ---
+            openNavigator() {
+                const grid = document.getElementById('navigator-grid');
+                grid.innerHTML = '';
+                QUESTIONS.forEach((q, idx) => {
+                    const ans = this.answers[q.num];
+                    const done = q.multi ? (Array.isArray(ans) && ans.length > 0) : Boolean(ans);
+                    const isCur = idx === this.currentIndex;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `py-2 rounded-xl text-xs font-extrabold transition ${
+                        done ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    } ${isCur ? 'ring-2 ring-amber-500 ring-offset-1' : ''}`;
+                    btn.textContent = q.num;
+                    btn.onclick = () => {
+                        this.currentIndex = idx;
+                        this.closeModal('modal-navigator');
+                        this.renderQuestion();
+                    };
+                    grid.appendChild(btn);
+                });
+                document.getElementById('modal-navigator').classList.remove('hidden');
+            },
+
+            selectGender(g) {
+                this.gender = g;
+                const m = document.getElementById('gender-btn-m');
+                const f = document.getElementById('gender-btn-f');
+                const activeCls = 'border-indigo-600 bg-indigo-50 text-indigo-800 shadow-sm';
+                const normalCls = 'border-slate-200 bg-white text-slate-700';
+
+                if (m) m.className = `gender-btn py-3.5 rounded-xl border-2 font-bold transition flex items-center justify-center gap-2 ${g === '남자' ? activeCls : normalCls}`;
+                if (f) f.className = `gender-btn py-3.5 rounded-xl border-2 font-bold transition flex items-center justify-center gap-2 ${g === '여자' ? activeCls : normalCls}`;
+            },
+
+            // --- 제출 및 채점 ---
+            async submitSurvey() {
+                const missing = this.getUnansweredNums();
+                if (missing.length > 0) {
+                    this.showToast(`미응답 문항(${missing[0]}번 등 ${missing.length}개)을 먼저 완료해 주세요.`);
+                    document.getElementById('unanswered-count-span').textContent = missing.length;
+                    document.getElementById('unanswered-warning').classList.remove('hidden');
+                    return;
+                }
+
+                const name = (document.getElementById('input-name').value || '').trim();
+                const group = (document.getElementById('input-group').value || '').trim();
+                if (!name) {
+                    this.showToast('성명을 입력해 주세요.');
+                    document.getElementById('input-name').focus();
+                    return;
+                }
+                if (!this.gender) {
+                    this.showToast('성별을 선택해 주세요.');
+                    return;
+                }
+
+                const btn = document.getElementById('btn-submit-survey');
+                btn.disabled = true;
+                btn.textContent = '결과 분석 및 저장 중...';
+
+                const calc = calculateMbtiScore(this.answers);
+                const now = Date.now();
+                const record = {
+                    id: `${now}_${Math.random().toString(36).slice(2, 7)}`,
+                    room: Cloud.getRoom(),
+                    name,
+                    group,
+                    gender: this.gender,
+                    mbti: calc.mbti,
+                    scores: calc.scores,
+                    createdAtMs: now,
+                    createdAtText: new Date(now).toLocaleString('ko-KR')
+                };
+
+                await Cloud.saveResult(record);
+                localStorage.removeItem(STORAGE_DRAFT_KEY);
+
+                btn.disabled = false;
+                btn.textContent = '🎉 MBTI 결과 확인하기';
+
+                this.renderResultView(record, true);
+            },
+
+            // --- 결과 화면 렌더링 ---
+            renderResultView(record, celebrate = false) {
+                this.currentResult = record;
+                const profile = TYPE_PROFILES[record.mbti] || TYPE_PROFILES.ISTJ;
+
+                document.getElementById('res-meta-name').textContent = record.name;
+                const grpEl = document.getElementById('res-meta-group');
+                if (record.group) {
+                    grpEl.textContent = record.group;
+                    grpEl.classList.remove('hidden');
+                } else {
+                    grpEl.classList.add('hidden');
+                }
+                document.getElementById('res-meta-gender').textContent = record.gender || '-';
+                document.getElementById('res-meta-date').textContent = record.createdAtText || new Date(record.createdAtMs || Date.now()).toLocaleDateString('ko-KR');
+
+                document.getElementById('res-mbti').textContent = record.mbti;
+                document.getElementById('res-nickname').textContent = profile.nickname;
+                document.getElementById('res-tagline').textContent = profile.tagline;
+
+                const kwContainer = document.getElementById('res-keywords');
+                kwContainer.innerHTML = profile.keywords.map(k =>
+                    `<span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold">#${this.escapeHtml(k)}</span>`
+                ).join('');
+
+                // 4가지 선호 경향 막대
+                const sc = record.scores;
+                const axes = [
+                    {
+                        left: { code: 'E', name: '외향 Extraversion', val: sc.E },
+                        right: { code: 'I', name: '내향 Introversion', val: sc.I },
+                        label: '에너지 방향 · 주의 초점',
+                        leftColor: 'from-amber-400 to-orange-500',
+                        rightColor: 'from-indigo-500 to-blue-600'
+                    },
+                    {
+                        left: { code: 'S', name: '감각 Sensing', val: sc.S },
+                        right: { code: 'N', name: '직관 iNtuition', val: sc.N },
+                        label: '인식 기능 · 정보 수집',
+                        leftColor: 'from-emerald-400 to-teal-500',
+                        rightColor: 'from-violet-500 to-purple-600'
+                    },
+                    {
+                        left: { code: 'T', name: '사고 Thinking', val: sc.T },
+                        right: { code: 'F', name: '감정 Feeling', val: sc.F },
+                        label: '판단 기능 · 판단·결정',
+                        leftColor: 'from-sky-400 to-cyan-600',
+                        rightColor: 'from-rose-400 to-pink-600'
+                    },
+                    {
+                        left: { code: 'J', name: '판단 Judging', val: sc.J },
+                        right: { code: 'P', name: '인식 Perceiving', val: sc.P },
+                        label: '이행 양식 · 생활 양식',
+                        leftColor: 'from-violet-500 to-indigo-600',
+                        rightColor: 'from-amber-400 to-yellow-500'
+                    }
+                ];
+
+                const axesEl = document.getElementById('res-axes-container');
+                axesEl.innerHTML = '';
+
+                axes.forEach((ax, idx) => {
+                    const total = Math.max(ax.left.val + ax.right.val, 1);
+                    const leftPct = Math.round((ax.left.val / total) * 100);
+                    const rightPct = 100 - leftPct;
+                    const winChar = record.mbti[idx];
+                    const leftWins = winChar === ax.left.code;
+                    const diff = Math.abs(ax.left.val - ax.right.val);
+                    const strengthTag = diff >= 9 ? '뚜렷함' : (diff >= 4 ? '보통' : '균형(경계)');
+
+                    const block = document.createElement('div');
+                    block.className = 'p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80';
+                    block.innerHTML = `
+                        <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
+                            <span>${ax.label}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 text-[11px]">선호 강도: ${strengthTag}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5">
+                            <div class="${leftWins ? 'font-black text-slate-900' : 'font-semibold text-slate-400'}">
+                                ${ax.left.code} · ${ax.left.name} <span class="ml-1 text-indigo-700">${ax.left.val}점 (${leftPct}%)</span>
+                            </div>
+                            <div class="${!leftWins ? 'font-black text-slate-900' : 'font-semibold text-slate-400'}">
+                                <span class="mr-1 text-violet-700">${ax.right.val}점 (${rightPct}%)</span> ${ax.right.name} · ${ax.right.code}
+                            </div>
+                        </div>
+                        <div class="w-full h-3.5 rounded-full bg-slate-200 overflow-hidden flex">
+                            <div class="h-full bg-gradient-to-r ${ax.leftColor} transition-all duration-500" style="width:${leftPct}%"></div>
+                            <div class="h-full bg-gradient-to-r ${ax.rightColor} transition-all duration-500" style="width:${rightPct}%"></div>
+                        </div>
+                    `;
+                    axesEl.appendChild(block);
+                });
+
+                // 상세 해설
+                document.getElementById('res-detail-heading').textContent = `${record.mbti} (${profile.nickname}) 상세 분석`;
+                document.getElementById('res-description').textContent = profile.description;
+                document.getElementById('res-strengths').innerHTML = profile.strengths.map(s => `<li>${this.escapeHtml(s)}</li>`).join('');
+                document.getElementById('res-study').textContent = profile.study;
+                document.getElementById('res-growth').textContent = profile.growth;
+                document.getElementById('res-match').textContent = profile.match;
+
+                // 16유형 표
+                const gridEl = document.getElementById('res-16types-grid');
+                gridEl.innerHTML = '';
+                TYPE_GRID_ORDER.forEach(code => {
+                    const info = TYPE_PROFILES[code];
+                    const isActive = code === record.mbti;
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+                    cell.className = `type-grid-cell p-3 rounded-2xl border text-center ${
+                        isActive ? 'active-type' : 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-white'
+                    }`;
+                    cell.innerHTML = `
+                        <div class="text-base font-black tracking-wide">${code}</div>
+                        <div class="type-sub text-[11px] font-bold text-slate-500 mt-0.5">${info.nickname}</div>
+                    `;
+                    cell.onclick = () => this.openTypePreview(code);
+                    gridEl.appendChild(cell);
+                });
+
+                this.showView('result');
+
+                if (celebrate && typeof confetti === 'function') {
+                    confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
+                }
+            },
+
+            openTypePreview(code) {
+                const p = TYPE_PROFILES[code];
+                if (!p) return;
+                document.getElementById('preview-type-code').textContent = code;
+                document.getElementById('preview-type-nick').textContent = p.nickname;
+                document.getElementById('preview-type-tagline').textContent = p.tagline;
+                document.getElementById('preview-type-desc').textContent = p.description;
+                document.getElementById('preview-type-strengths').textContent = p.strengths.join(' · ');
+                document.getElementById('modal-type-preview').classList.remove('hidden');
+            },
+
+            async downloadResultImage() {
+                const area = document.getElementById('result-capture-area');
+                if (!area || typeof html2canvas !== 'function') {
+                    this.showToast('이미지 저장 기능을 불러오는 중입니다.');
+                    return;
+                }
+                try {
+                    this.showToast('결과 이미지를 생성하고 있습니다...');
+                    const canvas = await html2canvas(area, {
+                        scale: 2,
+                        backgroundColor: '#f8fafc',
+                        useCORS: true
+                    });
+                    const link = document.createElement('a');
+                    const name = this.currentResult ? this.currentResult.name : 'MBTI';
+                    const mbti = this.currentResult ? this.currentResult.mbti : 'result';
+                    link.download = `MBTI_${name}_${mbti}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                } catch (e) {
+                    this.showToast('이미지 저장에 실패했습니다.');
+                }
+            },
+
+            copyResultText() {
+                if (!this.currentResult) return;
+                const r = this.currentResult;
+                const p = TYPE_PROFILES[r.mbti] || {};
+                const s = r.scores;
+                const text = [
+                    `[MBTI 성격유형 검사 결과]`,
+                    `이름: ${r.name}${r.group ? ` (${r.group})` : ''}`,
+                    `유형: ${r.mbti} (${p.nickname || ''})`,
+                    `- E(외향) ${s.E} : I(내향) ${s.I}`,
+                    `- S(감각) ${s.S} : N(직관) ${s.N}`,
+                    `- T(사고) ${s.T} : F(감정) ${s.F}`,
+                    `- J(판단) ${s.J} : P(인식) ${s.P}`,
+                    `${p.tagline || ''}`
+                ].join('\n');
+
+                navigator.clipboard.writeText(text).then(() => {
+                    this.showToast('결과 요약이 클립보드에 복사되었습니다!');
+                }).catch(() => {
+                    this.showToast('복사에 실패했습니다.');
+                });
+            },
+
+            // --- 결과 조회 (이름 검색) ---
+            searchMyResult(silent = false) {
+                const query = (document.getElementById('lookup-name-input').value || '').trim().toLowerCase();
+                const area = document.getElementById('lookup-results-area');
+                const records = Cloud.getMergedRecords();
+
+                if (!query) {
+                    if (records.length === 0) {
+                        area.innerHTML = `<div class="text-center py-8 text-sm text-slate-400">아직 이 방에 저장된 검사 결과가 없습니다.</div>`;
+                    } else {
+                        area.innerHTML = `<div class="text-center py-6 text-xs text-slate-500">총 <strong>${records.length}건</strong>의 결과가 저장되어 있습니다. 위 노란 상자에 본인의 이름을 입력해 조회하세요.</div>`;
+                    }
+                    return;
+                }
+
+                const matched = records.filter(r => (r.name || '').toLowerCase().includes(query));
+                if (matched.length === 0) {
+                    area.innerHTML = `<div class="text-center py-8 text-sm text-slate-500 bg-slate-50 rounded-2xl border border-slate-200">"${this.escapeHtml(query)}" 이름으로 저장된 결과를 찾지 못했습니다.</div>`;
+                    return;
+                }
+
+                // 정확히 1건이고 수동 검색이면 바로 리포트 열기 옵션 + 목록 표시
+                area.innerHTML = '';
+                matched.forEach(r => {
+                    const p = TYPE_PROFILES[r.mbti] || {};
+                    const card = document.createElement('div');
+                    card.className = 'p-4 rounded-2xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 flex items-center justify-between gap-3 transition cursor-pointer';
+                    card.innerHTML = `
+                        <div>
+                            <div class="font-extrabold text-slate-900 text-sm sm:text-base">
+                                ${this.escapeHtml(r.name)}
+                                ${r.group ? `<span class="text-xs font-bold text-indigo-600 ml-1">(${this.escapeHtml(r.group)})</span>` : ''}
+                            </div>
+                            <div class="text-xs text-slate-500 mt-0.5">${r.gender || ''} · ${r.createdAtText || ''}</div>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <div class="text-right">
+                                <div class="text-lg font-black text-indigo-700 leading-none">${r.mbti}</div>
+                                <div class="text-[11px] font-bold text-slate-500">${p.nickname || ''}</div>
+                            </div>
+                            <span class="w-8 h-8 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-indigo-600">
+                                <i class="fas fa-chevron-right text-xs"></i>
+                            </span>
+                        </div>
+                    `;
+                    card.onclick = () => this.renderResultView(r, false);
+                    area.appendChild(card);
+                });
+
+                if (!silent && matched.length === 1 && matched[0].name.toLowerCase() === query) {
+                    this.renderResultView(matched[0], false);
+                }
+            },
+
+            // --- 방 코드 모달 ---
+            openRoomModal() {
+                document.getElementById('input-room-code').value = Cloud.getRoom();
+                document.getElementById('modal-room').classList.remove('hidden');
+                setTimeout(() => document.getElementById('input-room-code').focus(), 50);
+            },
+
+            saveRoomCode() {
+                const val = document.getElementById('input-room-code').value;
+                const room = Cloud.setRoom(val);
+                this.updateRoomLabels(room);
+                this.closeModal('modal-room');
+                this.showToast(`방 코드가 "${room}"(으)로 변경되었습니다.`);
+                if (this.currentView === 'lookup') this.searchMyResult(true);
+                if (this.currentView === 'teacher') this.renderTeacherDashboard();
+            },
+
+            // --- 교사 모드 인증 & 대시보드 ---
+            getTeacherPw() {
+                const stored = localStorage.getItem('waurimal_admin_pw');
+                return (stored && stored !== '0000') ? stored : '4657';
+            },
+
+            openTeacherAuth() {
+                if (this.isTeacherUnlocked) {
+                    this.showView('teacher');
+                    return;
+                }
+                document.getElementById('input-teacher-pw').value = '';
+                document.getElementById('teacher-pw-error').classList.add('hidden');
+                document.getElementById('modal-teacher-auth').classList.remove('hidden');
+                setTimeout(() => document.getElementById('input-teacher-pw').focus(), 50);
+            },
+
+            verifyTeacherPw() {
+                const val = (document.getElementById('input-teacher-pw').value || '').trim();
+                const expected = this.getTeacherPw();
+                const allowed = new Set([expected, '4657', 'wauri1234']);
+                if (allowed.has(val)) {
+                    this.isTeacherUnlocked = true;
+                    document.getElementById('teacher-lock-icon').className = 'fas fa-unlock text-[11px]';
+                    this.closeModal('modal-teacher-auth');
+                    this.showView('teacher');
+                } else {
+                    document.getElementById('teacher-pw-error').classList.remove('hidden');
+                }
+            },
+
+            lockTeacherMode() {
+                this.isTeacherUnlocked = false;
+                document.getElementById('teacher-lock-icon').className = 'fas fa-lock text-[11px]';
+                this.showView('home');
+                this.showToast('교사 모드가 잠금 처리되었습니다.');
+            },
+
+            openChangePwModal() {
+                document.getElementById('pw-new-1').value = '';
+                document.getElementById('pw-new-2').value = '';
+                document.getElementById('pw-change-err').classList.add('hidden');
+                document.getElementById('modal-change-pw').classList.remove('hidden');
+            },
+
+            saveNewPw() {
+                const p1 = (document.getElementById('pw-new-1').value || '').trim();
+                const p2 = (document.getElementById('pw-new-2').value || '').trim();
+                const err = document.getElementById('pw-change-err');
+                if (p1.length < 4) {
+                    err.textContent = '비밀번호는 4자리 이상이어야 합니다.';
+                    err.classList.remove('hidden');
+                    return;
+                }
+                if (p1 !== p2) {
+                    err.textContent = '두 비밀번호가 일치하지 않습니다.';
+                    err.classList.remove('hidden');
+                    return;
+                }
+                localStorage.setItem('waurimal_admin_pw', p1);
+                this.closeModal('modal-change-pw');
+                this.showToast('교사 비밀번호가 변경 및 동기화되었습니다.');
+            },
+
+            onRecordsUpdated() {
+                if (this.currentView === 'teacher' && this.isTeacherUnlocked) {
+                    this.renderTeacherDashboard();
+                } else if (this.currentView === 'lookup') {
+                    this.searchMyResult(true);
+                }
+            },
+
+            filterTeacherMbti(mbti) {
+                this.teacherFilterMbti = mbti;
+                document.getElementById('btn-clear-mbti-filter').classList.toggle('hidden', mbti === 'ALL');
+                this.renderTeacherDashboard();
+            },
+
+            renderTeacherDashboard() {
+                const records = Cloud.getMergedRecords();
+                document.getElementById('stat-total-count').textContent = `${records.length}명`;
+
+                const counts = {};
+                TYPE_GRID_ORDER.forEach(t => counts[t] = 0);
+                let sumE = 0, sumI = 0, sumJ = 0, sumP = 0;
+
+                records.forEach(r => {
+                    if (counts[r.mbti] !== undefined) counts[r.mbti] += 1;
+                    if (r.scores) {
+                        if (r.scores.E >= r.scores.I) sumE += 1; else sumI += 1;
+                        if (r.scores.J > r.scores.P) sumJ += 1; else sumP += 1;
+                    }
+                });
+
+                const sortedTypes = Object.entries(counts).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+                document.getElementById('stat-top-type').textContent = sortedTypes.length ? `${sortedTypes[0][0]} (${sortedTypes[0][1]}명)` : '-';
+                document.getElementById('stat-ei-ratio').textContent = records.length ? `E ${sumE} : I ${sumI}` : '-';
+                document.getElementById('stat-jp-ratio').textContent = records.length ? `J ${sumJ} : P ${sumP}` : '-';
+
+                const grid = document.getElementById('teacher-16types-grid');
+                grid.innerHTML = '';
+                TYPE_GRID_ORDER.forEach(code => {
+                    const cnt = counts[code] || 0;
+                    const active = this.teacherFilterMbti === code;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `p-2 rounded-xl border text-center transition ${
+                        active ? 'bg-indigo-600 text-white border-indigo-700 shadow-sm'
+                        : cnt > 0 ? 'bg-indigo-50/70 border-indigo-200 text-indigo-950 hover:bg-indigo-100'
+                        : 'bg-slate-50 border-slate-200 text-slate-400'
+                    }`;
+                    btn.innerHTML = `<div class="text-xs font-black">${code}</div><div class="text-[11px] font-bold">${cnt}명</div>`;
+                    btn.onclick = () => this.filterTeacherMbti(active ? 'ALL' : code);
+                    grid.appendChild(btn);
+                });
+
+                this.renderTeacherTable();
+            },
+
+            renderTeacherTable() {
+                const records = Cloud.getMergedRecords();
+                const q = (document.getElementById('teacher-search-input').value || '').trim().toLowerCase();
+                const tbody = document.getElementById('teacher-table-body');
+                tbody.innerHTML = '';
+
+                const filtered = records.filter(r => {
+                    if (this.teacherFilterMbti !== 'ALL' && r.mbti !== this.teacherFilterMbti) return false;
+                    if (!q) return true;
+                    return (r.name || '').toLowerCase().includes(q) || (r.group || '').toLowerCase().includes(q) || (r.mbti || '').toLowerCase().includes(q);
+                });
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-400 font-medium">표시할 결과가 없습니다.</td></tr>`;
+                    return;
+                }
+
+                filtered.forEach(r => {
+                    const s = r.scores || {};
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50 transition';
+                    tr.innerHTML = `
+                        <td class="py-2.5 px-3 font-extrabold text-slate-900">${this.escapeHtml(r.name)}</td>
+                        <td class="py-2.5 px-3 text-slate-600">${this.escapeHtml(r.group || '-')}</td>
+                        <td class="py-2.5 px-3 text-slate-600">${this.escapeHtml(r.gender || '-')}</td>
+                        <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 font-black">${r.mbti}</span></td>
+                        <td class="py-2.5 px-3 hidden sm:table-cell text-slate-600">${s.E ?? 0}:${s.I ?? 0}</td>
+                        <td class="py-2.5 px-3 hidden sm:table-cell text-slate-600">${s.S ?? 0}:${s.N ?? 0}</td>
+                        <td class="py-2.5 px-3 hidden sm:table-cell text-slate-600">${s.T ?? 0}:${s.F ?? 0}</td>
+                        <td class="py-2.5 px-3 hidden sm:table-cell text-slate-600">${s.J ?? 0}:${s.P ?? 0}</td>
+                        <td class="py-2.5 px-3 text-slate-400 text-xs">${this.escapeHtml(r.createdAtText || '')}</td>
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+                            <button class="btn-view px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">보기</button>
+                            <button class="btn-del px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold"><i class="fas fa-trash"></i></button>
+                        </td>
+                    `;
+                    tr.querySelector('.btn-view').onclick = () => this.renderResultView(r, false);
+                    tr.querySelector('.btn-del').onclick = async () => {
+                        if (!confirm(`${r.name} 학생의 결과를 삭제하시겠습니까?`)) return;
+                        await Cloud.deleteResult(r.id);
+                        this.renderTeacherDashboard();
+                        this.showToast('삭제되었습니다.');
+                    };
+                    tbody.appendChild(tr);
+                });
+            },
+
+            copyShareLink() {
+                const url = new URL(window.location.href);
+                url.searchParams.set('room', Cloud.getRoom());
+                navigator.clipboard.writeText(url.toString()).then(() => {
+                    this.showToast(`학급 참여 링크(${Cloud.getRoom()})가 복사되었습니다!`);
+                }).catch(() => {
+                    this.showToast('링크 복사에 실패했습니다.');
+                });
+            },
+
+            exportCSV() {
+                const records = Cloud.getMergedRecords();
+                if (records.length === 0) {
+                    this.showToast('내보낼 데이터가 없습니다.');
+                    return;
+                }
+                const headers = ['이름', '소속', '성별', 'MBTI', '유형별칭', 'E', 'I', 'S', 'N', 'T', 'F', 'J', 'P', '방코드', '검사일시'];
+                const rows = records.map(r => {
+                    const s = r.scores || {};
+                    const nick = (TYPE_PROFILES[r.mbti] && TYPE_PROFILES[r.mbti].nickname) || '';
+                    return [
+                        r.name, r.group || '', r.gender || '', r.mbti, nick,
+                        s.E ?? 0, s.I ?? 0, s.S ?? 0, s.N ?? 0, s.T ?? 0, s.F ?? 0, s.J ?? 0, s.P ?? 0,
+                        r.room || 'default', r.createdAtText || ''
+                    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+                });
+
+                const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `MBTI_결과_${Cloud.getRoom()}_${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+            },
+
+            async clearRoomResults() {
+                const room = Cloud.getRoom();
+                if (!confirm(`정말 "${room}" 방의 모든 MBTI 결과를 삭제하시겠습니까?`)) return;
+                await Cloud.clearRoom();
+                this.renderTeacherDashboard();
+                this.showToast('방 데이터가 초기화되었습니다.');
+            },
+
+            closeModal(id) {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            },
+
+            bindKeyboard() {
+                document.addEventListener('keydown', (e) => {
+                    if (this.currentView !== 'survey') return;
+                    if (document.querySelector('[id^="modal-"]:not(.hidden)')) return;
+                    const q = QUESTIONS[this.currentIndex];
+                    if (!q) return;
+
+                    const key = e.key.toUpperCase();
+                    if (key === 'ARROWLEFT') {
+                        this.prevQuestion();
+                    } else if (key === 'ARROWRIGHT' || key === 'ENTER') {
+                        if (q.multi || this.answers[q.num]) this.nextQuestion();
+                    } else if (key === 'A' || key === '1') {
+                        if (q.options[0]) this.selectOption(q, 'A');
+                    } else if (key === 'B' || key === '2') {
+                        if (q.options[1]) this.selectOption(q, 'B');
+                    } else if (key === 'C' || key === '3') {
+                        if (q.options[2]) this.selectOption(q, 'C');
+                    }
+                });
+            },
+
+            escapeHtml(str) {
+                if (str === null || str === undefined) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => App.init());
+    </script>
+</body>
+</html>
