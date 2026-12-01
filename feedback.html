@@ -357,20 +357,148 @@
 
         .admin-action {
             margin-top: 1rem;
-            text-align: right;
-            display: none; /* 관리자 모드에서만 보임 */
+            padding-top: 0.75rem;
+            border-top: 1px dashed #E5E7EB;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 0.45rem;
         }
 
         .resolve-btn {
             background: #4B5563;
             color: white;
             border: none;
-            padding: 0.4rem 0.8rem;
-            border-radius: 0.3rem;
+            padding: 0.42rem 0.8rem;
+            border-radius: 0.4rem;
             font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+        .resolve-btn:hover { opacity: 0.9; }
+        .resolve-btn.cancel { background: #EF4444; }
+        .resolve-btn.reply-toggle { background: #059669; }
+
+        /* 교사 댓글 영역 */
+        .teacher-comments-box {
+            margin-top: 0.9rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+
+        .teacher-comment-item {
+            background: #ECFDF5;
+            border: 1px solid #A7F3D0;
+            border-left: 4px solid #10B981;
+            border-radius: 0.6rem;
+            padding: 0.75rem 0.95rem;
+        }
+
+        .teacher-comment-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.35rem;
+            flex-wrap: wrap;
+        }
+
+        .teacher-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: #047857;
+            color: #FFFFFF;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.18rem 0.55rem;
+            border-radius: 9999px;
+        }
+
+        .teacher-comment-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.75rem;
+            color: #065F46;
+        }
+
+        .teacher-comment-text {
+            font-size: 0.9rem;
+            color: #064E3B;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.5;
+        }
+
+        .comment-mini-btn {
+            background: #FFFFFF;
+            border: 1px solid #A7F3D0;
+            color: #047857;
+            padding: 0.18rem 0.45rem;
+            border-radius: 0.35rem;
+            font-size: 0.72rem;
+            font-weight: 600;
             cursor: pointer;
         }
-        .resolve-btn.cancel { background: #EF4444; }
+        .comment-mini-btn:hover { background: #D1FAE5; }
+        .comment-mini-btn.danger {
+            border-color: #FECACA;
+            color: #DC2626;
+        }
+        .comment-mini-btn.danger:hover { background: #FEE2E2; }
+
+        .teacher-reply-form {
+            margin-top: 0.85rem;
+            background: #F8FAFC;
+            border: 1px solid #CBD5E1;
+            border-radius: 0.65rem;
+            padding: 0.8rem;
+        }
+
+        .teacher-reply-textarea {
+            width: 100%;
+            min-height: 70px;
+            padding: 0.65rem 0.75rem;
+            border: 1px solid #CBD5E1;
+            border-radius: 0.45rem;
+            font-family: inherit;
+            font-size: 0.88rem;
+            resize: vertical;
+            outline: none;
+        }
+        .teacher-reply-textarea:focus {
+            border-color: #10B981;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+        }
+
+        .teacher-reply-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.4rem;
+            margin-top: 0.5rem;
+        }
+
+        .header-admin-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            color: white;
+            padding: 0.4rem 0.8rem;
+            border-radius: 9999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            transition: background 0.18s;
+            font-family: inherit;
+        }
+        .header-admin-btn:hover { background: rgba(255, 255, 255, 0.3); }
 
         .back-btn-container { text-align: center; margin: 2rem 0; }
         .back-btn {
@@ -381,17 +509,23 @@
 </head>
 <body>
 
-    <header>
+    <header style="position: relative;">
         <h1 onclick="triggerAdminMode()">의견 및 업데이트 게시판</h1>
         <p>어떤 앱이 가장 재미있었나요? 바라는 점이 있다면 남겨주세요!</p>
+        <button id="header-teacher-btn" class="header-admin-btn" onclick="toggleAdminAuth()">
+            <i class="fas fa-lock"></i> 교사 모드
+        </button>
     </header>
 
     <div class="container">
         
         <!-- 숨겨진 관리자 도구 바 (관리자 모드일 때만 나타남) -->
-        <div id="admin-tools" style="display: none; background-color: #1F2937; color: white; padding: 1rem; margin-bottom: 1.5rem; border-radius: 0.5rem; justify-content: space-between; align-items: center;">
-            <span style="font-weight: bold; font-size: 0.9rem;"><i class="fas fa-user-shield"></i> 관리자 모드 작동 중</span>
-            <button onclick="changeAdminPassword()" style="background-color: #3B82F6; color: white; border: none; padding: 0.4rem 0.8rem; border-radius: 0.3rem; font-size: 0.85rem; cursor: pointer; transition: background 0.2s;"><i class="fas fa-key"></i> 비밀번호 변경</button>
+        <div id="admin-tools" style="display: none; background-color: #1F2937; color: white; padding: 1rem; margin-bottom: 1.5rem; border-radius: 0.5rem; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <span style="font-weight: bold; font-size: 0.9rem;"><i class="fas fa-user-shield"></i> 교사(관리자) 모드 작동 중 — 각 의견에 댓글 작성·수정·삭제가 가능합니다</span>
+            <div style="display: flex; gap: 0.45rem;">
+                <button onclick="changeAdminPassword()" style="background-color: #3B82F6; color: white; border: none; padding: 0.4rem 0.8rem; border-radius: 0.3rem; font-size: 0.85rem; cursor: pointer; transition: background 0.2s;"><i class="fas fa-key"></i> 비밀번호 변경</button>
+                <button onclick="toggleAdminAuth()" style="background-color: #6B7280; color: white; border: none; padding: 0.4rem 0.8rem; border-radius: 0.3rem; font-size: 0.85rem; cursor: pointer;"><i class="fas fa-sign-out-alt"></i> 종료</button>
+            </div>
         </div>
 
         <div class="tabs">
@@ -514,51 +648,80 @@
         let currentLikeCategory = 'all';
         let currentLikeSort = 'default';
 
-        const getAdminPassword = () => localStorage.getItem('admin_pw') || "1234";
+        const LEGACY_PWS = new Set(['1234', '0000', 'admin']);
+        const DEFAULT_TEACHER_PW = '4657';
 
-        // 숨겨진 비밀 관리자 모드 (제목 5번 클릭)
+        const getAdminPassword = () => {
+            const unified = (localStorage.getItem('waurimal_admin_pw') || '').trim();
+            if (unified && !LEGACY_PWS.has(unified)) return unified;
+            const legacy = (localStorage.getItem('admin_pw') || '').trim();
+            if (legacy && !LEGACY_PWS.has(legacy)) {
+                localStorage.setItem('waurimal_admin_pw', legacy);
+                return legacy;
+            }
+            return DEFAULT_TEACHER_PW;
+        };
+
+        function setAdminModeUI(active) {
+            isAdmin = active;
+            document.getElementById('admin-tools').style.display = active ? 'flex' : 'none';
+            const btn = document.getElementById('header-teacher-btn');
+            if (btn) {
+                btn.innerHTML = active
+                    ? '<i class="fas fa-unlock"></i> 교사 모드 ON'
+                    : '<i class="fas fa-lock"></i> 교사 모드';
+            }
+            renderPosts();
+        }
+
+        window.toggleAdminAuth = function() {
+            if (isAdmin) {
+                setAdminModeUI(false);
+                alert("선생님(관리자) 모드가 종료되었습니다.");
+                return;
+            }
+            const pw = prompt("선생님 전용 비밀번호를 입력하세요.");
+            if (pw === null) return;
+            const clean = String(pw).trim();
+            const expected = getAdminPassword();
+            if (clean === expected && !(LEGACY_PWS.has(clean) && expected !== clean)) {
+                setAdminModeUI(true);
+                alert("교사 모드가 활성화되었습니다. 이제 각 의견에 댓글을 달거나 관리할 수 있습니다.");
+            } else {
+                alert("비밀번호가 올바르지 않습니다.");
+            }
+        };
+
+        // 숨겨진 비밀 관리자 모드 (제목 5번 클릭 호환 유지)
         window.triggerAdminMode = function() {
             clickCount++;
             clearTimeout(clickTimer);
             
-            // 1초 안에 5번을 연속으로 누르는지 확인
             clickTimer = setTimeout(() => { clickCount = 0; }, 1000);
 
             if (clickCount >= 5) {
-                clickCount = 0; // 카운트 초기화
+                clickCount = 0;
                 clearTimeout(clickTimer);
-                
-                if (isAdmin) {
-                    isAdmin = false;
-                    document.getElementById('admin-tools').style.display = 'none'; // 도구 바 숨기기
-                    alert("선생님(관리자) 모드가 종료되었습니다.");
-                    renderPosts();
-                } else {
-                    const pw = prompt("선생님 전용 비밀번호를 입력하세요 (기본값: 1234)");
-                    if (pw === getAdminPassword()) {
-                        isAdmin = true;
-                        document.getElementById('admin-tools').style.display = 'flex'; // 도구 바 보이기
-                        alert("관리자 모드가 활성화되었습니다. 게시글 삭제 및 완료 처리가 가능합니다.");
-                        renderPosts();
-                    } else if (pw !== null) {
-                        alert("비밀번호가 틀렸습니다.");
-                    }
-                }
+                window.toggleAdminAuth();
             }
         };
 
         window.changeAdminPassword = function() {
             if (!isAdmin) return;
-            const newPw = prompt("새로운 관리자 비밀번호를 입력하세요:");
-            
-            if (newPw) {
-                const confirmPw = prompt("확인을 위해 새로운 비밀번호를 한 번 더 입력하세요:");
-                if (newPw === confirmPw) {
-                    localStorage.setItem('admin_pw', newPw);
-                    alert("비밀번호가 성공적으로 변경되었습니다!");
-                } else {
-                    alert("비밀번호가 일치하지 않습니다. 변경이 취소되었습니다.");
-                }
+            const newPw = prompt("새로운 교사 비밀번호를 입력하세요 (4자리 이상):");
+            if (!newPw) return;
+            const cleanNew = newPw.trim();
+            if (cleanNew.length < 4) {
+                alert("비밀번호는 4자리 이상이어야 합니다.");
+                return;
+            }
+            const confirmPw = prompt("확인을 위해 새로운 비밀번호를 한 번 더 입력하세요:");
+            if (confirmPw !== null && confirmPw.trim() === cleanNew) {
+                localStorage.setItem('waurimal_admin_pw', cleanNew);
+                localStorage.setItem('admin_pw', cleanNew);
+                alert("비밀번호가 성공적으로 변경 및 동기화되었습니다!");
+            } else if (confirmPw !== null) {
+                alert("비밀번호가 일치하지 않습니다. 변경이 취소되었습니다.");
             }
         };
 
@@ -792,6 +955,18 @@
             }
         };
 
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        const openReplyPostIds = new Set();
+
         function renderPosts() {
             const container = document.getElementById('posts-container');
             container.innerHTML = '';
@@ -813,15 +988,60 @@
                     resolvedHtml = `<div class="resolved-badge"><i class="fas fa-check-circle"></i> 업데이트 완료!</div>`;
                 }
 
+                // 교사 댓글 렌더링 (모두에게 공개)
+                const comments = Array.isArray(post.teacherComments) ? post.teacherComments : [];
+                let commentsHtml = '';
+                if (comments.length > 0) {
+                    const itemsHtml = comments.map(c => {
+                        const cDate = c.timestamp
+                            ? new Date(c.timestamp).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                            : '';
+                        const editedTag = c.updatedAt ? ' (수정됨)' : '';
+                        const cManageHtml = isAdmin ? `
+                            <button class="comment-mini-btn" onclick="editTeacherComment('${post.id}', '${c.id}')"><i class="fas fa-pen"></i> 수정</button>
+                            <button class="comment-mini-btn danger" onclick="deleteTeacherComment('${post.id}', '${c.id}')"><i class="fas fa-trash"></i> 삭제</button>
+                        ` : '';
+                        return `
+                            <div class="teacher-comment-item">
+                                <div class="teacher-comment-header">
+                                    <span class="teacher-badge"><i class="fas fa-chalkboard-teacher"></i> ${escapeHtml(c.author || '선생님')} 답변</span>
+                                    <div class="teacher-comment-meta">
+                                        <span>${cDate}${editedTag}</span>
+                                        ${cManageHtml}
+                                    </div>
+                                </div>
+                                <div class="teacher-comment-text">${escapeHtml(c.text)}</div>
+                            </div>
+                        `;
+                    }).join('');
+                    commentsHtml = `<div class="teacher-comments-box">${itemsHtml}</div>`;
+                }
+
                 let adminHtml = '';
+                let replyFormHtml = '';
                 if (isAdmin) {
+                    const isReplyOpen = openReplyPostIds.has(post.id);
+                    if (isReplyOpen) {
+                        replyFormHtml = `
+                            <div class="teacher-reply-form">
+                                <textarea id="reply-input-${post.id}" class="teacher-reply-textarea" placeholder="학생 의견에 대한 선생님 답변을 입력하세요..."></textarea>
+                                <div class="teacher-reply-actions">
+                                    <button class="resolve-btn" style="background:#9CA3AF;" onclick="toggleReplyForm('${post.id}')">취소</button>
+                                    <button class="resolve-btn reply-toggle" onclick="submitTeacherComment('${post.id}')"><i class="fas fa-paper-plane"></i> 댓글 등록</button>
+                                </div>
+                            </div>
+                        `;
+                    }
                     adminHtml = `
-                        <div class="admin-action" style="display: block;">
+                        <div class="admin-action">
+                            <button class="resolve-btn reply-toggle" onclick="toggleReplyForm('${post.id}')">
+                                <i class="fas fa-reply"></i> ${isReplyOpen ? '답변창 닫기' : '교사 댓글 달기'}
+                            </button>
                             ${post.isResolved 
                                 ? `<button class="resolve-btn cancel" onclick="toggleResolve('${post.id}', false)"><i class="fas fa-undo"></i> 완료 취소</button>` 
                                 : `<button class="resolve-btn" onclick="toggleResolve('${post.id}', true)"><i class="fas fa-check"></i> 업데이트 완료 처리</button>`
                             }
-                            <button class="resolve-btn cancel" style="margin-left: 0.5rem;" onclick="deletePost('${post.id}')"><i class="fas fa-trash"></i> 삭제</button>
+                            <button class="resolve-btn cancel" onclick="deletePost('${post.id}')"><i class="fas fa-trash"></i> 삭제</button>
                         </div>
                     `;
                 }
@@ -833,13 +1053,106 @@
                         </span>
                         <span class="post-date">${dateStr}</span>
                     </div>
-                    <div class="post-content">${post.text.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+                    <div class="post-content">${escapeHtml(post.text)}</div>
                     ${resolvedHtml}
+                    ${commentsHtml}
+                    ${replyFormHtml}
                     ${adminHtml}
                 `;
                 container.appendChild(card);
             });
         }
+
+        window.toggleReplyForm = function(postId) {
+            if (!isAdmin) return;
+            if (openReplyPostIds.has(postId)) {
+                openReplyPostIds.delete(postId);
+            } else {
+                openReplyPostIds.add(postId);
+            }
+            renderPosts();
+            if (openReplyPostIds.has(postId)) {
+                setTimeout(() => {
+                    const el = document.getElementById(`reply-input-${postId}`);
+                    if (el) el.focus();
+                }, 40);
+            }
+        };
+
+        window.submitTeacherComment = async function(postId) {
+            if (!currentUser || !isAdmin) return;
+            const input = document.getElementById(`reply-input-${postId}`);
+            if (!input) return;
+            const text = input.value.trim();
+            if (!text) {
+                alert("댓글 내용을 입력해 주세요.");
+                input.focus();
+                return;
+            }
+            const post = postsData.find(p => p.id === postId);
+            if (!post) return;
+            const prev = Array.isArray(post.teacherComments) ? post.teacherComments : [];
+            const newComment = {
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                author: '선생님',
+                text: text,
+                timestamp: Date.now()
+            };
+            try {
+                await updateDoc(doc(db, 'suggestions', postId), {
+                    teacherComments: [...prev, newComment]
+                });
+                openReplyPostIds.delete(postId);
+            } catch (e) {
+                console.error("교사 댓글 등록 오류:", e);
+                alert("댓글 저장 실패: Firestore 규칙(Rules)을 확인해주세요.");
+            }
+        };
+
+        window.editTeacherComment = async function(postId, commentId) {
+            if (!currentUser || !isAdmin) return;
+            const post = postsData.find(p => p.id === postId);
+            if (!post || !Array.isArray(post.teacherComments)) return;
+            const target = post.teacherComments.find(c => c.id === commentId);
+            if (!target) return;
+
+            const updatedText = prompt("댓글 내용을 수정하세요:", target.text);
+            if (updatedText === null) return;
+            const clean = updatedText.trim();
+            if (!clean) {
+                alert("내용을 비워둘 수 없습니다.");
+                return;
+            }
+
+            const nextComments = post.teacherComments.map(c =>
+                c.id === commentId ? { ...c, text: clean, updatedAt: Date.now() } : c
+            );
+            try {
+                await updateDoc(doc(db, 'suggestions', postId), {
+                    teacherComments: nextComments
+                });
+            } catch (e) {
+                console.error("교사 댓글 수정 오류:", e);
+                alert("댓글 수정 실패: Firestore 규칙(Rules)을 확인해주세요.");
+            }
+        };
+
+        window.deleteTeacherComment = async function(postId, commentId) {
+            if (!currentUser || !isAdmin) return;
+            if (!confirm("이 선생님 댓글을 삭제하시겠습니까?")) return;
+            const post = postsData.find(p => p.id === postId);
+            if (!post || !Array.isArray(post.teacherComments)) return;
+
+            const nextComments = post.teacherComments.filter(c => c.id !== commentId);
+            try {
+                await updateDoc(doc(db, 'suggestions', postId), {
+                    teacherComments: nextComments
+                });
+            } catch (e) {
+                console.error("교사 댓글 삭제 오류:", e);
+                alert("댓글 삭제 실패: Firestore 규칙(Rules)을 확인해주세요.");
+            }
+        };
 
         window.toggleResolve = async function(postId, status) {
             if (!currentUser || !isAdmin) return;
