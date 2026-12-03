@@ -753,6 +753,12 @@
             teacher: "1. 유한 사영 평면 수학 원리로 제작된 최대 4인 영어 도블(Dobble) 게임입니다.\n2. 컴퓨터 AI 대전(1~3명), 실시간 온라인 멀티(4자리 방 코드 · 빈자리 AI 채우기), 한 화면 2~4인 동시 터치 모드를 모두 지원합니다.\n3. 그림+영단어, 영어↔한글 뜻 매칭, 교과서 영단어 스피드 3가지 출제 유형과 4/6/8 심볼 난이도, 원어민 TTS 발음 및 교사 맞춤 단어장을 제공합니다.", 
             student: "1. 중앙 카드와 내 카드에서 똑같은 심볼(또는 영어 단어↔한글 뜻) 딱 1개를 가장 먼저 찾아 터치하세요!\n2. 엉뚱한 심볼을 누르면 1.2초 동안 카드가 잠기니 정확하고 빠르게 찾아보세요!\n3. 컴퓨터 AI나 친구들(최대 4명)과 겨루고 명예의 전당 1위에 도전해 보세요! 🎯" 
         },
+        "chess": { 
+            title: "영어 체스 대결", 
+            icon: "♟️", 
+            teacher: "1. 정통 체스(캐슬링·앙파상·프로모션·체크메이트)에 초등 3~6학년 교과서 영어 퀴즈를 접목한 전략 보드게임입니다.\n2. 빈 칸 이동은 체스 그대로 자유롭게 두고, 상대편 말을 잡을 때에만 영어 퀴즈가 출제됩니다. 오답 시 해당 칸에 방어막(🛡️)이 생겨 이번 턴에는 다른 곳에 말을 놓아야 합니다.\n3. 컴퓨터 AI 대전(3단계), 실시간 온라인 1:1 멀티(4자리 방 코드), 한 화면 1:1 로컬 대결 및 교사 맞춤 단어장을 지원합니다.", 
+            student: "1. 빈 칸으로 움직일 때는 일반 체스처럼 바로 이동하세요!\n2. 상대 말을 잡을 때(빨간 링 ❓) 영어 문제가 나와요! 정답을 맞히면 상대 말을 잡을 수 있습니다!\n3. 문제를 틀리면 이번 턴에는 그 말을 잡을 수 없으니 다른 곳에 말을 놓아야 해요! 체크메이트로 승리하고 명예의 전당에 도전하세요! ♟️" 
+        },
         "mbti": { 
             title: "MBTI 성격유형 검사", 
             icon: "🧭", 
@@ -795,6 +801,7 @@
         if (path.includes('jumpman') || title.includes('점프맨') || title.includes('jumpman')) return "jumpman";
         if (path.includes('seating') || title.includes('자리 배정') || title.includes('seating')) return "seating";
         if (path.includes('dobble') || title.includes('도블') || title.includes('dobble')) return "dobble";
+        if (path.includes('chess') || title.includes('체스') || title.includes('chess')) return "chess";
 
         return "wordtyping";
     }
