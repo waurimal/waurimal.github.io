@@ -1,0 +1,2975 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>학기말 쇼 무비 페스티벌 - 와우리말 에듀테크</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Pretendard Web Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- canvas-confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+    <!-- Firebase SDK (v10 compat) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+
+    <!-- Waurimal Unified Ecosystem -->
+    <link rel="stylesheet" href="../common/waurimal-theme.css">
+    <script src="../common/firebase-config.js"></script>
+    <script src="../common/waurimal-nav.js"></script>
+
+    <style>
+        @font-face {
+            font-family: 'GmarketSansBold';
+            src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff') format('woff');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        * {
+            font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0b1120;
+            color: #f8fafc;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .font-display {
+            font-family: 'GmarketSansBold', 'Pretendard', sans-serif;
+        }
+
+        /* 시네마 히어로 배경 */
+        .cinema-hero {
+            background: radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.22), transparent 45%),
+                        radial-gradient(circle at 80% 15%, rgba(225, 29, 72, 0.22), transparent 45%),
+                        linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+            border-bottom: 1px solid rgba(251, 191, 36, 0.22);
+        }
+
+        /* 영화 포스터 카드 */
+        .movie-card {
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+        }
+        .movie-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(251, 191, 36, 0.55);
+            box-shadow: 0 18px 36px -10px rgba(0, 0, 0, 0.65), 0 0 24px -6px rgba(251, 191, 36, 0.25);
+        }
+        .movie-card.empty-slot {
+            background: rgba(15, 23, 42, 0.55);
+            border: 1.5px dashed rgba(148, 163, 184, 0.25);
+        }
+        .movie-card.empty-slot:hover {
+            transform: none;
+            border-color: rgba(148, 163, 184, 0.45);
+            box-shadow: none;
+        }
+
+        /* 재생 버튼 펄스 */
+        .play-overlay-btn {
+            transition: transform 0.2s ease, background-color 0.2s ease;
+        }
+        .movie-card:hover .play-overlay-btn {
+            transform: scale(1.12);
+            background-color: rgba(245, 158, 11, 0.96);
+        }
+
+        /* 별점 인터랙션 */
+        .star-btn {
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.15s ease, filter 0.15s ease;
+            cursor: pointer;
+        }
+        .star-btn:hover {
+            transform: scale(1.22);
+        }
+        .star-btn.active {
+            color: #fbbf24;
+            filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.6));
+        }
+
+        /* 포디움 애니메이션 */
+        @keyframes podiumRise {
+            from { opacity: 0; transform: translateY(28px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .podium-animate {
+            animation: podiumRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes glowPulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(251, 191, 36, 0.35); }
+            50% { box-shadow: 0 0 38px rgba(251, 191, 36, 0.72); }
+        }
+        .gold-glow {
+            animation: glowPulse 2.4s ease-in-out infinite;
+        }
+
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* 모달 백드롭 */
+        .modal-backdrop {
+            background: rgba(2, 6, 23, 0.84);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        /* 16:9 반응형 비디오 컨테이너 */
+        .video-aspect {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%;
+            background: #000000;
+            border-radius: 0.75rem;
+            overflow: hidden;
+        }
+        .video-aspect iframe,
+        .video-aspect video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        /* 토스트 알림 */
+        #toast-container {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+            width: max-content;
+            max-width: calc(100vw - 32px);
+        }
+        .toast-item {
+            pointer-events: auto;
+            animation: fadeSlideUp 0.25s ease-out;
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-950">
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- 🎬 시네마 히어로 헤더 -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <header class="cinema-hero relative overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-7 sm:py-9 relative z-10">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-bold mb-3">
+                        <i class="fas fa-film"></i>
+                        <span>6개반 × 6모둠 온라인 영화관 · 크롬북 1기기 1별점 공정 심사</span>
+                    </div>
+                    <h1 id="hero-title" class="font-display text-2xl sm:text-4xl text-white tracking-tight flex items-center gap-3 flex-wrap">
+                        <span class="text-amber-400">🎬</span>
+                        <span>2026 학기말 쇼 무비 페스티벌</span>
+                    </h1>
+                    <p id="hero-subtitle" class="text-slate-300 text-sm sm:text-base mt-2 max-w-2xl leading-relaxed">
+                        우리 학년 6개반 6모둠이 직접 만든 멋진 영화들을 감상하고, 공정한 별점과 따뜻한 응원 댓글을 남겨주세요!
+                    </p>
+                </div>
+
+                <!-- 우측 요약 통계 & 교사 모드 버튼 -->
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-3 bg-slate-900/75 border border-slate-700/70 rounded-2xl px-4 py-2.5">
+                        <div class="text-center px-2 border-r border-slate-700/80">
+                            <div class="text-[11px] text-slate-400 font-semibold">상영 작품</div>
+                            <div class="text-lg font-extrabold text-amber-400"><span id="stat-movies">0</span><span class="text-xs text-slate-400 font-normal"> / 36</span></div>
+                        </div>
+                        <div class="text-center px-2 border-r border-slate-700/80">
+                            <div class="text-[11px] text-slate-400 font-semibold">총 별점 참여</div>
+                            <div class="text-lg font-extrabold text-emerald-400" id="stat-votes">0</div>
+                        </div>
+                        <div class="text-center px-2">
+                            <div class="text-[11px] text-slate-400 font-semibold">내 평가 완료</div>
+                            <div class="text-lg font-extrabold text-sky-400" id="stat-my-votes">0</div>
+                        </div>
+                    </div>
+
+                    <button onclick="openTeacherAuth()" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition-all active:scale-95">
+                        <i class="fas fa-lock"></i>
+                        <span>교사 모드 (영상 등록)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 메인 뷰 전환 탭 (상영관 / 실시간 명예의 전당) -->
+            <div class="mt-6 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-700/50">
+                <div class="flex items-center gap-2">
+                    <button id="tab-gallery" onclick="switchMainTab('gallery')" class="px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 bg-amber-500 text-slate-950 shadow-md shadow-amber-500/25">
+                        <i class="fas fa-clapperboard"></i>
+                        <span>전체 상영관 (영상 목록)</span>
+                    </button>
+                    <button id="tab-ranking" onclick="switchMainTab('ranking')" class="px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 bg-slate-800/80 text-slate-200 hover:bg-slate-700 border border-slate-700">
+                        <i class="fas fa-trophy text-amber-400"></i>
+                        <span>실시간 명예의 전당</span>
+                        <span id="ranking-live-badge" class="ml-1 px-2 py-0.5 text-[10px] rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">LIVE</span>
+                    </button>
+                </div>
+
+                <!-- 기기 인증 상태 뱃지 -->
+                <div class="flex items-center gap-2 text-xs text-slate-400 bg-slate-900/60 px-3 py-1.5 rounded-full border border-slate-700/60">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" id="sync-dot"></span>
+                    <span id="sync-status-text">실시간 클라우드 동기화 연결됨</span>
+                    <span class="text-slate-600">|</span>
+                    <span title="이 크롬북(기기)은 영상 1편당 별점 1회만 등록할 수 있습니다." class="text-slate-300 font-medium">
+                        <i class="fas fa-laptop text-sky-400 mr-1"></i>기기 ID: <code id="device-short-id" class="text-sky-300">...</code>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- 🎥 메인 콘텐츠 영역 -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- ──────────────── VIEW 1: 전체 상영관 (6개반 6모둠) ──────────────── -->
+        <section id="view-gallery">
+            <!-- 반 필터 & 정렬 컨트롤 바 -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+                <!-- 6개반 필터 탭 -->
+                <div class="flex flex-wrap items-center gap-2" id="class-filter-tabs">
+                    <button onclick="setClassFilter('all')" data-class="all" class="class-filter-btn px-3.5 py-2 rounded-xl text-sm font-bold transition-all bg-amber-500 text-slate-950 shadow">
+                        전체 (6개반) <span class="ml-1 opacity-75 text-xs" id="cnt-class-all">0</span>
+                    </button>
+                    <button onclick="setClassFilter(1)" data-class="1" class="class-filter-btn px-3.5 py-2 rounded-xl text-sm font-bold transition-all bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        1반 <span class="ml-1 opacity-75 text-xs" id="cnt-class-1">0</span>
+                    </button>
+                    <button onclick="setClassFilter(2)" data-class="2" class="class-filter-btn px-3.5 py-2 rounded-xl text-sm font-bold transition-all bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        2반 <span class="ml-1 opacity-75 text-xs" id="cnt-class-2">0</span>
+                    </button>
+                    <button onclick="setClassFilter(3)" data-class="3" class="class-filter-btn px-3.5 py-2 rounded-xl text-sm font-bold transition-all bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        3반 <span class="ml-1 opacity-75 text-xs" id="cnt-class-3">0</span>
+                    </button>
+                    <button onclick="setClassFilter(4)" data-class="4" class="class-filter-btn px-3.5 py-2 rounded-xl text-sm font-bold transition-all bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        4반 <span class="ml-1 opacity-75 text-xs" id="cnt-class-4">0</span>
+                    </button>
+                    <button onclick="setClassFilter(5)" data-class="5" class="class-filter-btn px-3.5 py-2 rounded-xl text-sm font-bold transition-all bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        5반 <span class="ml-1 opacity-75 text-xs" id="cnt-class-5">0</span>
+                    </button>
+                    <button onclick="setClassFilter(6)" data-class="6" class="class-filter-btn px-3.5 py-2 rounded-xl text-sm font-bold transition-all bg-slate-800 text-slate-300 hover:bg-slate-700">
+                        6반 <span class="ml-1 opacity-75 text-xs" id="cnt-class-6">0</span>
+                    </button>
+                </div>
+
+                <!-- 정렬 & 미등록 슬롯 표시 토글 -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 cursor-pointer bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-700 select-none">
+                        <input type="checkbox" id="toggle-show-empty" checked onchange="renderGallery()" class="accent-amber-500 w-4 h-4 rounded">
+                        <span>미등록 모둠도 표시</span>
+                    </label>
+
+                    <select id="gallery-sort" onchange="renderGallery()" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold rounded-xl px-3 py-2 outline-none focus:border-amber-400">
+                        <option value="order">📋 반·모둠 순서대로</option>
+                        <option value="rating">⭐ 별점 높은 순</option>
+                        <option value="votes">🔥 참여 많은 순</option>
+                        <option value="unvoted">🎯 아직 안 본 영상 우선</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 영화 그리드 컨테이너 (반별 섹션 또는 6모둠 그리드) -->
+            <div id="gallery-container" class="space-y-8">
+                <!-- 동적 렌더링 -->
+            </div>
+        </section>
+
+        <!-- ──────────────── VIEW 2: 실시간 명예의 전당 ──────────────── -->
+        <section id="view-ranking" class="hidden">
+            <!-- 비공개 안내 (교사가 순위 비공개 설정 시) -->
+            <div id="ranking-hidden-notice" class="hidden text-center py-16 px-6 bg-slate-900/80 border border-slate-800 rounded-3xl">
+                <div class="w-20 h-20 mx-auto mb-5 rounded-full bg-amber-500/15 border border-amber-400/35 flex items-center justify-center text-4xl">
+                    🤫
+                </div>
+                <h2 class="font-display text-2xl sm:text-3xl text-white mb-3">두근두근! 시상식 결과를 집계 중입니다</h2>
+                <p class="text-slate-400 max-w-md mx-auto text-sm sm:text-base leading-relaxed mb-6">
+                    공정한 심사를 위해 현재 실시간 순위가 잠시 비공개로 설정되어 있습니다.<br>
+                    모든 모둠의 영상을 감상하고 소중한 별점을 남겨주세요!
+                </p>
+                <button onclick="switchMainTab('gallery')" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition">
+                    <i class="fas fa-film mr-2"></i>상영관으로 돌아가기
+                </button>
+            </div>
+
+            <!-- 공개 명예의 전당 컨텐츠 -->
+            <div id="ranking-content">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+                    <div>
+                        <h2 class="font-display text-xl sm:text-2xl text-amber-400 flex items-center gap-2">
+                            <i class="fas fa-crown"></i>
+                            <span>실시간 쇼 무비 명예의 전당</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-1">평균 별점(동점 시 참여 인원 우선) 기준 실시간 집계 · 표준 경쟁 순위 적용</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="ranking-class-filter" onchange="renderRanking()" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold rounded-xl px-3.5 py-2.5 outline-none focus:border-amber-400">
+                            <option value="all">🏆 전체 6개반 통합 순위</option>
+                            <option value="1">1반 모둠 순위</option>
+                            <option value="2">2반 모둠 순위</option>
+                            <option value="3">3반 모둠 순위</option>
+                            <option value="4">4반 모둠 순위</option>
+                            <option value="5">5반 모둠 순위</option>
+                            <option value="6">6반 모둠 순위</option>
+                        </select>
+                        <button onclick="openCeremonyFromRanking()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-white font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center gap-2">
+                            <i class="fas fa-award"></i>
+                            <span>시상식 발표 모드</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TOP 3 포디움 -->
+                <div id="ranking-podium" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 items-end">
+                    <!-- 동적 렌더링 -->
+                </div>
+
+                <!-- 전체 순위표 테이블 -->
+                <div class="bg-slate-900/85 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+                    <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                        <h3 class="font-bold text-slate-200 text-sm sm:text-base flex items-center gap-2">
+                            <i class="fas fa-list-ol text-amber-400"></i>
+                            <span>전체 순위 현황</span>
+                        </h3>
+                        <span class="text-xs text-slate-400" id="ranking-count-label">총 0작품</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-950/60 text-slate-400 text-xs uppercase border-b border-slate-800">
+                                    <th class="py-3.5 px-4 text-center w-16">순위</th>
+                                    <th class="py-3.5 px-4">반 / 모둠</th>
+                                    <th class="py-3.5 px-4">영화 제목</th>
+                                    <th class="py-3.5 px-4 text-center">평균 별점</th>
+                                    <th class="py-3.5 px-4 text-center">참여 수</th>
+                                    <th class="py-3.5 px-4 text-right">감상</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ranking-table-body" class="divide-y divide-slate-800/80 text-sm">
+                                <!-- 동적 렌더링 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="max-w-7xl mx-auto px-4 py-8 text-center text-slate-500 text-xs border-t border-slate-800/70 mt-10">
+        <p class="font-semibold text-slate-400">와우리말(Waurimal) 학기말 쇼 무비 페스티벌</p>
+        <p class="mt-1">Copyright &copy; 2026 Eui Elementary School. All Rights Reserved.</p>
+    </footer>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- 🎬 극장 재생 & 별점 투표 모달 (Cinema Player Modal) -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <div id="player-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-700/80 rounded-3xl w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden shadow-2xl my-auto">
+            <!-- 상단 바 -->
+            <div class="px-5 py-4 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-3 flex-shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span id="player-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-amber-500 text-slate-950 flex-shrink-0">1반 1모둠</span>
+                    <h2 id="player-title" class="font-display text-lg sm:text-xl text-white truncate">영화 제목</h2>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <a id="player-external-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+                        <i class="fas fa-external-link-alt"></i>
+                        <span>새 창으로 열기</span>
+                    </a>
+                    <button onclick="closePlayerModal()" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-rose-500 text-slate-300 hover:text-white flex items-center justify-center transition">
+                        <i class="fas fa-times text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 본문 (스크롤 가능) -->
+            <div class="overflow-y-auto flex-1 p-4 sm:p-6 space-y-6">
+                <!-- 16:9 비디오 플레이어 -->
+                <div class="video-aspect shadow-2xl border border-slate-800" id="player-video-wrapper">
+                    <!-- iframe or video injected dynamically -->
+                </div>
+
+                <!-- 영화 정보 + 별점 통계 -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-950/60 border border-slate-800 rounded-2xl p-4">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 text-xs text-amber-400 font-bold mb-1">
+                            <i class="fas fa-users"></i>
+                            <span id="player-director">제작진 정보</span>
+                        </div>
+                        <p id="player-desc" class="text-sm text-slate-300 leading-relaxed">영화 소개</p>
+                    </div>
+                    <div id="player-score-summary" class="flex items-center gap-4 flex-shrink-0 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5">
+                        <div class="text-center">
+                            <div class="text-2xl font-extrabold text-amber-400 flex items-center gap-1">
+                                <i class="fas fa-star text-lg"></i>
+                                <span id="player-avg-score">0.00</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 font-semibold"><span id="player-vote-count">0</span>명 평가</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 하단 2열: 별점 등록 위젯 + 응원 댓글 피드 -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- 좌측 5열: 별점 등록 영역 (1기기 1회 제한) -->
+                    <div class="lg:col-span-5 bg-slate-950/75 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+                        <!-- 미투표 상태 UI -->
+                        <div id="vote-form-area">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-bold text-white text-base flex items-center gap-2">
+                                    <i class="fas fa-star text-amber-400"></i>
+                                    <span>이 영화에 별점 주기</span>
+                                </h3>
+                                <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 font-bold">
+                                    크롬북 1기기 1회
+                                </span>
+                            </div>
+
+                            <!-- 5개 큰 별 버튼 -->
+                            <div class="flex items-center justify-center gap-2 py-4 bg-slate-900/90 rounded-2xl border border-slate-800 mb-3" id="star-selector">
+                                <button type="button" onclick="selectStar(1)" onmouseenter="hoverStar(1)" onmouseleave="hoverStar(0)" data-star="1" class="star-btn text-4xl text-slate-600"><i class="fas fa-star"></i></button>
+                                <button type="button" onclick="selectStar(2)" onmouseenter="hoverStar(2)" onmouseleave="hoverStar(0)" data-star="2" class="star-btn text-4xl text-slate-600"><i class="fas fa-star"></i></button>
+                                <button type="button" onclick="selectStar(3)" onmouseenter="hoverStar(3)" onmouseleave="hoverStar(0)" data-star="3" class="star-btn text-4xl text-slate-600"><i class="fas fa-star"></i></button>
+                                <button type="button" onclick="selectStar(4)" onmouseenter="hoverStar(4)" onmouseleave="hoverStar(0)" data-star="4" class="star-btn text-4xl text-slate-600"><i class="fas fa-star"></i></button>
+                                <button type="button" onclick="selectStar(5)" onmouseenter="hoverStar(5)" onmouseleave="hoverStar(0)" data-star="5" class="star-btn text-4xl text-slate-600"><i class="fas fa-star"></i></button>
+                            </div>
+                            <div id="star-label" class="text-center text-sm font-bold text-amber-300 mb-4 h-5">별을 클릭해서 점수를 선택하세요!</div>
+
+                            <!-- 한줄 응원 댓글 -->
+                            <div class="space-y-2.5 mb-4">
+                                <input type="text" id="vote-comment-input" maxlength="80" placeholder="따뜻한 한줄 감상평을 남겨보세요 (선택, 최대 80자)" class="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none">
+                                <div class="flex items-center gap-2">
+                                    <input type="text" id="vote-author-input" maxlength="20" placeholder="작성자 (예: 6-2 김철수 / 비우면 익명)" class="flex-1 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none">
+                                    <span class="text-[11px] text-slate-500 whitespace-nowrap" title="실명 보호를 위해 가운데 글자가 자동 마스킹됩니다.">이름 자동보호</span>
+                                </div>
+                            </div>
+
+                            <button id="btn-submit-vote" onclick="submitVote()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i class="fas fa-paper-plane mr-2"></i>별점 등록하기 (수정 불가)
+                            </button>
+                            <p class="text-[11px] text-slate-500 text-center mt-2">
+                                공정한 투표를 위해 한 번 등록한 별점은 이 기기에서 다시 변경할 수 없습니다.
+                            </p>
+                        </div>
+
+                        <!-- 이미 투표 완료한 상태 UI -->
+                        <div id="vote-locked-area" class="hidden text-center py-6">
+                            <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center text-3xl text-emerald-400">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <h3 class="font-bold text-emerald-300 text-lg mb-1">별점 등록 완료!</h3>
+                            <div id="locked-my-stars" class="text-2xl text-amber-400 my-2">★★★★★</div>
+                            <p id="locked-my-comment" class="text-xs text-slate-300 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 mb-3 hidden"></p>
+                            <p class="text-xs text-slate-400 leading-relaxed">
+                                이 크롬북에서 이미 이 작품의 별점을 등록했습니다.<br>
+                                (기기당 영상 1편에 1회만 투표 가능)
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 우측 7열: 한줄 응원 댓글 목록 -->
+                    <div class="lg:col-span-7 bg-slate-950/75 border border-slate-800 rounded-2xl p-5 flex flex-col max-h-[340px]">
+                        <div class="flex items-center justify-between mb-3 flex-shrink-0">
+                            <h3 class="font-bold text-white text-base flex items-center gap-2">
+                                <i class="fas fa-comments text-sky-400"></i>
+                                <span>관객 응원 댓글</span>
+                                <span id="player-comments-count" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+                            </h3>
+                            <span class="text-[11px] text-slate-500">고운 말로 친구들을 응원해요 💙</span>
+                        </div>
+                        <div id="player-comments-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                            <!-- 동적 렌더링 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- 🎉 시상식 발표 모드 모달 (Awards Ceremony Fullscreen Modal) -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <div id="ceremony-modal" class="fixed inset-0 z-[70] hidden bg-slate-950 flex flex-col overflow-y-auto">
+        <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(circle at 50% 25%, rgba(251, 191, 36, 0.2), transparent 55%), radial-gradient(circle at 15% 80%, rgba(225, 29, 72, 0.18), transparent 45%);"></div>
+
+        <!-- 상단 컨트롤 -->
+        <div class="relative z-10 max-w-6xl w-full mx-auto px-6 py-5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl">🏆</span>
+                <div>
+                    <div class="text-xs text-amber-400 font-bold tracking-widest uppercase">AWARDS CEREMONY</div>
+                    <h2 id="ceremony-title" class="font-display text-xl sm:text-2xl text-white">쇼 무비 페스티벌 시상식</h2>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <select id="ceremony-class-select" onchange="resetCeremonyReveal()" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs font-bold rounded-xl px-3 py-2 outline-none">
+                    <option value="all">전체 6개반 통합 시상</option>
+                    <option value="1">1반 시상</option>
+                    <option value="2">2반 시상</option>
+                    <option value="3">3반 시상</option>
+                    <option value="4">4반 시상</option>
+                    <option value="5">5반 시상</option>
+                    <option value="6">6반 시상</option>
+                </select>
+                <button onclick="resetCeremonyReveal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition">
+                    <i class="fas fa-rotate-left mr-1"></i>처음부터
+                </button>
+                <button onclick="closeCeremonyModal()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">
+                    <i class="fas fa-times mr-1"></i>닫기
+                </button>
+            </div>
+        </div>
+
+        <!-- 메인 스테이지 -->
+        <div class="relative z-10 flex-1 max-w-6xl w-full mx-auto px-6 py-6 flex flex-col justify-center">
+            <!-- 공개 버튼 컨트롤 -->
+            <div class="flex flex-wrap items-center justify-center gap-3 mb-8">
+                <button onclick="revealAward(3)" id="btn-reveal-3" class="px-6 py-3 rounded-2xl bg-amber-900/60 hover:bg-amber-800/80 border border-amber-600/60 text-amber-200 font-extrabold text-sm sm:text-base transition active:scale-95">
+                    🥉 3위 (우수상) 공개
+                </button>
+                <button onclick="revealAward(2)" id="btn-reveal-2" class="px-6 py-3 rounded-2xl bg-slate-700/70 hover:bg-slate-600 border border-slate-400/60 text-slate-100 font-extrabold text-sm sm:text-base transition active:scale-95">
+                    🥈 2위 (최우수상) 공개
+                </button>
+                <button onclick="revealAward(1)" id="btn-reveal-1" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-extrabold text-base sm:text-lg shadow-xl shadow-amber-500/30 transition active:scale-95">
+                    🥇 대망의 1위 (대상) 공개!
+                </button>
+            </div>
+
+            <!-- 시상대 카드 3개 (2위 - 1위 - 3위 배치) -->
+            <div id="ceremony-stage" class="grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
+                <!-- 2위 슬롯 -->
+                <div id="ceremony-slot-2" class="order-2 md:order-1 min-h-[280px] rounded-3xl bg-slate-900/75 border-2 border-slate-700/80 p-6 flex flex-col items-center justify-center text-center">
+                    <div class="text-5xl mb-3 opacity-35">🥈</div>
+                    <div class="text-slate-400 font-bold">2위 최우수상</div>
+                    <div class="text-xs text-slate-500 mt-1">버튼을 눌러 발표하세요</div>
+                </div>
+                <!-- 1위 슬롯 -->
+                <div id="ceremony-slot-1" class="order-1 md:order-2 min-h-[340px] rounded-3xl bg-gradient-to-b from-amber-500/15 to-slate-900/90 border-2 border-amber-500/50 p-7 flex flex-col items-center justify-center text-center">
+                    <div class="text-6xl mb-3 opacity-40">🥇</div>
+                    <div class="text-amber-300 font-extrabold text-lg">1위 영예의 대상</div>
+                    <div class="text-xs text-slate-400 mt-1">버튼을 눌러 발표하세요</div>
+                </div>
+                <!-- 3위 슬롯 -->
+                <div id="ceremony-slot-3" class="order-3 min-h-[250px] rounded-3xl bg-slate-900/75 border-2 border-amber-800/50 p-6 flex flex-col items-center justify-center text-center">
+                    <div class="text-5xl mb-3 opacity-35">🥉</div>
+                    <div class="text-amber-400/80 font-bold">3위 우수상</div>
+                    <div class="text-xs text-slate-500 mt-1">버튼을 눌러 발표하세요</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- 🔒 교사 비밀번호 인증 모달 -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <div id="teacher-pw-modal" class="fixed inset-0 z-[80] hidden modal-backdrop flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-lg text-white flex items-center gap-2">
+                    <i class="fas fa-shield-halved text-amber-400"></i>
+                    <span>교사 관리자 인증</span>
+                </h3>
+                <button onclick="closeTeacherPwModal()" class="text-slate-400 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+                영상 등록·수정, 순위 공개 설정, 시상식 관리를 위해 와우리말 교사 비밀번호를 입력하세요.
+            </p>
+            <input type="password" id="teacher-pw-input" onkeydown="if(event.key==='Enter') verifyTeacherPw()" placeholder="교사 비밀번호 입력" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-white text-sm outline-none mb-4">
+            <div class="flex gap-2">
+                <button onclick="closeTeacherPwModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold">취소</button>
+                <button onclick="verifyTeacherPw()" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- 🛠️ 교사 관리자 모달 (영상 등록 / 순위·시상식 / 댓글·투표 / 설정) -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <div id="teacher-admin-modal" class="fixed inset-0 z-[80] hidden modal-backdrop flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-5xl max-h-[93vh] flex flex-col overflow-hidden shadow-2xl my-auto">
+            <!-- 헤더 -->
+            <div class="px-6 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-400 text-lg">
+                        <i class="fas fa-sliders"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display text-lg text-white">교사 관리자 센터</h2>
+                        <p class="text-xs text-slate-400">6개반 6모둠 영상 등록 · 실시간 순위 제어 · 엑셀 내보내기</p>
+                    </div>
+                </div>
+                <button onclick="closeTeacherAdmin()" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-rose-500 text-slate-300 hover:text-white flex items-center justify-center transition">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- 관리자 내부 탭 -->
+            <div class="px-6 py-3 bg-slate-950/60 border-b border-slate-800 flex flex-wrap gap-2 flex-shrink-0">
+                <button onclick="switchAdminTab('register')" id="admin-tab-register" class="admin-subtab px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950">
+                    🎬 1. 영상 등록·관리 (36모둠)
+                </button>
+                <button onclick="switchAdminTab('bulk')" id="admin-tab-bulk" class="admin-subtab px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+                    📋 2. 링크 일괄 등록
+                </button>
+                <button onclick="switchAdminTab('ranking')" id="admin-tab-ranking" class="admin-subtab px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+                    🏆 3. 순위·시상식·엑셀
+                </button>
+                <button onclick="switchAdminTab('moderation')" id="admin-tab-moderation" class="admin-subtab px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+                    💬 4. 댓글·투표 관리
+                </button>
+                <button onclick="switchAdminTab('settings')" id="admin-tab-settings" class="admin-subtab px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+                    ⚙️ 5. 페스티벌·드라이브 설정
+                </button>
+            </div>
+
+            <!-- 관리자 본문 -->
+            <div class="flex-1 overflow-y-auto p-5 sm:p-6">
+
+                <!-- ── TAB 1: 영상 등록/수정 (6x6 매트릭스 + 등록 폼) ── -->
+                <div id="admin-panel-register" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- 좌측 5열: 6개반 x 6모둠 선택 그리드 -->
+                    <div class="lg:col-span-5 bg-slate-950/70 border border-slate-800 rounded-2xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-bold text-sm text-white">반·모둠 슬롯 선택 (총 36팀)</h3>
+                            <span class="text-[11px] text-emerald-400 font-bold" id="admin-registered-count">0 / 36 등록됨</span>
+                        </div>
+                        <div id="admin-slot-matrix" class="space-y-2">
+                            <!-- 6개반 x 6모둠 버튼 자동 생성 -->
+                        </div>
+                        <div class="mt-3 flex items-center gap-4 text-[11px] text-slate-400">
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500/30 border border-emerald-400 inline-block"></span>등록 완료</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-800 border border-slate-700 inline-block"></span>미등록</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500 inline-block"></span>선택됨</span>
+                        </div>
+                    </div>
+
+                    <!-- 우측 7열: 선택된 반·모둠 영상 등록/편집 폼 -->
+                    <div class="lg:col-span-7 bg-slate-950/70 border border-slate-800 rounded-2xl p-5 space-y-4">
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                            <div class="flex items-center gap-2.5">
+                                <span id="edit-slot-badge" class="px-3 py-1 rounded-full bg-amber-500 text-slate-950 text-xs font-extrabold">1반 1모둠</span>
+                                <h3 class="font-bold text-base text-white">영상 정보 등록 / 수정</h3>
+                            </div>
+                            <button id="btn-delete-movie" onclick="deleteSelectedMovie()" class="hidden px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/30 text-xs font-bold transition">
+                                <i class="fas fa-trash mr-1"></i>영상 삭제
+                            </button>
+                        </div>
+
+                        <!-- 기본 정보 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 mb-1.5">영화 제목 <span class="text-rose-400">*</span></label>
+                                <input type="text" id="edit-title" placeholder="예: 마법의 영어 교실" class="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 mb-1.5">감독 / 모둠원 소개 (선택)</label>
+                                <input type="text" id="edit-director" placeholder="예: 1반 1모둠 제작팀" class="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1.5">영화 한줄 소개 (선택)</label>
+                            <input type="text" id="edit-desc" placeholder="예: 우리 모둠이 영어로 만든 좌충우돌 학교 탈출 대모험!" class="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                        </div>
+
+                        <!-- 영상 파일 직접 업로드 (기존 구글 드라이브 자동 저장 연동) -->
+                        <div class="bg-slate-900/90 border border-indigo-500/30 rounded-2xl p-4 space-y-3">
+                            <div class="flex items-center justify-between flex-wrap gap-2">
+                                <div class="text-xs font-extrabold text-indigo-300 flex items-center gap-1.5">
+                                    <i class="fas fa-cloud-upload-alt text-sm"></i>
+                                    <span>방법 A. 영상 파일(.mp4/.mov/.webm) 직접 업로드 → 구글 드라이브 자동 저장</span>
+                                </div>
+                                <span class="text-[11px] text-slate-400">최대 50MB · 썸네일 자동 캡처</span>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                                <input type="file" id="edit-video-file" accept="video/*" onchange="handleVideoFileSelected(this)" class="hidden">
+                                <button type="button" onclick="document.getElementById('edit-video-file').click()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition flex items-center justify-center gap-2">
+                                    <i class="fas fa-folder-open text-amber-400"></i>
+                                    <span id="selected-file-label">PC에서 영상 파일 선택...</span>
+                                </button>
+                                <button type="button" id="btn-upload-drive" onclick="uploadVideoToDrive()" disabled class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-extrabold transition flex items-center justify-center gap-2">
+                                    <i class="fas fa-cloud-arrow-up"></i>
+                                    <span>구글 드라이브로 업로드</span>
+                                </button>
+                            </div>
+
+                            <!-- 업로드 진행률 -->
+                            <div id="upload-progress-box" class="hidden space-y-1.5">
+                                <div class="flex justify-between text-xs font-bold">
+                                    <span id="upload-progress-text" class="text-indigo-300">구글 드라이브 전송 중...</span>
+                                    <span id="upload-progress-pct" class="text-amber-400">0%</span>
+                                </div>
+                                <div class="h-2 bg-slate-800 rounded-full overflow-hidden">
+                                    <div id="upload-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-amber-400 transition-all duration-300" style="width:0%"></div>
+                                </div>
+                            </div>
+
+                            <!-- 업로드 완료 안내 -->
+                            <div id="upload-result-notice" class="hidden text-xs rounded-xl p-3 border leading-relaxed"></div>
+                        </div>
+
+                        <!-- 방법 B: 구글 드라이브 / 유튜브 / 직접 영상 링크 -->
+                        <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 space-y-2.5">
+                            <label class="block text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+                                <i class="fas fa-link"></i>
+                                <span>방법 B. 영상 재생 링크 (구글 드라이브 공유 링크 / 유튜브 / MP4 주소) <span class="text-rose-400">*</span></span>
+                            </label>
+                            <input type="url" id="edit-video-url" oninput="previewEditVideoUrl()" placeholder="https://drive.google.com/file/d/.../view?usp=sharing 또는 유튜브 링크 붙여넣기" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white outline-none">
+                            <div id="edit-url-status" class="text-[11px] text-slate-400">
+                                💡 구글 드라이브 파일은 <strong>[공유 → 링크가 있는 모든 사용자(뷰어)]</strong>로 설정하면 모든 학생 크롬북에서 바로 재생됩니다.
+                            </div>
+                        </div>
+
+                        <!-- 썸네일 미리보기 -->
+                        <div class="flex items-center gap-4 bg-slate-900/60 border border-slate-800 rounded-xl p-3">
+                            <div id="edit-thumb-preview" class="w-28 h-16 rounded-lg bg-slate-950 border border-slate-700 overflow-hidden flex items-center justify-center flex-shrink-0 text-slate-600 text-xs">
+                                포스터 미리보기
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="text-xs font-bold text-slate-300 mb-1">영화 포스터 (썸네일)</div>
+                                <div class="text-[11px] text-slate-400">영상 파일 선택 또는 드라이브/유튜브 링크 입력 시 자동 생성됩니다.</div>
+                                <div class="mt-1.5 flex items-center gap-2">
+                                    <input type="file" id="edit-thumb-file" accept="image/*" onchange="handleCustomThumb(this)" class="hidden">
+                                    <button type="button" onclick="document.getElementById('edit-thumb-file').click()" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">
+                                        🖼️ 직접 이미지 선택
+                                    </button>
+                                    <button type="button" onclick="clearCustomThumb()" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400">
+                                        초기화
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 저장 버튼 -->
+                        <div class="flex items-center justify-end gap-2 pt-2">
+                            <button type="button" onclick="saveSelectedMovie()" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition active:scale-95 flex items-center gap-2">
+                                <i class="fas fa-save"></i>
+                                <span>이 모둠 영상 저장하기</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── TAB 2: 링크 일괄 등록 ── -->
+                <div id="admin-panel-bulk" class="hidden space-y-4">
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-5">
+                        <h3 class="font-bold text-base text-white mb-2 flex items-center gap-2">
+                            <i class="fas fa-bolt text-amber-400"></i>
+                            <span>여러 모둠 영상 한 번에 일괄 등록</span>
+                        </h3>
+                        <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+                            구글 드라이브에 미리 올려둔 영상 링크들을 아래 형식(한 줄에 1모둠씩, <code class="text-amber-300">|</code> 또는 탭으로 구분)으로 붙여넣으면 한 번에 36개 모둠을 모두 등록할 수 있습니다.<br>
+                            형식: <code class="text-emerald-300">반 | 모둠 | 영화제목 | 영상링크 | 한줄소개(선택)</code>
+                        </p>
+                        <textarea id="bulk-import-text" rows="10" placeholder="1 | 1 | 마법의 영어 교실 | https://drive.google.com/file/d/XXXXX/view?usp=sharing | 1반 1모둠의 첫 단편영화!
+1 | 2 | 시간 여행자 | https://youtu.be/YYYYY | 미래로 간 우리 반 친구들
+2 | 1 | 미스터리 도서관 | https://drive.google.com/file/d/ZZZZZ/view?usp=sharing" class="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl p-4 text-xs sm:text-sm text-white font-mono outline-none"></textarea>
+                        <div class="mt-4 flex items-center justify-between flex-wrap gap-3">
+                            <span class="text-xs text-slate-400">기존에 등록된 같은 반·모둠이 있으면 영상 정보만 업데이트되며, 기존 별점 기록은 안전하게 유지됩니다.</span>
+                            <button onclick="runBulkImport()" class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">
+                                <i class="fas fa-file-import mr-2"></i>일괄 등록 실행
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── TAB 3: 순위 공개 설정 · 시상식 · 엑셀 다운로드 ── -->
+                <div id="admin-panel-ranking" class="hidden space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- 학생 공개 설정 카드 -->
+                        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-5 space-y-4">
+                            <h3 class="font-bold text-base text-white flex items-center gap-2">
+                                <i class="fas fa-eye text-amber-400"></i>
+                                <span>학생 화면 공개 설정 (실시간 동기화)</span>
+                            </h3>
+                            <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer">
+                                <div>
+                                    <div class="text-sm font-bold text-white">🏆 실시간 명예의 전당 공개</div>
+                                    <div class="text-xs text-slate-400 mt-0.5">끄면 학생들에게 '시상식 집계 중' 화면이 보입니다.</div>
+                                </div>
+                                <input type="checkbox" id="setting-show-ranking" onchange="saveVisibilitySettings()" class="w-5 h-5 accent-amber-500">
+                            </label>
+                            <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer">
+                                <div>
+                                    <div class="text-sm font-bold text-white">⭐ 상영관 카드에 평균 별점 표시</div>
+                                    <div class="text-xs text-slate-400 mt-0.5">끄면 다른 친구 점수를 보지 않고 공정하게 평가할 수 있습니다.</div>
+                                </div>
+                                <input type="checkbox" id="setting-show-scores" onchange="saveVisibilitySettings()" class="w-5 h-5 accent-amber-500">
+                            </label>
+                        </div>
+
+                        <!-- 시상식 & 엑셀 내보내기 -->
+                        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
+                            <div>
+                                <h3 class="font-bold text-base text-white flex items-center gap-2 mb-2">
+                                    <i class="fas fa-trophy text-amber-400"></i>
+                                    <span>시상식 발표 & 성적표 다운로드</span>
+                                </h3>
+                                <p class="text-xs text-slate-400 leading-relaxed">
+                                    교실 대형 화면(전자칠판/TV)에서 3위 ➔ 2위 ➔ 1위 순서로 두근두근 시상식을 진행하거나, 모든 모둠의 별점·응원 댓글을 엑셀(CSV)로 내려받으세요.
+                                </p>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-2.5">
+                                <button onclick="closeTeacherAdmin(); openCeremonyModal();" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-white font-extrabold text-sm shadow-lg transition">
+                                    <i class="fas fa-award mr-2"></i>시상식 발표 모드 열기
+                                </button>
+                                <button onclick="exportResultsCSV()" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg transition">
+                                    <i class="fas fa-file-excel mr-2"></i>엑셀(CSV) 다운로드
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 교사용 실시간 전체 순위 미리보기 (학생 비공개 상태에서도 선생님은 항상 확인 가능) -->
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-5">
+                        <h3 class="font-bold text-sm text-amber-300 mb-3 flex items-center gap-2">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>교사용 실시간 순위표 (학생 비공개 상태에서도 항상 확인 가능)</span>
+                        </h3>
+                        <div class="overflow-x-auto max-h-[300px] overflow-y-auto">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead class="sticky top-0 bg-slate-900 text-slate-400 border-b border-slate-800">
+                                    <tr>
+                                        <th class="py-2.5 px-3">순위</th>
+                                        <th class="py-2.5 px-3">반/모둠</th>
+                                        <th class="py-2.5 px-3">영화 제목</th>
+                                        <th class="py-2.5 px-3 text-center">평균 별점</th>
+                                        <th class="py-2.5 px-3 text-center">총점</th>
+                                        <th class="py-2.5 px-3 text-center">참여 수</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-ranking-tbody" class="divide-y divide-slate-800/70"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── TAB 4: 댓글·투표 관리 ── -->
+                <div id="admin-panel-moderation" class="hidden space-y-5">
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h3 class="font-bold text-base text-white">💬 등록된 응원 댓글 관리</h3>
+                                <p class="text-xs text-slate-400 mt-0.5">부적절하거나 장난성 댓글을 즉시 삭제할 수 있습니다.</p>
+                            </div>
+                            <select id="mod-movie-filter" onchange="renderModerationComments()" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs font-bold rounded-xl px-3 py-2 outline-none">
+                                <option value="all">전체 작품 댓글 보기</option>
+                            </select>
+                        </div>
+                        <div id="admin-comments-list" class="space-y-2 max-h-[280px] overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <div class="bg-slate-950/70 border border-rose-500/25 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-bold text-sm text-rose-300 flex items-center gap-2">
+                                <i class="fas fa-triangle-exclamation"></i>
+                                <span>테스트 투표 정리 & 기기 잠금 도구</span>
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                                페스티벌 시작 전 선생님이 테스트로 남긴 별점을 초기화하거나, 현재 선생님 PC의 투표 잠금을 해제할 수 있습니다.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 flex-shrink-0">
+                            <button onclick="resetLocalDeviceLock()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 text-xs font-bold border border-slate-700 transition">
+                                <i class="fas fa-unlock mr-1.5"></i>내 기기(PC) 투표 잠금 해제
+                            </button>
+                            <button onclick="resetAllVotes()" class="px-4 py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-bold border border-rose-500/40 transition">
+                                <i class="fas fa-trash-can mr-1.5"></i>전체 별점·댓글 초기화
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── TAB 5: 페스티벌 & 구글 드라이브 설정 ── -->
+                <div id="admin-panel-settings" class="hidden space-y-5">
+                    <!-- 페스티벌 이름 변경 -->
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-5 space-y-3">
+                        <h3 class="font-bold text-base text-white">🎪 페스티벌 기본 정보 설정</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 mb-1">페스티벌 제목</label>
+                                <input type="text" id="setting-title" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-400">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 mb-1">안내 부제목</label>
+                                <input type="text" id="setting-subtitle" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-400">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 mb-1">구글 드라이브 자동 업로드 Apps Script 웹앱 URL</label>
+                            <input type="url" id="setting-apps-script-url" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-sky-300 font-mono outline-none focus:border-amber-400">
+                            <p class="text-[11px] text-slate-500 mt-1">기본값으로 와우리말 파일 제출 포털의 구글 드라이브 Apps Script 주소가 연결되어 있습니다.</p>
+                        </div>
+                        <div class="flex justify-end">
+                            <button onclick="saveGeneralSettings()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition">
+                                <i class="fas fa-check mr-1.5"></i>설정 저장
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 자동 공개 링크 반환용 Apps Script 코드 안내 -->
+                    <div class="bg-slate-950/70 border border-indigo-500/30 rounded-2xl p-5 space-y-3">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <h3 class="font-bold text-sm text-indigo-300 flex items-center gap-2">
+                                <i class="fab fa-google-drive"></i>
+                                <span>원클릭 자동 업로드 + 자동 재생 링크 반환용 Apps Script 업그레이드 코드 (선택)</span>
+                            </h3>
+                            <button onclick="copyAppsScriptCode()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
+                                <i class="fas fa-copy mr-1"></i>코드 복사
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            기존 파일 제출 Apps Script에 아래 코드 3줄(<code class="text-amber-300">setSharing</code> 및 <code class="text-amber-300">fileId</code> 반환)을 적용해 새 버전으로 배포하면, 영상 파일을 업로드하는 즉시 구글 드라이브 링크가 자동 입력되어 바로 재생됩니다!
+                        </p>
+                        <pre id="apps-script-sample" class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 text-[11px] text-emerald-300 overflow-x-auto leading-relaxed">function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  var folderName = "쇼무비페스티벌_영상";
+  var folders = DriveApp.getFoldersByName(folderName);
+  var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+
+  var bytes = Utilities.base64Decode(data.fileData);
+  var blob = Utilities.newBlob(bytes, data.mimeType || "video/mp4", data.fileName);
+  var file = folder.createFile(blob);
+
+  // 모든 학생 크롬북에서 바로 재생되도록 링크 뷰어 권한 자동 설정
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+  return ContentService.createTextOutput(JSON.stringify({
+    status: "success",
+    fileId: file.getId(),
+    url: file.getUrl(),
+    previewUrl: "https://drive.google.com/file/d/" + file.getId() + "/preview"
+  })).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                    </div>
+
+                    <!-- 교사 비밀번호 변경 -->
+                    <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-5 space-y-3">
+                        <h3 class="font-bold text-sm text-white flex items-center gap-2">
+                            <i class="fas fa-key text-amber-400"></i>
+                            <span>와우리말 통합 교사 비밀번호 변경</span>
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <input type="password" id="pw-cur" placeholder="현재 비밀번호" class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white outline-none">
+                            <input type="password" id="pw-new1" placeholder="새 비밀번호 (4자리 이상)" class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white outline-none">
+                            <input type="password" id="pw-new2" placeholder="새 비밀번호 확인" class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white outline-none">
+                        </div>
+                        <div class="flex justify-end">
+                            <button onclick="changeTeacherPw()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-bold border border-slate-700 transition">
+                                비밀번호 변경 저장
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 컨테이너 -->
+    <div id="toast-container"></div>
+
+    <script>
+        // ══════════════════════════════════════════════════════════════════
+        // 🎬 와우리말 학기말 쇼 무비 페스티벌 - 핵심 엔진
+        // ══════════════════════════════════════════════════════════════════
+
+        const CLASSES = [1, 2, 3, 4, 5, 6];
+        const GROUPS = [1, 2, 3, 4, 5, 6];
+        const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyZhSauF5rwluz5PFT3afucPBXFUyqbyRYMzrJtILL_eVFT9W6WkJgtJ4qK1KmcfWI/exec";
+
+        const CLASS_COLORS = {
+            1: { badge: "bg-rose-500 text-white", border: "border-rose-500/40", text: "text-rose-400", grad: "from-rose-600/30 to-slate-900" },
+            2: { badge: "bg-orange-500 text-white", border: "border-orange-500/40", text: "text-orange-400", grad: "from-orange-600/30 to-slate-900" },
+            3: { badge: "bg-amber-400 text-slate-950", border: "border-amber-400/40", text: "text-amber-400", grad: "from-amber-500/30 to-slate-900" },
+            4: { badge: "bg-emerald-500 text-white", border: "border-emerald-500/40", text: "text-emerald-400", grad: "from-emerald-600/30 to-slate-900" },
+            5: { badge: "bg-sky-500 text-white", border: "border-sky-500/40", text: "text-sky-400", grad: "from-sky-600/30 to-slate-900" },
+            6: { badge: "bg-violet-500 text-white", border: "border-violet-500/40", text: "text-violet-400", grad: "from-violet-600/30 to-slate-900" }
+        };
+
+        const STAR_DESCRIPTIONS = {
+            0: "별을 클릭해서 점수를 선택하세요!",
+            1: "★ 1점 · 다음엔 더 멋진 작품 기대할게요!",
+            2: "★★ 2점 · 노력한 흔적이 보여요!",
+            3: "★★★ 3점 · 재미있게 잘 감상했어요!",
+            4: "★★★★ 4점 · 정말 잘 만들었어요! 박수 👏",
+            5: "★★★★★ 5점 · 최고의 명작! 대상감이에요! 🏆"
+        };
+
+        // 전역 상태
+        let db = null;
+        let deviceId = null;
+        let myVotedMap = {}; // { "1_1": { rating: 5, comment: "...", ts: ... } }
+        let moviesMap = {};  // { "1_1": { id, classNum, groupNum, title, ... } }
+        let festivalSettings = {
+            festivalTitle: "2026 학기말 쇼 무비 페스티벌",
+            festivalSubtitle: "우리 학년 6개반 6모둠이 직접 만든 멋진 영화들을 감상하고, 공정한 별점과 따뜻한 응원 댓글을 남겨주세요!",
+            showRankingToStudents: true,
+            showScoresOnCards: true,
+            appsScriptUrl: DEFAULT_APPS_SCRIPT_URL
+        };
+
+        let currentMainTab = 'gallery';
+        let currentClassFilter = 'all';
+        let currentPlayerMovieId = null;
+        let selectedStarValue = 0;
+        let isTeacherAuthed = false;
+        let adminSelectedSlot = { classNum: 1, groupNum: 1 };
+        let pendingThumbDataUrl = "";
+        let pendingVideoFile = null;
+        let ceremonyRevealed = { 1: false, 2: false, 3: false };
+
+        // XSS 안전 유틸리티
+        function esc(str) {
+            if (window.WaurimalSanitize) return window.WaurimalSanitize(str);
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function maskAuthor(str) {
+            const clean = String(str || '').trim();
+            if (!clean) return '익명 관객';
+            if (window.WaurimalMask && window.WaurimalMask.maskStudentName) {
+                return window.WaurimalMask.maskStudentName(clean);
+            }
+            if (clean.length === 2) return clean[0] + 'O';
+            if (clean.length >= 3) return clean[0] + 'O'.repeat(clean.length - 2) + clean[clean.length - 1];
+            return clean;
+        }
+
+        function playSfx(type) {
+            try {
+                if (window.WaurimalAudio && typeof window.WaurimalAudio.play === 'function') {
+                    window.WaurimalAudio.play(type);
+                }
+            } catch (e) {}
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                info: 'bg-slate-800 border-slate-600 text-white',
+                success: 'bg-emerald-600 border-emerald-400 text-white',
+                warning: 'bg-amber-500 border-amber-300 text-slate-950',
+                error: 'bg-rose-600 border-rose-400 text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `toast-item px-5 py-3 rounded-2xl border shadow-2xl font-bold text-sm flex items-center gap-2 ${colors[type] || colors.info}`;
+            el.innerHTML = `<span>${esc(msg)}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => el.remove(), 260);
+            }, 3000);
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // 🔐 크롬북 1기기 1투표 영구 기기 식별자 (3중 저장: localStorage + IndexedDB + Cookie)
+        // ══════════════════════════════════════════════════════════════════
+        const DEVICE_KEY = 'waurimal_mf_device_id';
+        const VOTED_KEY = 'waurimal_mf_voted_map';
+        const IDB_NAME = 'WaurimalMovieFestivalDB';
+        const IDB_STORE = 'deviceState';
+
+        function openDeviceIDB() {
+            return new Promise((resolve) => {
+                if (!window.indexedDB) return resolve(null);
+                try {
+                    const req = indexedDB.open(IDB_NAME, 1);
+                    req.onupgradeneeded = (e) => {
+                        const idb = e.target.result;
+                        if (!idb.objectStoreNames.contains(IDB_STORE)) {
+                            idb.createObjectStore(IDB_STORE);
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => resolve(null);
+                } catch (e) { resolve(null); }
+            });
+        }
+
+        async function readFromIDB(key) {
+            const idb = await openDeviceIDB();
+            if (!idb) return null;
+            return new Promise((resolve) => {
+                try {
+                    const tx = idb.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).get(key);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => resolve(null);
+                } catch (e) { resolve(null); }
+            });
+        }
+
+        async function writeToIDB(key, val) {
+            const idb = await openDeviceIDB();
+            if (!idb) return;
+            return new Promise((resolve) => {
+                try {
+                    const tx = idb.transaction(IDB_STORE, 'readwrite');
+                    tx.objectStore(IDB_STORE).put(val, key);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => resolve();
+                } catch (e) { resolve(); }
+            });
+        }
+
+        function getCookie(name) {
+            const m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)'));
+            return m ? decodeURIComponent(m[1]) : null;
+        }
+
+        function setCookie(name, value, days = 365) {
+            try {
+                const maxAge = days * 86400;
+                document.cookie = `${name}=${encodeURIComponent(value)}; max-age=${maxAge}; path=/; SameSite=Lax`;
+            } catch (e) {}
+        }
+
+        function generateDeviceUUID() {
+            if (window.crypto && crypto.randomUUID) {
+                return 'cb_' + crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+            }
+            return 'cb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
+        }
+
+        async function initDeviceIdentity() {
+            const lsId = (() => { try { return localStorage.getItem(DEVICE_KEY); } catch(e) { return null; } })();
+            const cookieId = getCookie(DEVICE_KEY);
+            const idbId = await readFromIDB(DEVICE_KEY);
+
+            // 3곳 중 하나라도 존재하면 기존 기기 ID 복원 (학생이 localStorage만 지워도 유지)
+            deviceId = lsId || idbId || cookieId || generateDeviceUUID();
+
+            // 3곳 모두 동기화 영구 저장
+            try { localStorage.setItem(DEVICE_KEY, deviceId); } catch (e) {}
+            setCookie(DEVICE_KEY, deviceId, 365);
+            await writeToIDB(DEVICE_KEY, deviceId);
+
+            // 내 투표 캐시도 localStorage + IndexedDB 병합 복원
+            let lsVoted = {};
+            try { lsVoted = JSON.parse(localStorage.getItem(VOTED_KEY) || '{}') || {}; } catch (e) {}
+            const idbVoted = (await readFromIDB(VOTED_KEY)) || {};
+            myVotedMap = Object.assign({}, idbVoted, lsVoted);
+
+            try { localStorage.setItem(VOTED_KEY, JSON.stringify(myVotedMap)); } catch (e) {}
+            await writeToIDB(VOTED_KEY, myVotedMap);
+
+            document.getElementById('device-short-id').textContent = deviceId.slice(-6).toUpperCase();
+        }
+
+        async function persistMyVotedMap() {
+            try { localStorage.setItem(VOTED_KEY, JSON.stringify(myVotedMap)); } catch (e) {}
+            await writeToIDB(VOTED_KEY, myVotedMap);
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // 🔗 영상 URL 자동 파싱 & 유니버설 플레이어 (Google Drive / YouTube / MP4)
+        // ══════════════════════════════════════════════════════════════════
+        function parseVideoSource(rawUrl) {
+            const url = String(rawUrl || '').trim();
+            if (!url) return null;
+
+            // 1. Google Drive
+            const gdPatterns = [
+                /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]{10,})/,
+                /drive\.google\.com\/open\?id=([a-zA-Z0-9_-]{10,})/,
+                /drive\.google\.com\/uc\?.*?id=([a-zA-Z0-9_-]{10,})/,
+                /docs\.google\.com\/file\/d\/([a-zA-Z0-9_-]{10,})/
+            ];
+            for (const re of gdPatterns) {
+                const m = url.match(re);
+                if (m && m[1]) {
+                    const id = m[1];
+                    return {
+                        videoType: 'gdrive',
+                        driveFileId: id,
+                        videoUrl: url,
+                        embedUrl: `https://drive.google.com/file/d/${id}/preview`,
+                        autoThumb: `https://drive.google.com/thumbnail?id=${id}&sz=w800`,
+                        label: '구글 드라이브 영상'
+                    };
+                }
+            }
+
+            // 2. YouTube (watch, youtu.be, shorts, embed)
+            const ytPatterns = [
+                /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/
+            ];
+            for (const re of ytPatterns) {
+                const m = url.match(re);
+                if (m && m[1]) {
+                    const id = m[1];
+                    return {
+                        videoType: 'youtube',
+                        youtubeId: id,
+                        videoUrl: url,
+                        embedUrl: `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1`,
+                        autoThumb: `https://img.youtube.com/vi/${id}/hqdefault.jpg`,
+                        label: '유튜브 영상'
+                    };
+                }
+            }
+
+            // 3. Direct MP4 / WebM / MOV / 일반 URL
+            return {
+                videoType: 'direct',
+                videoUrl: url,
+                embedUrl: url,
+                autoThumb: '',
+                label: '직접 영상 파일(HTML5 플레이어)'
+            };
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // ☁️ Firebase Firestore 초기화 & 실시간 동기화
+        // ══════════════════════════════════════════════════════════════════
+        function getSettingsDocRef() {
+            return db.collection('artifacts').doc('movie_festival').collection('config').doc('settings');
+        }
+        function getMoviesColRef() {
+            return db.collection('artifacts').doc('movie_festival').collection('movies');
+        }
+        function getVotesColRef() {
+            return db.collection('artifacts').doc('movie_festival').collection('votes');
+        }
+
+        function initFirebaseSync() {
+            // 로컬 캐시 우선 복원 (0ms 즉시 표시)
+            try {
+                const cachedMovies = JSON.parse(localStorage.getItem('waurimal_mf_movies_cache') || '{}');
+                if (cachedMovies && typeof cachedMovies === 'object') moviesMap = cachedMovies;
+                const cachedSettings = JSON.parse(localStorage.getItem('waurimal_mf_settings_cache') || 'null');
+                if (cachedSettings) festivalSettings = Object.assign({}, festivalSettings, cachedSettings);
+            } catch (e) {}
+
+            applySettingsToUI();
+            renderAllViews();
+
+            if (!window.firebase) {
+                setSyncStatus(false, '오프라인 모드 (로컬 캐시)');
+                return;
+            }
+
+            try {
+                const fbConfig = (window.WaurimalFirebase && window.WaurimalFirebase.getConfig)
+                    ? window.WaurimalFirebase.getConfig('movie_festival')
+                    : {
+                        apiKey: "AIzaSyDHCnRrVE2dVuJpf77P-1oftGpczR5WDd4",
+                        authDomain: "eng-activity.firebaseapp.com",
+                        projectId: "eng-activity",
+                        storageBucket: "eng-activity.firebasestorage.app",
+                        messagingSenderId: "528859753713",
+                        appId: "1:528859753713:web:a1ed4a054380d181c10d50"
+                    };
+
+                if (!firebase.apps || !firebase.apps.length) {
+                    firebase.initializeApp(fbConfig);
+                }
+                db = firebase.firestore();
+
+                // 1. 설정 실시간 구독 (1 doc)
+                getSettingsDocRef().onSnapshot((doc) => {
+                    if (doc.exists) {
+                        festivalSettings = Object.assign({}, festivalSettings, doc.data());
+                        try { localStorage.setItem('waurimal_mf_settings_cache', JSON.stringify(festivalSettings)); } catch (e) {}
+                        applySettingsToUI();
+                        renderAllViews();
+                    }
+                    setSyncStatus(true, '실시간 클라우드 동기화 연결됨');
+                }, (err) => {
+                    console.warn('Settings snapshot error:', err);
+                    setSyncStatus(false, '클라우드 연결 대기중');
+                });
+
+                // 2. 36개 모둠 영화 목록 실시간 구독 (최대 36 docs -> 초저쿼터!)
+                getMoviesColRef().onSnapshot((snap) => {
+                    const nextMap = {};
+                    snap.forEach((doc) => {
+                        const d = doc.data();
+                        if (d && d.classNum && d.groupNum) {
+                            nextMap[doc.id] = Object.assign({ id: doc.id }, d);
+                        }
+                    });
+                    moviesMap = nextMap;
+                    try { localStorage.setItem('waurimal_mf_movies_cache', JSON.stringify(moviesMap)); } catch (e) {}
+                    renderAllViews();
+                    if (currentPlayerMovieId && moviesMap[currentPlayerMovieId]) {
+                        refreshPlayerStatsAndComments(currentPlayerMovieId);
+                    }
+                    if (!document.getElementById('teacher-admin-modal').classList.contains('hidden')) {
+                        renderAdminMatrix();
+                        renderAdminRankingTable();
+                        renderModerationComments();
+                    }
+                }, (err) => {
+                    console.warn('Movies snapshot error:', err);
+                    setSyncStatus(false, '클라우드 연결 오류 (로컬 표시)');
+                });
+
+            } catch (err) {
+                console.error('Firebase init error:', err);
+                setSyncStatus(false, 'Firebase 초기화 실패');
+            }
+        }
+
+        function setSyncStatus(ok, text) {
+            const dot = document.getElementById('sync-dot');
+            const txt = document.getElementById('sync-status-text');
+            if (dot) dot.className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`;
+            if (txt) txt.textContent = text;
+        }
+
+        function applySettingsToUI() {
+            const titleEl = document.getElementById('hero-title');
+            const subEl = document.getElementById('hero-subtitle');
+            const cerTitle = document.getElementById('ceremony-title');
+            if (titleEl) {
+                titleEl.innerHTML = `<span class="text-amber-400">🎬</span><span>${esc(festivalSettings.festivalTitle)}</span>`;
+            }
+            if (subEl) subEl.textContent = festivalSettings.festivalSubtitle || '';
+            if (cerTitle) cerTitle.textContent = (festivalSettings.festivalTitle || '쇼 무비 페스티벌') + ' 시상식';
+
+            const badge = document.getElementById('ranking-live-badge');
+            if (badge) {
+                if (festivalSettings.showRankingToStudents) {
+                    badge.textContent = 'LIVE';
+                    badge.className = 'ml-1 px-2 py-0.5 text-[10px] rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                } else {
+                    badge.textContent = '비공개';
+                    badge.className = 'ml-1 px-2 py-0.5 text-[10px] rounded-full bg-slate-700 text-slate-400 border border-slate-600';
+                }
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // 📊 순위 & 통계 계산 엔진 (WaurimalRank 1224 표준 경쟁 순위)
+        // ══════════════════════════════════════════════════════════════════
+        function getMovieStats(movie) {
+            const count = Number(movie && movie.ratingCount) || 0;
+            const sum = Number(movie && movie.ratingSum) || 0;
+            const avg = count > 0 ? sum / count : 0;
+            const comments = Array.isArray(movie && movie.comments) ? movie.comments : [];
+            return { count, sum, avg, comments };
+        }
+
+        function getRankedMovies(classFilter = 'all') {
+            const list = Object.values(moviesMap)
+                .filter(m => m && m.videoUrl && (classFilter === 'all' || Number(m.classNum) === Number(classFilter)))
+                .map(m => {
+                    const st = getMovieStats(m);
+                    // 평균 별점 우선, 동점 시 참여자 수 우선 복합 키
+                    const compositeScore = Math.round(st.avg * 10000) * 10000 + st.count;
+                    return Object.assign({}, m, {
+                        avgRating: st.avg,
+                        ratingCount: st.count,
+                        ratingSum: st.sum,
+                        compositeScore
+                    });
+                });
+
+            list.sort((a, b) => {
+                if (b.avgRating !== a.avgRating) return b.avgRating - a.avgRating;
+                if (b.ratingCount !== a.ratingCount) return b.ratingCount - a.ratingCount;
+                if (a.classNum !== b.classNum) return a.classNum - b.classNum;
+                return a.groupNum - b.groupNum;
+            });
+
+            // 표준 경쟁 순위 (1224): 별점이 0명인 작품은 순위 '-'
+            let ranked = list.map((item, idx, arr) => {
+                if (item.ratingCount === 0) {
+                    return Object.assign(item, { rank: null });
+                }
+                let better = 0;
+                for (let i = 0; i < arr.length; i++) {
+                    if (arr[i].ratingCount === 0) continue;
+                    if (arr[i].avgRating > item.avgRating ||
+                        (arr[i].avgRating === item.avgRating && arr[i].ratingCount > item.ratingCount)) {
+                        better++;
+                    }
+                }
+                return Object.assign(item, { rank: better + 1 });
+            });
+            return ranked;
+        }
+
+        function updateHeaderStats() {
+            const allMovies = Object.values(moviesMap).filter(m => m && m.videoUrl);
+            const totalVotes = allMovies.reduce((acc, m) => acc + (Number(m.ratingCount) || 0), 0);
+            const myVotesCount = Object.keys(myVotedMap).filter(id => moviesMap[id] && moviesMap[id].videoUrl).length;
+
+            document.getElementById('stat-movies').textContent = allMovies.length;
+            document.getElementById('stat-votes').textContent = totalVotes;
+            document.getElementById('stat-my-votes').textContent = myVotesCount;
+
+            document.getElementById('cnt-class-all').textContent = allMovies.length;
+            CLASSES.forEach(c => {
+                const cnt = allMovies.filter(m => Number(m.classNum) === c).length;
+                const el = document.getElementById(`cnt-class-${c}`);
+                if (el) el.textContent = cnt;
+            });
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // 🖥️ 메인 탭 & 6개반 6모둠 갤러리 렌더링
+        // ══════════════════════════════════════════════════════════════════
+        function renderAllViews() {
+            updateHeaderStats();
+            renderGallery();
+            renderRanking();
+        }
+
+        function switchMainTab(tab) {
+            currentMainTab = tab;
+            playSfx('click');
+
+            const gBtn = document.getElementById('tab-gallery');
+            const rBtn = document.getElementById('tab-ranking');
+            const gSec = document.getElementById('view-gallery');
+            const rSec = document.getElementById('view-ranking');
+
+            if (tab === 'gallery') {
+                gSec.classList.remove('hidden');
+                rSec.classList.add('hidden');
+                gBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 bg-amber-500 text-slate-950 shadow-md shadow-amber-500/25';
+                rBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 bg-slate-800/80 text-slate-200 hover:bg-slate-700 border border-slate-700';
+            } else {
+                gSec.classList.add('hidden');
+                rSec.classList.remove('hidden');
+                rBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 bg-amber-500 text-slate-950 shadow-md shadow-amber-500/25';
+                gBtn.className = 'px-5 py-2.5 rounded-xl font-bold text-sm transition-all flex items-center gap-2 bg-slate-800/80 text-slate-200 hover:bg-slate-700 border border-slate-700';
+                renderRanking();
+            }
+        }
+
+        function setClassFilter(cls) {
+            currentClassFilter = cls;
+            playSfx('click');
+            document.querySelectorAll('.class-filter-btn').forEach(btn => {
+                const isMatch = String(btn.dataset.class) === String(cls);
+                btn.className = isMatch
+                    ? 'class-filter-btn px-3.5 py-2 rounded-xl text-sm font-bold transition-all bg-amber-500 text-slate-950 shadow'
+                    : 'class-filter-btn px-3.5 py-2 rounded-xl text-sm font-bold transition-all bg-slate-800 text-slate-300 hover:bg-slate-700';
+            });
+            renderGallery();
+        }
+
+        function buildPosterFallbackHTML(classNum, groupNum) {
+            const theme = CLASS_COLORS[classNum] || CLASS_COLORS[1];
+            return `
+                <div class="w-full h-full bg-gradient-to-br ${theme.grad} flex flex-col items-center justify-center p-4 text-center">
+                    <i class="fas fa-film text-3xl ${theme.text} opacity-80 mb-2"></i>
+                    <div class="font-display text-white/90 text-sm">${classNum}반 ${groupNum}모둠</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">SHOW MOVIE</div>
+                </div>
+            `;
+        }
+
+        function renderMovieCardHTML(classNum, groupNum, movie) {
+            const id = `${classNum}_${groupNum}`;
+            const theme = CLASS_COLORS[classNum] || CLASS_COLORS[1];
+
+            // 미등록 슬롯
+            if (!movie || !movie.videoUrl) {
+                return `
+                    <div class="movie-card empty-slot rounded-2xl overflow-hidden flex flex-col justify-between p-4 min-h-[250px]">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-slate-400">${classNum}반 ${groupNum}모둠</span>
+                            <span class="text-[11px] text-slate-500">준비중</span>
+                        </div>
+                        <div class="text-center my-auto py-6">
+                            <div class="w-12 h-12 mx-auto mb-2.5 rounded-full bg-slate-800/80 flex items-center justify-center text-slate-600 text-lg">
+                                <i class="fas fa-video-slash"></i>
+                            </div>
+                            <div class="text-xs font-bold text-slate-400">아직 등록된 영상이 없어요</div>
+                            <div class="text-[11px] text-slate-600 mt-1">선생님이 영상을 올리면 여기에 나타납니다</div>
+                        </div>
+                        <button onclick="openTeacherForSlot(${classNum}, ${groupNum})" class="w-full py-2 rounded-xl bg-slate-800/70 hover:bg-slate-700 text-slate-400 hover:text-amber-300 text-[11px] font-bold transition">
+                            <i class="fas fa-plus mr-1"></i>교사 등록
+                        </button>
+                    </div>
+                `;
+            }
+
+            const st = getMovieStats(movie);
+            const myVote = myVotedMap[id];
+            const showScores = festivalSettings.showScoresOnCards || isTeacherAuthed;
+            const thumbSrc = movie.thumbnailUrl || '';
+
+            const thumbHTML = thumbSrc
+                ? `<img src="${esc(thumbSrc)}" alt="${esc(movie.title)}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML = buildPosterFallbackHTML(${classNum}, ${groupNum})">`
+                : buildPosterFallbackHTML(classNum, groupNum);
+
+            const scoreBadgeHTML = showScores
+                ? `<div class="flex items-center gap-1.5">
+                        <span class="text-amber-400 font-extrabold text-sm flex items-center gap-1">
+                            <i class="fas fa-star text-xs"></i>${st.count > 0 ? st.avg.toFixed(2) : '0.00'}
+                        </span>
+                        <span class="text-[11px] text-slate-400">(${st.count}명)</span>
+                   </div>`
+                : `<div class="text-[11px] font-bold text-amber-300/90 flex items-center gap-1">
+                        <i class="fas fa-star text-[10px]"></i>투표 진행중 (${st.count}명)
+                   </div>`;
+
+            const votedBadgeHTML = myVote
+                ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/90 text-slate-950 shadow flex items-center gap-1">
+                        <i class="fas fa-check"></i>★${myVote.rating} 완료
+                   </span>`
+                : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-950/75 text-amber-300 border border-amber-400/40 backdrop-blur-sm">
+                        별점 대기
+                   </span>`;
+
+            return `
+                <article onclick="openPlayerModal('${id}')" class="movie-card rounded-2xl overflow-hidden cursor-pointer flex flex-col group">
+                    <!-- 포스터 16:9 썸네일 -->
+                    <div class="relative aspect-video bg-slate-950 overflow-hidden">
+                        ${thumbHTML}
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent"></div>
+
+                        <!-- 상단 뱃지 -->
+                        <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold shadow ${theme.badge}">${classNum}반 ${groupNum}모둠</span>
+                            ${votedBadgeHTML}
+                        </div>
+
+                        <!-- 중앙 재생 아이콘 -->
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="play-overlay-btn w-12 h-12 rounded-full bg-slate-950/70 border border-white/30 text-white flex items-center justify-center shadow-2xl backdrop-blur-sm">
+                                <i class="fas fa-play text-base ml-0.5"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 카드 내용 -->
+                    <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-white text-base leading-snug line-clamp-1 group-hover:text-amber-300 transition">
+                                ${esc(movie.title || `${classNum}반 ${groupNum}모둠 작품`)}
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-1 line-clamp-2 min-h-[2rem]">
+                                ${esc(movie.description || (movie.director ? `제작: ${movie.director}` : '클릭해서 영상을 감상하고 별점을 남겨주세요!'))}
+                            </p>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-800/90 flex items-center justify-between gap-2">
+                            ${scoreBadgeHTML}
+                            <div class="flex items-center gap-2 text-xs text-slate-400">
+                                <span title="응원 댓글"><i class="far fa-comment-dots mr-1"></i>${st.comments.length}</span>
+                                <span class="text-amber-400 font-bold group-hover:translate-x-0.5 transition">재생 <i class="fas fa-chevron-right text-[10px]"></i></span>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        function renderGallery() {
+            const container = document.getElementById('gallery-container');
+            const showEmpty = document.getElementById('toggle-show-empty').checked;
+            const sortMode = document.getElementById('gallery-sort').value;
+
+            // 정렬 모드가 'order'가 아니면 플랫 그리드로 정렬 표시
+            if (sortMode !== 'order') {
+                let items = [];
+                const targetClasses = currentClassFilter === 'all' ? CLASSES : [Number(currentClassFilter)];
+                targetClasses.forEach(c => {
+                    GROUPS.forEach(g => {
+                        const id = `${c}_${g}`;
+                        const movie = moviesMap[id];
+                        if ((movie && movie.videoUrl) || showEmpty) {
+                            items.push({ classNum: c, groupNum: g, movie });
+                        }
+                    });
+                });
+
+                items.sort((a, b) => {
+                    const hasA = !!(a.movie && a.movie.videoUrl);
+                    const hasB = !!(b.movie && b.movie.videoUrl);
+                    if (hasA !== hasB) return hasB ? 1 : -1;
+                    if (!hasA && !hasB) return (a.classNum * 10 + a.groupNum) - (b.classNum * 10 + b.groupNum);
+
+                    const stA = getMovieStats(a.movie);
+                    const stB = getMovieStats(b.movie);
+                    if (sortMode === 'rating') {
+                        if (!festivalSettings.showScoresOnCards && !isTeacherAuthed) return 0;
+                        if (stB.avg !== stA.avg) return stB.avg - stA.avg;
+                        return stB.count - stA.count;
+                    }
+                    if (sortMode === 'votes') {
+                        return stB.count - stA.count;
+                    }
+                    if (sortMode === 'unvoted') {
+                        const vA = myVotedMap[a.movie.id] ? 1 : 0;
+                        const vB = myVotedMap[b.movie.id] ? 1 : 0;
+                        if (vA !== vB) return vA - vB;
+                    }
+                    return (a.classNum * 10 + a.groupNum) - (b.classNum * 10 + b.groupNum);
+                });
+
+                if (items.length === 0) {
+                    container.innerHTML = renderEmptyGalleryNotice();
+                    return;
+                }
+
+                container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">${items.map(it => renderMovieCardHTML(it.classNum, it.groupNum, it.movie)).join('')}</div>`;
+                return;
+            }
+
+            // 기본: 반별 섹션 (6개반 x 6모둠 구조가 한눈에!)
+            const targetClasses = currentClassFilter === 'all' ? CLASSES : [Number(currentClassFilter)];
+            let sectionsHTML = '';
+
+            targetClasses.forEach(c => {
+                const theme = CLASS_COLORS[c];
+                const groupCards = [];
+                let registeredInClass = 0;
+
+                GROUPS.forEach(g => {
+                    const movie = moviesMap[`${c}_${g}`];
+                    if (movie && movie.videoUrl) registeredInClass++;
+                    if ((movie && movie.videoUrl) || showEmpty) {
+                        groupCards.push(renderMovieCardHTML(c, g, movie));
+                    }
+                });
+
+                if (groupCards.length === 0) return;
+
+                sectionsHTML += `
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between pb-2 border-b border-slate-800/90">
+                            <div class="flex items-center gap-3">
+                                <span class="px-3.5 py-1 rounded-xl text-sm font-extrabold ${theme.badge}">${c}반 상영관</span>
+                                <span class="text-xs text-slate-400 font-semibold">등록 작품 ${registeredInClass} / 6모둠</span>
+                            </div>
+                            ${currentClassFilter === 'all' ? `<button onclick="setClassFilter(${c})" class="text-xs font-bold text-slate-400 hover:text-amber-300 transition">${c}반만 보기 <i class="fas fa-arrow-right ml-1"></i></button>` : ''}
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                            ${groupCards.join('')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = sectionsHTML || renderEmptyGalleryNotice();
+        }
+
+        function renderEmptyGalleryNotice() {
+            return `
+                <div class="text-center py-16 px-6 bg-slate-900/70 border border-slate-800 rounded-3xl">
+                    <div class="text-5xl mb-4">🎬</div>
+                    <h3 class="font-display text-xl text-white mb-2">아직 등록된 영화가 없습니다</h3>
+                    <p class="text-sm text-slate-400 mb-6">우측 상단 [교사 모드 (영상 등록)] 버튼으로 6개반 6모둠의 작품을 등록해 보세요!</p>
+                    <button onclick="openTeacherAuth()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition">
+                        <i class="fas fa-plus mr-2"></i>첫 번째 영상 등록하기
+                    </button>
+                </div>
+            `;
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // 🏆 실시간 명예의 전당 렌더링
+        // ══════════════════════════════════════════════════════════════════
+        function renderRanking() {
+            const hiddenNotice = document.getElementById('ranking-hidden-notice');
+            const content = document.getElementById('ranking-content');
+
+            if (!festivalSettings.showRankingToStudents && !isTeacherAuthed) {
+                hiddenNotice.classList.remove('hidden');
+                content.classList.add('hidden');
+                return;
+            }
+            hiddenNotice.classList.add('hidden');
+            content.classList.remove('hidden');
+
+            const cls = document.getElementById('ranking-class-filter').value;
+            const ranked = getRankedMovies(cls);
+            document.getElementById('ranking-count-label').textContent = `총 ${ranked.length}작품`;
+
+            // TOP 3 포디움
+            const podiumEl = document.getElementById('ranking-podium');
+            const top3 = ranked.filter(m => m.ratingCount > 0).slice(0, 3);
+            if (top3.length === 0) {
+                podiumEl.innerHTML = `
+                    <div class="md:col-span-3 text-center py-12 bg-slate-900/70 border border-slate-800 rounded-2xl">
+                        <div class="text-4xl mb-2">🌟</div>
+                        <div class="font-bold text-slate-300">아직 별점이 등록된 작품이 없습니다.</div>
+                        <div class="text-xs text-slate-500 mt-1">영상을 감상하고 첫 번째 별점을 남겨 명예의 전당을 채워보세요!</div>
+                    </div>
+                `;
+            } else {
+                // 2위 - 1위 - 3위 시각 배치
+                const slots = [
+                    { item: top3[1], medal: '🥈', label: '2위 최우수상', orderCls: 'order-2 md:order-1', cardCls: 'bg-slate-900/90 border-slate-400/40', heightCls: 'md:min-h-[210px]' },
+                    { item: top3[0], medal: '🥇', label: '1위 영예의 대상', orderCls: 'order-1 md:order-2', cardCls: 'bg-gradient-to-b from-amber-500/20 to-slate-900 border-amber-400/70 gold-glow', heightCls: 'md:min-h-[245px]' },
+                    { item: top3[2], medal: '🥉', label: '3위 우수상', orderCls: 'order-3', cardCls: 'bg-slate-900/90 border-amber-700/50', heightCls: 'md:min-h-[190px]' }
+                ];
+
+                podiumEl.innerHTML = slots.map(s => {
+                    if (!s.item) {
+                        return `<div class="${s.orderCls} ${s.heightCls} rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 flex flex-col items-center justify-center p-5 text-slate-600 text-xs">${s.medal} ${s.label} 대기중</div>`;
+                    }
+                    const m = s.item;
+                    const theme = CLASS_COLORS[m.classNum] || CLASS_COLORS[1];
+                    return `
+                        <div onclick="openPlayerModal('${m.id}')" class="${s.orderCls} ${s.heightCls} ${s.cardCls} border-2 rounded-3xl p-5 flex flex-col justify-between cursor-pointer hover:-translate-y-1 transition shadow-xl podium-animate">
+                            <div class="flex items-center justify-between">
+                                <span class="text-3xl">${s.medal}</span>
+                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${theme.badge}">${m.classNum}반 ${m.groupNum}모둠</span>
+                            </div>
+                            <div class="my-3">
+                                <div class="text-[11px] font-bold text-amber-300/90 mb-1">${m.rank}위 · ${s.label}</div>
+                                <h3 class="font-display text-lg text-white leading-snug line-clamp-2">${esc(m.title)}</h3>
+                            </div>
+                            <div class="pt-3 border-t border-slate-700/60 flex items-center justify-between">
+                                <div class="text-2xl font-extrabold text-amber-400 flex items-center gap-1">
+                                    <i class="fas fa-star text-base"></i>${m.avgRating.toFixed(2)}
+                                </div>
+                                <span class="text-xs text-slate-300 font-semibold">${m.ratingCount}명 평가</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 전체 테이블
+            const tbody = document.getElementById('ranking-table-body');
+            if (ranked.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-500">등록된 작품이 없습니다.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = ranked.map(m => {
+                const theme = CLASS_COLORS[m.classNum] || CLASS_COLORS[1];
+                const rankDisplay = m.rank === 1 ? '🥇 1위' : m.rank === 2 ? '🥈 2위' : m.rank === 3 ? '🥉 3위' : (m.rank ? `${m.rank}위` : '-');
+                const rowHighlight = m.rank === 1 ? 'bg-amber-500/10' : m.rank === 2 ? 'bg-slate-700/20' : m.rank === 3 ? 'bg-amber-900/15' : '';
+                return `
+                    <tr class="hover:bg-slate-800/60 transition ${rowHighlight}">
+                        <td class="py-3.5 px-4 text-center font-extrabold ${m.rank && m.rank <= 3 ? 'text-amber-300' : 'text-slate-400'}">${rankDisplay}</td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${theme.badge}">${m.classNum}반 ${m.groupNum}모둠</span>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-bold text-white">${esc(m.title)}</div>
+                            ${m.director ? `<div class="text-[11px] text-slate-400">${esc(m.director)}</div>` : ''}
+                        </td>
+                        <td class="py-3.5 px-4 text-center">
+                            <span class="inline-flex items-center gap-1 font-extrabold text-amber-400">
+                                <i class="fas fa-star text-xs"></i>${m.ratingCount > 0 ? m.avgRating.toFixed(2) : '-'}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-center text-slate-300 font-semibold">${m.ratingCount}명</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <button onclick="openPlayerModal('${m.id}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-500 text-slate-200 hover:text-slate-950 text-xs font-bold transition">
+                                <i class="fas fa-play mr-1"></i>보기
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // 🎥 극장 플레이어 모달 & 별점 투표 (1기기 1회 엄격 제한)
+        // ══════════════════════════════════════════════════════════════════
+        function openPlayerModal(movieId) {
+            const movie = moviesMap[movieId];
+            if (!movie || !movie.videoUrl) {
+                showToast('아직 영상이 등록되지 않은 모둠입니다.', 'warning');
+                return;
+            }
+            playSfx('click');
+            currentPlayerMovieId = movieId;
+            selectedStarValue = 0;
+
+            const theme = CLASS_COLORS[movie.classNum] || CLASS_COLORS[1];
+            const badge = document.getElementById('player-badge');
+            badge.className = `px-3 py-1 rounded-full text-xs font-extrabold flex-shrink-0 ${theme.badge}`;
+            badge.textContent = `${movie.classNum}반 ${movie.groupNum}모둠`;
+
+            document.getElementById('player-title').textContent = movie.title || `${movie.classNum}반 ${movie.groupNum}모둠 작품`;
+            document.getElementById('player-director').textContent = movie.director || `${movie.classNum}반 ${movie.groupNum}모둠 제작`;
+            document.getElementById('player-desc').textContent = movie.description || '친구들이 열심히 만든 작품을 감상하고 별점과 응원을 남겨주세요!';
+
+            const extLink = document.getElementById('player-external-link');
+            extLink.href = movie.videoUrl;
+
+            // 플레이어 삽입
+            const parsed = parseVideoSource(movie.videoUrl);
+            const wrapper = document.getElementById('player-video-wrapper');
+            if (parsed && (parsed.videoType === 'gdrive' || parsed.videoType === 'youtube')) {
+                wrapper.innerHTML = `<iframe src="${esc(parsed.embedUrl)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+            } else {
+                wrapper.innerHTML = `<video controls playsinline autoplay preload="metadata" src="${esc(movie.videoUrl)}">브라우저가 동영상 재생을 지원하지 않습니다.</video>`;
+            }
+
+            // 와우리말 학생 프로필이 있으면 작성자 칸에 자동 프리필
+            try {
+                const prof = JSON.parse(localStorage.getItem('waurimal_student_profile') || 'null');
+                const authorInput = document.getElementById('vote-author-input');
+                if (prof && prof.name && !authorInput.value) {
+                    const clsPart = prof.classNum ? `${prof.classNum}반 ` : '';
+                    authorInput.value = `${clsPart}${prof.name}`.trim();
+                }
+            } catch (e) {}
+
+            document.getElementById('vote-comment-input').value = '';
+            refreshPlayerStatsAndComments(movieId);
+            updateVotePanelState(movieId);
+
+            // 서버에 혹시 이 기기 ID의 기존 투표가 있는지 백그라운드 교차 검증
+            verifyDeviceVoteOnServer(movieId);
+
+            document.getElementById('player-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closePlayerModal() {
+            document.getElementById('player-modal').classList.add('hidden');
+            document.getElementById('player-video-wrapper').innerHTML = ''; // 재생 즉시 중지
+            currentPlayerMovieId = null;
+            document.body.style.overflow = '';
+        }
+
+        function refreshPlayerStatsAndComments(movieId) {
+            const movie = moviesMap[movieId];
+            if (!movie) return;
+            const st = getMovieStats(movie);
+            const showScores = festivalSettings.showScoresOnCards || isTeacherAuthed;
+
+            const scoreBox = document.getElementById('player-score-summary');
+            if (showScores) {
+                scoreBox.innerHTML = `
+                    <div class="text-center">
+                        <div class="text-2xl font-extrabold text-amber-400 flex items-center gap-1 justify-center">
+                            <i class="fas fa-star text-lg"></i>
+                            <span>${st.count > 0 ? st.avg.toFixed(2) : '0.00'}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 font-semibold">${st.count}명 평가 참여</div>
+                    </div>
+                `;
+            } else {
+                scoreBox.innerHTML = `
+                    <div class="text-center px-2">
+                        <div class="text-sm font-extrabold text-amber-300">⭐ 별점 집계 중</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">${st.count}명 참여 완료</div>
+                    </div>
+                `;
+            }
+
+            // 응원 댓글 렌더링
+            const comments = [...st.comments].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            document.getElementById('player-comments-count').textContent = comments.length;
+            const listEl = document.getElementById('player-comments-list');
+
+            if (comments.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-10 text-slate-500 text-xs">
+                        <i class="far fa-comment-dots text-2xl mb-2 block opacity-50"></i>
+                        아직 응원 댓글이 없어요. 첫 번째 따뜻한 감상평을 남겨보세요!
+                    </div>
+                `;
+            } else {
+                listEl.innerHTML = comments.map(c => {
+                    const stars = '★'.repeat(c.rating || 5);
+                    const timeStr = c.ts ? new Date(c.ts).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
+                    return `
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-bold text-sky-300">${esc(c.author || '익명 관객')}</span>
+                                    <span class="text-xs text-amber-400 tracking-tighter">${stars}</span>
+                                </div>
+                                <span class="text-[10px] text-slate-500">${esc(timeStr)}</span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed break-words">${esc(c.text)}</p>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function updateVotePanelState(movieId) {
+            const existing = myVotedMap[movieId];
+            const formArea = document.getElementById('vote-form-area');
+            const lockedArea = document.getElementById('vote-locked-area');
+
+            if (existing) {
+                formArea.classList.add('hidden');
+                lockedArea.classList.remove('hidden');
+                const r = Number(existing.rating) || 5;
+                document.getElementById('locked-my-stars').textContent = '★'.repeat(r) + '☆'.repeat(5 - r) + ` (${r}점)`;
+                const cEl = document.getElementById('locked-my-comment');
+                if (existing.comment) {
+                    cEl.textContent = `"${existing.comment}"`;
+                    cEl.classList.remove('hidden');
+                } else {
+                    cEl.classList.add('hidden');
+                }
+            } else {
+                formArea.classList.remove('hidden');
+                lockedArea.classList.add('hidden');
+                selectedStarValue = 0;
+                paintStars(0);
+            }
+        }
+
+        async function verifyDeviceVoteOnServer(movieId) {
+            if (!db || !deviceId || myVotedMap[movieId]) return;
+            try {
+                const voteDocId = `${movieId}__${deviceId}`;
+                const snap = await getVotesColRef().doc(voteDocId).get();
+                if (snap.exists) {
+                    const d = snap.data();
+                    myVotedMap[movieId] = { rating: d.rating, comment: d.comment || '', ts: d.clientTs || Date.now() };
+                    await persistMyVotedMap();
+                    if (currentPlayerMovieId === movieId) {
+                        updateVotePanelState(movieId);
+                    }
+                    updateHeaderStats();
+                    renderGallery();
+                }
+            } catch (e) {}
+        }
+
+        function selectStar(val) {
+            selectedStarValue = val;
+            playSfx('click');
+            paintStars(val);
+        }
+
+        function hoverStar(val) {
+            paintStars(val > 0 ? val : selectedStarValue);
+        }
+
+        function paintStars(val) {
+            document.querySelectorAll('#star-selector .star-btn').forEach(btn => {
+                const s = Number(btn.dataset.star);
+                if (s <= val) {
+                    btn.classList.add('active');
+                    btn.classList.remove('text-slate-600');
+                } else {
+                    btn.classList.remove('active');
+                    btn.classList.add('text-slate-600');
+                }
+            });
+            document.getElementById('star-label').textContent = STAR_DESCRIPTIONS[val] || STAR_DESCRIPTIONS[0];
+        }
+
+        async function submitVote() {
+            const movieId = currentPlayerMovieId;
+            if (!movieId || !moviesMap[movieId]) return;
+            if (myVotedMap[movieId]) {
+                showToast('이 크롬북에서는 이미 별점을 등록했습니다!', 'warning');
+                updateVotePanelState(movieId);
+                return;
+            }
+            if (selectedStarValue < 1 || selectedStarValue > 5) {
+                showToast('먼저 별(★ 1~5개)을 클릭해 점수를 선택해 주세요!', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('btn-submit-vote');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>별점 저장 중...';
+
+            const commentText = document.getElementById('vote-comment-input').value.trim().slice(0, 80);
+            const authorRaw = document.getElementById('vote-author-input').value.trim().slice(0, 20);
+            const safeAuthor = maskAuthor(authorRaw);
+            const movie = moviesMap[movieId];
+            const nowTs = Date.now();
+            const voteDocId = `${movieId}__${deviceId}`;
+
+            try {
+                if (db) {
+                    await db.runTransaction(async (tx) => {
+                        const voteRef = getVotesColRef().doc(voteDocId);
+                        const movieRef = getMoviesColRef().doc(movieId);
+
+                        const voteSnap = await tx.get(voteRef);
+                        if (voteSnap.exists) {
+                            throw new Error('ALREADY_VOTED');
+                        }
+                        const movieSnap = await tx.get(movieRef);
+                        if (!movieSnap.exists) {
+                            throw new Error('MOVIE_NOT_FOUND');
+                        }
+
+                        const cur = movieSnap.data();
+                        const newSum = (Number(cur.ratingSum) || 0) + selectedStarValue;
+                        const newCount = (Number(cur.ratingCount) || 0) + 1;
+                        const starDist = Object.assign({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, cur.starDist || {});
+                        starDist[selectedStarValue] = (Number(starDist[selectedStarValue]) || 0) + 1;
+
+                        let comments = Array.isArray(cur.comments) ? [...cur.comments] : [];
+                        if (commentText) {
+                            comments.push({
+                                id: voteDocId,
+                                author: safeAuthor,
+                                rating: selectedStarValue,
+                                text: commentText,
+                                ts: nowTs
+                            });
+                            if (comments.length > 80) comments = comments.slice(-80);
+                        }
+
+                        tx.set(voteRef, {
+                            movieId,
+                            classNum: movie.classNum,
+                            groupNum: movie.groupNum,
+                            deviceId,
+                            rating: selectedStarValue,
+                            comment: commentText,
+                            author: safeAuthor,
+                            clientTs: nowTs,
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+
+                        tx.update(movieRef, {
+                            ratingSum: newSum,
+                            ratingCount: newCount,
+                            starDist,
+                            comments
+                        });
+                    });
+                } else {
+                    // 오프라인 폴백
+                    const cur = moviesMap[movieId];
+                    cur.ratingSum = (Number(cur.ratingSum) || 0) + selectedStarValue;
+                    cur.ratingCount = (Number(cur.ratingCount) || 0) + 1;
+                    cur.comments = Array.isArray(cur.comments) ? cur.comments : [];
+                    if (commentText) {
+                        cur.comments.push({ id: voteDocId, author: safeAuthor, rating: selectedStarValue, text: commentText, ts: nowTs });
+                    }
+                    try { localStorage.setItem('waurimal_mf_movies_cache', JSON.stringify(moviesMap)); } catch (e) {}
+                }
+
+                // 3중 로컬 잠금 기록
+                myVotedMap[movieId] = { rating: selectedStarValue, comment: commentText, ts: nowTs };
+                await persistMyVotedMap();
+
+                playSfx('complete');
+                if (window.confetti) {
+                    confetti({ particleCount: 70, spread: 65, origin: { y: 0.7 } });
+                }
+                showToast(`★ ${selectedStarValue}점 별점이 공정하게 등록되었습니다!`, 'success');
+                updateVotePanelState(movieId);
+                refreshPlayerStatsAndComments(movieId);
+                renderAllViews();
+
+            } catch (err) {
+                console.error('Vote submit error:', err);
+                if (err && err.message === 'ALREADY_VOTED') {
+                    // 서버에서 중복 감지 -> 로컬 상태 동기화
+                    await verifyDeviceVoteOnServer(movieId);
+                    showToast('이 크롬북에서는 이미 이 작품에 별점을 등록했습니다!', 'warning');
+                } else {
+                    showToast('별점 저장 중 오류가 발생했습니다. 네트워크를 확인해 주세요.', 'error');
+                }
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i>별점 등록하기 (수정 불가)';
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // 🎉 시상식 발표 모드
+        // ══════════════════════════════════════════════════════════════════
+        function openCeremonyFromRanking() {
+            if (!festivalSettings.showRankingToStudents && !isTeacherAuthed) {
+                openTeacherAuth();
+                return;
+            }
+            openCeremonyModal();
+        }
+
+        function openCeremonyModal() {
+            playSfx('click');
+            document.getElementById('ceremony-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            resetCeremonyReveal();
+        }
+
+        function closeCeremonyModal() {
+            document.getElementById('ceremony-modal').classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        function resetCeremonyReveal() {
+            ceremonyRevealed = { 1: false, 2: false, 3: false };
+            document.getElementById('ceremony-slot-1').innerHTML = `
+                <div class="text-6xl mb-3 opacity-40">🥇</div>
+                <div class="text-amber-300 font-extrabold text-lg">1위 영예의 대상</div>
+                <div class="text-xs text-slate-400 mt-1">버튼을 눌러 발표하세요</div>
+            `;
+            document.getElementById('ceremony-slot-2').innerHTML = `
+                <div class="text-5xl mb-3 opacity-35">🥈</div>
+                <div class="text-slate-300 font-bold">2위 최우수상</div>
+                <div class="text-xs text-slate-500 mt-1">버튼을 눌러 발표하세요</div>
+            `;
+            document.getElementById('ceremony-slot-3').innerHTML = `
+                <div class="text-5xl mb-3 opacity-35">🥉</div>
+                <div class="text-amber-400/80 font-bold">3위 우수상</div>
+                <div class="text-xs text-slate-500 mt-1">버튼을 눌러 발표하세요</div>
+            `;
+        }
+
+        function revealAward(place) {
+            const cls = document.getElementById('ceremony-class-select').value;
+            const top = getRankedMovies(cls).filter(m => m.ratingCount > 0);
+            const winner = top[place - 1];
+            const slotEl = document.getElementById(`ceremony-slot-${place}`);
+
+            if (!winner) {
+                slotEl.innerHTML = `<div class="text-3xl mb-2">🎬</div><div class="text-slate-400 font-bold">${place}위 해당 작품이 아직 없습니다</div>`;
+                return;
+            }
+
+            ceremonyRevealed[place] = true;
+            playSfx('complete');
+            if (window.confetti) {
+                confetti({
+                    particleCount: place === 1 ? 160 : 80,
+                    spread: place === 1 ? 100 : 70,
+                    origin: { y: 0.55 }
+                });
+            }
+
+            const medals = { 1: '🥇', 2: '🥈', 3: '🥉' };
+            const titles = { 1: '1위 영예의 대상', 2: '2위 최우수상', 3: '3위 우수상' };
+            const theme = CLASS_COLORS[winner.classNum] || CLASS_COLORS[1];
+
+            slotEl.innerHTML = `
+                <div class="podium-animate w-full flex flex-col items-center">
+                    <div class="${place === 1 ? 'text-7xl' : 'text-5xl'} mb-3">${medals[place]}</div>
+                    <div class="text-xs font-extrabold tracking-wider text-amber-300 uppercase mb-2">${titles[place]}</div>
+                    <span class="px-3.5 py-1 rounded-full text-xs font-extrabold ${theme.badge} mb-3">${winner.classNum}반 ${winner.groupNum}모둠</span>
+                    <h3 class="font-display ${place === 1 ? 'text-2xl sm:text-3xl' : 'text-xl'} text-white leading-snug mb-3">${esc(winner.title)}</h3>
+                    <div class="flex items-center gap-3 bg-slate-950/80 px-4 py-2 rounded-2xl border border-amber-400/40 mb-4">
+                        <span class="text-2xl font-extrabold text-amber-400">★ ${winner.avgRating.toFixed(2)}</span>
+                        <span class="text-xs text-slate-300 font-bold">(${winner.ratingCount}명 참여)</span>
+                    </div>
+                    <button onclick="closeCeremonyModal(); openPlayerModal('${winner.id}');" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition">
+                        <i class="fas fa-play mr-1.5"></i>수상작 바로 재생
+                    </button>
+                </div>
+            `;
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // 🔒 교사 인증 & 교사 관리자 센터
+        // ══════════════════════════════════════════════════════════════════
+        function openTeacherAuth() {
+            playSfx('click');
+            if (isTeacherAuthed || (window.WaurimalAuth && window.WaurimalAuth.isAuthenticated())) {
+                isTeacherAuthed = true;
+                openTeacherAdmin();
+                return;
+            }
+            document.getElementById('teacher-pw-modal').classList.remove('hidden');
+            const input = document.getElementById('teacher-pw-input');
+            input.value = '';
+            setTimeout(() => input.focus(), 100);
+        }
+
+        function openTeacherForSlot(c, g) {
+            adminSelectedSlot = { classNum: c, groupNum: g };
+            openTeacherAuth();
+        }
+
+        function closeTeacherPwModal() {
+            document.getElementById('teacher-pw-modal').classList.add('hidden');
+        }
+
+        function verifyTeacherPw() {
+            const entered = document.getElementById('teacher-pw-input').value.trim();
+            const ok = window.WaurimalAuth
+                ? window.WaurimalAuth.authenticate(entered)
+                : (entered === (localStorage.getItem('waurimal_admin_pw') || '4657'));
+
+            if (ok) {
+                isTeacherAuthed = true;
+                closeTeacherPwModal();
+                openTeacherAdmin();
+                renderAllViews();
+            } else {
+                showToast('비밀번호가 올바르지 않습니다.', 'error');
+                const input = document.getElementById('teacher-pw-input');
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        function openTeacherAdmin() {
+            document.getElementById('teacher-admin-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+
+            // 설정 값 채우기
+            document.getElementById('setting-show-ranking').checked = !!festivalSettings.showRankingToStudents;
+            document.getElementById('setting-show-scores').checked = !!festivalSettings.showScoresOnCards;
+            document.getElementById('setting-title').value = festivalSettings.festivalTitle || '';
+            document.getElementById('setting-subtitle').value = festivalSettings.festivalSubtitle || '';
+            document.getElementById('setting-apps-script-url').value = festivalSettings.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL;
+
+            renderAdminMatrix();
+            loadSlotIntoEditor(adminSelectedSlot.classNum, adminSelectedSlot.groupNum);
+            renderAdminRankingTable();
+            populateModFilter();
+            renderModerationComments();
+        }
+
+        function closeTeacherAdmin() {
+            document.getElementById('teacher-admin-modal').classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        function switchAdminTab(tabName) {
+            playSfx('click');
+            const tabs = ['register', 'bulk', 'ranking', 'moderation', 'settings'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`admin-tab-${t}`);
+                const panel = document.getElementById(`admin-panel-${t}`);
+                if (t === tabName) {
+                    btn.className = 'admin-subtab px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950';
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = 'admin-subtab px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700';
+                    panel.classList.add('hidden');
+                }
+            });
+            if (tabName === 'ranking') renderAdminRankingTable();
+            if (tabName === 'moderation') { populateModFilter(); renderModerationComments(); }
+        }
+
+        // 6x6 매트릭스 렌더링
+        function renderAdminMatrix() {
+            const container = document.getElementById('admin-slot-matrix');
+            let registeredTotal = 0;
+
+            container.innerHTML = CLASSES.map(c => {
+                const buttons = GROUPS.map(g => {
+                    const id = `${c}_${g}`;
+                    const hasMovie = !!(moviesMap[id] && moviesMap[id].videoUrl);
+                    if (hasMovie) registeredTotal++;
+                    const isSelected = adminSelectedSlot.classNum === c && adminSelectedSlot.groupNum === g;
+
+                    let cls = 'bg-slate-800/80 border-slate-700 text-slate-400 hover:border-slate-500';
+                    if (hasMovie) cls = 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300 hover:bg-emerald-500/30';
+                    if (isSelected) cls = 'bg-amber-500 border-amber-300 text-slate-950 ring-2 ring-amber-400/50';
+
+                    return `
+                        <button type="button" onclick="loadSlotIntoEditor(${c}, ${g})" class="py-2 rounded-lg border text-xs font-extrabold transition ${cls}" title="${hasMovie ? esc(moviesMap[id].title) : `${c}반 ${g}모둠 미등록`}">
+                            ${g}모둠
+                        </button>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="grid grid-cols-7 gap-1.5 items-center">
+                        <div class="text-xs font-extrabold text-slate-300 text-center">${c}반</div>
+                        ${buttons}
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('admin-registered-count').textContent = `${registeredTotal} / 36 등록됨`;
+        }
+
+        function loadSlotIntoEditor(classNum, groupNum) {
+            adminSelectedSlot = { classNum, groupNum };
+            const id = `${classNum}_${groupNum}`;
+            const movie = moviesMap[id];
+
+            renderAdminMatrix();
+
+            const theme = CLASS_COLORS[classNum] || CLASS_COLORS[1];
+            const badge = document.getElementById('edit-slot-badge');
+            badge.className = `px-3 py-1 rounded-full text-xs font-extrabold ${theme.badge}`;
+            badge.textContent = `${classNum}반 ${groupNum}모둠`;
+
+            document.getElementById('edit-title').value = movie ? (movie.title || '') : '';
+            document.getElementById('edit-director').value = movie ? (movie.director || '') : `${classNum}반 ${groupNum}모둠`;
+            document.getElementById('edit-desc').value = movie ? (movie.description || '') : '';
+            document.getElementById('edit-video-url').value = movie ? (movie.videoUrl || '') : '';
+
+            pendingThumbDataUrl = movie ? (movie.thumbnailUrl || '') : '';
+            pendingVideoFile = null;
+            document.getElementById('edit-video-file').value = '';
+            document.getElementById('selected-file-label').textContent = 'PC에서 영상 파일 선택...';
+            document.getElementById('btn-upload-drive').disabled = true;
+            document.getElementById('upload-progress-box').classList.add('hidden');
+            document.getElementById('upload-result-notice').classList.add('hidden');
+
+            const delBtn = document.getElementById('btn-delete-movie');
+            if (movie && movie.videoUrl) delBtn.classList.remove('hidden');
+            else delBtn.classList.add('hidden');
+
+            previewEditVideoUrl();
+            renderThumbPreview(pendingThumbDataUrl);
+        }
+
+        function previewEditVideoUrl() {
+            const url = document.getElementById('edit-video-url').value.trim();
+            const statusEl = document.getElementById('edit-url-status');
+            if (!url) {
+                statusEl.innerHTML = '💡 구글 드라이브 파일은 <strong>[공유 → 링크가 있는 모든 사용자(뷰어)]</strong>로 설정하면 모든 학생 크롬북에서 바로 재생됩니다.';
+                return;
+            }
+            const parsed = parseVideoSource(url);
+            if (parsed) {
+                statusEl.innerHTML = `<span class="text-emerald-400 font-bold">✅ 인식 완료: ${esc(parsed.label)}</span>`;
+                if (!pendingThumbDataUrl && parsed.autoThumb) {
+                    renderThumbPreview(parsed.autoThumb);
+                }
+            }
+        }
+
+        function renderThumbPreview(src) {
+            const box = document.getElementById('edit-thumb-preview');
+            if (src) {
+                box.innerHTML = `<img src="${esc(src)}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='미리보기 없음'">`;
+            } else {
+                box.innerHTML = '<span class="text-[10px] text-slate-500">포스터 미리보기</span>';
+            }
+        }
+
+        function handleCustomThumb(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 480;
+                    const scale = Math.min(1, maxW / img.width);
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    pendingThumbDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+                    renderThumbPreview(pendingThumbDataUrl);
+                    showToast('포스터 이미지가 적용되었습니다.', 'success');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearCustomThumb() {
+            pendingThumbDataUrl = '';
+            document.getElementById('edit-thumb-file').value = '';
+            previewEditVideoUrl();
+            const parsed = parseVideoSource(document.getElementById('edit-video-url').value.trim());
+            renderThumbPreview(parsed ? parsed.autoThumb : '');
+        }
+
+        // 영상 파일 선택 시 자동 썸네일 캡처 + 업로드 준비
+        function handleVideoFileSelected(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+
+            if (file.size > 50 * 1024 * 1024) {
+                showToast('구글 드라이브 웹 업로드는 단일 파일 최대 50MB까지 지원합니다. 50MB 초과는 구글 드라이브에 직접 올린 뒤 공유 링크를 붙여넣어 주세요!', 'warning');
+                input.value = '';
+                return;
+            }
+
+            pendingVideoFile = file;
+            const mb = (file.size / (1024 * 1024)).toFixed(1);
+            document.getElementById('selected-file-label').textContent = `${file.name} (${mb}MB)`;
+            document.getElementById('btn-upload-drive').disabled = false;
+
+            // 제목이 비어 있으면 파일명에서 확장자 제거해 자동 채움
+            const titleInput = document.getElementById('edit-title');
+            if (!titleInput.value.trim()) {
+                titleInput.value = file.name.replace(/\.[^/.]+$/, '');
+            }
+
+            // 브라우저에서 자동으로 영상 1.5초 프레임 캡처하여 포스터 썸네일 생성
+            captureVideoThumbnail(file).then((dataUrl) => {
+                if (dataUrl) {
+                    pendingThumbDataUrl = dataUrl;
+                    renderThumbPreview(dataUrl);
+                }
+            });
+        }
+
+        function captureVideoThumbnail(file) {
+            return new Promise((resolve) => {
+                try {
+                    const url = URL.createObjectURL(file);
+                    const video = document.createElement('video');
+                    video.muted = true;
+                    video.playsInline = true;
+                    video.preload = 'metadata';
+                    video.src = url;
+
+                    const cleanup = () => { try { URL.revokeObjectURL(url); } catch (e) {} };
+                    video.onloadeddata = () => {
+                        video.currentTime = Math.min(1.5, (video.duration || 1) * 0.2);
+                    };
+                    video.onseeked = () => {
+                        try {
+                            const canvas = document.createElement('canvas');
+                            const w = 480;
+                            const h = Math.round((video.videoHeight / (video.videoWidth || 16)) * w) || 270;
+                            canvas.width = w;
+                            canvas.height = h;
+                            canvas.getContext('2d').drawImage(video, 0, 0, w, h);
+                            const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+                            cleanup();
+                            resolve(dataUrl);
+                        } catch (e) { cleanup(); resolve(''); }
+                    };
+                    video.onerror = () => { cleanup(); resolve(''); };
+                } catch (e) { resolve(''); }
+            });
+        }
+
+        // 구글 드라이브 자동 업로드 (기존 file_upload Apps Script 연동)
+        async function uploadVideoToDrive() {
+            if (!pendingVideoFile) return;
+
+            const webAppUrl = (festivalSettings.appsScriptUrl || DEFAULT_APPS_SCRIPT_URL).trim();
+            const btn = document.getElementById('btn-upload-drive');
+            const progBox = document.getElementById('upload-progress-box');
+            const progBar = document.getElementById('upload-progress-bar');
+            const progPct = document.getElementById('upload-progress-pct');
+            const progText = document.getElementById('upload-progress-text');
+            const resultNotice = document.getElementById('upload-result-notice');
+
+            btn.disabled = true;
+            progBox.classList.remove('hidden');
+            resultNotice.classList.add('hidden');
+            progBar.style.width = '20%';
+            progPct.textContent = '20%';
+            progText.textContent = '영상 파일 인코딩 중...';
+
+            try {
+                const base64Data = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result.split(',')[1]);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(pendingVideoFile);
+                });
+
+                progBar.style.width = '55%';
+                progPct.textContent = '55%';
+                progText.textContent = '구글 드라이브로 안전하게 전송 중... (용량에 따라 10~30초 소요)';
+
+                const { classNum, groupNum } = adminSelectedSlot;
+                const payload = {
+                    fileName: `[쇼무비페스티벌_${classNum}반_${groupNum}모둠]_${pendingVideoFile.name}`,
+                    mimeType: pendingVideoFile.type || 'video/mp4',
+                    fileData: base64Data
+                };
+
+                const response = await fetch(webAppUrl, {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+                });
+
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+
+                progBar.style.width = '100%';
+                progPct.textContent = '100%';
+                progText.textContent = '구글 드라이브 업로드 완료!';
+
+                let respData = null;
+                try {
+                    const text = await response.text();
+                    respData = JSON.parse(text);
+                } catch (e) {}
+
+                // 응답에 fileId / previewUrl / url 이 포함되어 있으면 자동 입력!
+                let detectedUrl = '';
+                if (respData) {
+                    if (respData.fileId) detectedUrl = `https://drive.google.com/file/d/${respData.fileId}/view`;
+                    else if (respData.id) detectedUrl = `https://drive.google.com/file/d/${respData.id}/view`;
+                    else if (respData.previewUrl) detectedUrl = respData.previewUrl;
+                    else if (respData.url && respData.url.includes('drive.google.com')) detectedUrl = respData.url;
+                }
+
+                resultNotice.classList.remove('hidden');
+                if (detectedUrl) {
+                    document.getElementById('edit-video-url').value = detectedUrl;
+                    previewEditVideoUrl();
+                    resultNotice.className = 'text-xs rounded-xl p-3 border leading-relaxed bg-emerald-500/15 border-emerald-400/40 text-emerald-300';
+                    resultNotice.innerHTML = `✅ <strong>구글 드라이브 업로드 & 재생 링크 자동 연결 완료!</strong><br>아래 [이 모둠 영상 저장하기] 버튼을 누르면 즉시 상영관에 등록됩니다.`;
+                    showToast('구글 드라이브 업로드 및 링크 자동 입력 완료!', 'success');
+                } else {
+                    resultNotice.className = 'text-xs rounded-xl p-3 border leading-relaxed bg-amber-500/15 border-amber-400/40 text-amber-200';
+                    resultNotice.innerHTML = `✅ <strong>구글 드라이브에 파일이 저장되었습니다!</strong><br>현재 연결된 파일제출 스크립트는 파일 ID를 반환하지 않으므로, 구글 드라이브에서 방금 올라간 파일의 <strong>[공유 → 링크가 있는 모든 사용자(뷰어) → 링크 복사]</strong> 후 아래 입력칸에 붙여넣어 저장해 주세요.<br><span class="text-slate-300">(💡 [5. 페스티벌·드라이브 설정] 탭의 업그레이드 코드를 적용하면 다음부터 링크가 자동 입력됩니다!)</span>`;
+                    showToast('구글 드라이브 저장 완료! 공유 링크를 붙여넣어 주세요.', 'success');
+                }
+
+            } catch (err) {
+                console.error('Drive upload error:', err);
+                progText.textContent = '업로드 오류 발생';
+                resultNotice.classList.remove('hidden');
+                resultNotice.className = 'text-xs rounded-xl p-3 border leading-relaxed bg-rose-500/15 border-rose-400/40 text-rose-300';
+                resultNotice.innerHTML = `❌ 업로드 중 오류가 발생했습니다. 파일 크기가 50MB 이하인지 확인하거나, 구글 드라이브에 직접 업로드 후 공유 링크를 아래 칸에 입력해 주세요.`;
+                showToast('업로드 실패: 링크 직접 등록을 이용해 주세요.', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function saveSelectedMovie() {
+            const { classNum, groupNum } = adminSelectedSlot;
+            const id = `${classNum}_${groupNum}`;
+            const title = document.getElementById('edit-title').value.trim();
+            const director = document.getElementById('edit-director').value.trim();
+            const description = document.getElementById('edit-desc').value.trim();
+            const rawUrl = document.getElementById('edit-video-url').value.trim();
+
+            if (!title) {
+                showToast('영화 제목을 입력해 주세요!', 'warning');
+                document.getElementById('edit-title').focus();
+                return;
+            }
+            if (!rawUrl) {
+                showToast('영상 재생 링크(구글 드라이브/유튜브/MP4 URL)를 입력해 주세요!', 'warning');
+                document.getElementById('edit-video-url').focus();
+                return;
+            }
+
+            const parsed = parseVideoSource(rawUrl);
+            const existing = moviesMap[id] || {};
+            const finalThumb = pendingThumbDataUrl || (parsed && parsed.autoThumb) || existing.thumbnailUrl || '';
+
+            const payload = {
+                id,
+                classNum,
+                groupNum,
+                title,
+                director,
+                description,
+                videoUrl: rawUrl,
+                videoType: parsed ? parsed.videoType : 'direct',
+                embedUrl: parsed ? parsed.embedUrl : rawUrl,
+                driveFileId: (parsed && parsed.driveFileId) || '',
+                thumbnailUrl: finalThumb,
+                ratingSum: Number(existing.ratingSum) || 0,
+                ratingCount: Number(existing.ratingCount) || 0,
+                starDist: existing.starDist || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+                comments: Array.isArray(existing.comments) ? existing.comments : []
+            };
+
+            try {
+                if (db) {
+                    await getMoviesColRef().doc(id).set(
+                        Object.assign({}, payload, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }),
+                        { merge: true }
+                    );
+                } else {
+                    moviesMap[id] = payload;
+                    localStorage.setItem('waurimal_mf_movies_cache', JSON.stringify(moviesMap));
+                }
+                playSfx('complete');
+                showToast(`${classNum}반 ${groupNum}모둠 "${title}" 저장 완료!`, 'success');
+                renderAdminMatrix();
+                renderAllViews();
+            } catch (err) {
+                console.error('Save movie error:', err);
+                showToast('저장 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        async function deleteSelectedMovie() {
+            const { classNum, groupNum } = adminSelectedSlot;
+            const id = `${classNum}_${groupNum}`;
+            if (!confirm(`${classNum}반 ${groupNum}모둠의 등록된 영상과 별점 통계를 삭제하시겠습니까?`)) return;
+
+            try {
+                if (db) {
+                    await getMoviesColRef().doc(id).delete();
+                } else {
+                    delete moviesMap[id];
+                    localStorage.setItem('waurimal_mf_movies_cache', JSON.stringify(moviesMap));
+                }
+                showToast(`${classNum}반 ${groupNum}모둠 영상이 삭제되었습니다.`, 'info');
+                loadSlotIntoEditor(classNum, groupNum);
+                renderAllViews();
+            } catch (err) {
+                console.error(err);
+                showToast('삭제 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        // 일괄 등록
+        async function runBulkImport() {
+            const raw = document.getElementById('bulk-import-text').value.trim();
+            if (!raw) {
+                showToast('등록할 내용을 입력해 주세요.', 'warning');
+                return;
+            }
+            const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            let successCount = 0;
+            let skipped = 0;
+
+            for (const line of lines) {
+                const parts = line.includes('|') ? line.split('|').map(s => s.trim()) : line.split('\t').map(s => s.trim());
+                if (parts.length < 4) { skipped++; continue; }
+
+                const classNum = parseInt(parts[0].replace(/[^0-9]/g, ''), 10);
+                const groupNum = parseInt(parts[1].replace(/[^0-9]/g, ''), 10);
+                const title = parts[2];
+                const videoUrl = parts[3];
+                const description = parts[4] || '';
+
+                if (!(classNum >= 1 && classNum <= 6 && groupNum >= 1 && groupNum <= 6 && title && videoUrl)) {
+                    skipped++;
+                    continue;
+                }
+
+                const id = `${classNum}_${groupNum}`;
+                const parsed = parseVideoSource(videoUrl);
+                const existing = moviesMap[id] || {};
+                const payload = {
+                    id, classNum, groupNum, title,
+                    director: existing.director || `${classNum}반 ${groupNum}모둠`,
+                    description,
+                    videoUrl,
+                    videoType: parsed ? parsed.videoType : 'direct',
+                    embedUrl: parsed ? parsed.embedUrl : videoUrl,
+                    driveFileId: (parsed && parsed.driveFileId) || '',
+                    thumbnailUrl: existing.thumbnailUrl || (parsed && parsed.autoThumb) || '',
+                    ratingSum: Number(existing.ratingSum) || 0,
+                    ratingCount: Number(existing.ratingCount) || 0,
+                    starDist: existing.starDist || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+                    comments: Array.isArray(existing.comments) ? existing.comments : []
+                };
+
+                try {
+                    if (db) {
+                        await getMoviesColRef().doc(id).set(
+                            Object.assign({}, payload, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }),
+                            { merge: true }
+                        );
+                    } else {
+                        moviesMap[id] = payload;
+                    }
+                    successCount++;
+                } catch (e) { skipped++; }
+            }
+
+            if (!db) localStorage.setItem('waurimal_mf_movies_cache', JSON.stringify(moviesMap));
+            showToast(`일괄 등록 완료: ${successCount}건 저장${skipped ? ` (${skipped}건 형식 오류 건너뜀)` : ''}`, successCount > 0 ? 'success' : 'warning');
+            if (successCount > 0) {
+                document.getElementById('bulk-import-text').value = '';
+                renderAdminMatrix();
+                renderAllViews();
+            }
+        }
+
+        // 교사용 순위표 & 설정 저장
+        function renderAdminRankingTable() {
+            const tbody = document.getElementById('admin-ranking-tbody');
+            const ranked = getRankedMovies('all');
+            if (!ranked.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-500">등록된 작품이 없습니다.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = ranked.map(m => `
+                <tr>
+                    <td class="py-2.5 px-3 font-extrabold text-amber-300">${m.rank ? m.rank + '위' : '-'}</td>
+                    <td class="py-2.5 px-3 font-bold text-slate-200">${m.classNum}반 ${m.groupNum}모둠</td>
+                    <td class="py-2.5 px-3 text-white">${esc(m.title)}</td>
+                    <td class="py-2.5 px-3 text-center font-extrabold text-amber-400">${m.ratingCount > 0 ? m.avgRating.toFixed(2) : '-'}</td>
+                    <td class="py-2.5 px-3 text-center text-slate-300">${m.ratingSum}</td>
+                    <td class="py-2.5 px-3 text-center text-slate-300">${m.ratingCount}명</td>
+                </tr>
+            `).join('');
+        }
+
+        async function saveVisibilitySettings() {
+            festivalSettings.showRankingToStudents = document.getElementById('setting-show-ranking').checked;
+            festivalSettings.showScoresOnCards = document.getElementById('setting-show-scores').checked;
+            applySettingsToUI();
+            renderAllViews();
+            try {
+                if (db) {
+                    await getSettingsDocRef().set({
+                        showRankingToStudents: festivalSettings.showRankingToStudents,
+                        showScoresOnCards: festivalSettings.showScoresOnCards,
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }, { merge: true });
+                }
+                localStorage.setItem('waurimal_mf_settings_cache', JSON.stringify(festivalSettings));
+                showToast('학생 공개 설정이 실시간 반영되었습니다.', 'success');
+            } catch (e) {
+                showToast('설정 저장 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        async function saveGeneralSettings() {
+            festivalSettings.festivalTitle = document.getElementById('setting-title').value.trim() || '2026 학기말 쇼 무비 페스티벌';
+            festivalSettings.festivalSubtitle = document.getElementById('setting-subtitle').value.trim();
+            festivalSettings.appsScriptUrl = document.getElementById('setting-apps-script-url').value.trim() || DEFAULT_APPS_SCRIPT_URL;
+            applySettingsToUI();
+            try {
+                if (db) {
+                    await getSettingsDocRef().set({
+                        festivalTitle: festivalSettings.festivalTitle,
+                        festivalSubtitle: festivalSettings.festivalSubtitle,
+                        appsScriptUrl: festivalSettings.appsScriptUrl,
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    }, { merge: true });
+                }
+                localStorage.setItem('waurimal_mf_settings_cache', JSON.stringify(festivalSettings));
+                showToast('페스티벌 설정이 저장되었습니다.', 'success');
+            } catch (e) {
+                showToast('설정 저장 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        // 엑셀(CSV) 다운로드
+        function exportResultsCSV() {
+            const ranked = getRankedMovies('all');
+            if (!ranked.length) {
+                showToast('내보낼 등록 작품이 없습니다.', 'warning');
+                return;
+            }
+            const headers = ['순위', '반', '모둠', '영화제목', '감독/팀원', '평균별점', '총별점', '참여인원', '응원댓글수', '대표댓글'];
+            const rows = ranked.map(m => {
+                const st = getMovieStats(m);
+                const sampleComments = st.comments.slice(-5).map(c => `[${c.author}] ${c.text}`).join(' / ');
+                return [
+                    m.rank || '-',
+                    `${m.classNum}반`,
+                    `${m.groupNum}모둠`,
+                    m.title || '',
+                    m.director || '',
+                    m.ratingCount > 0 ? m.avgRating.toFixed(2) : '0.00',
+                    m.ratingSum,
+                    m.ratingCount,
+                    st.comments.length,
+                    sampleComments
+                ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+            });
+
+            const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `쇼무비페스티벌_별점결과_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            showToast('엑셀(CSV) 파일이 다운로드되었습니다!', 'success');
+        }
+
+        // 댓글 관리
+        function populateModFilter() {
+            const sel = document.getElementById('mod-movie-filter');
+            const prev = sel.value;
+            const list = Object.values(moviesMap).filter(m => m && m.videoUrl)
+                .sort((a, b) => (a.classNum * 10 + a.groupNum) - (b.classNum * 10 + b.groupNum));
+            sel.innerHTML = '<option value="all">전체 작품 댓글 보기</option>' +
+                list.map(m => `<option value="${m.id}">${m.classNum}반 ${m.groupNum}모둠 - ${esc(m.title)}</option>`).join('');
+            sel.value = prev || 'all';
+        }
+
+        function renderModerationComments() {
+            const filterId = document.getElementById('mod-movie-filter').value;
+            const listEl = document.getElementById('admin-comments-list');
+            const allComments = [];
+
+            Object.values(moviesMap).forEach(m => {
+                if (!m || !Array.isArray(m.comments)) return;
+                if (filterId !== 'all' && m.id !== filterId) return;
+                m.comments.forEach((c, idx) => {
+                    allComments.push({ movieId: m.id, classNum: m.classNum, groupNum: m.groupNum, movieTitle: m.title, comment: c, idx });
+                });
+            });
+
+            allComments.sort((a, b) => (b.comment.ts || 0) - (a.comment.ts || 0));
+
+            if (!allComments.length) {
+                listEl.innerHTML = '<div class="text-center py-8 text-xs text-slate-500">등록된 응원 댓글이 없습니다.</div>';
+                return;
+            }
+
+            listEl.innerHTML = allComments.map(item => `
+                <div class="flex items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 text-[11px] mb-0.5">
+                            <span class="font-bold text-amber-300">${item.classNum}반 ${item.groupNum}모둠 (${esc(item.movieTitle)})</span>
+                            <span class="text-sky-300 font-semibold">${esc(item.comment.author || '익명')}</span>
+                            <span class="text-amber-400">★${item.comment.rating || 5}</span>
+                        </div>
+                        <div class="text-xs text-slate-200 break-words">${esc(item.comment.text)}</div>
+                    </div>
+                    <button onclick="deleteComment('${item.movieId}', '${esc(item.comment.id || '')}', ${item.comment.ts || 0})" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white text-xs font-bold flex-shrink-0 transition">
+                        삭제
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        async function deleteComment(movieId, commentId, ts) {
+            const movie = moviesMap[movieId];
+            if (!movie || !Array.isArray(movie.comments)) return;
+            const nextComments = movie.comments.filter(c => !(commentId ? c.id === commentId : c.ts === ts));
+
+            try {
+                if (db) {
+                    await getMoviesColRef().doc(movieId).update({ comments: nextComments });
+                } else {
+                    movie.comments = nextComments;
+                    localStorage.setItem('waurimal_mf_movies_cache', JSON.stringify(moviesMap));
+                }
+                showToast('댓글이 삭제되었습니다.', 'info');
+                renderModerationComments();
+                renderAllViews();
+            } catch (e) {
+                showToast('댓글 삭제 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        // 내 PC(선생님 테스트용) 잠금 해제
+        async function resetLocalDeviceLock() {
+            if (!confirm('현재 사용 중인 이 PC의 투표 잠금을 해제하고 새 기기 ID를 발급할까요? (테스트용)')) return;
+            deviceId = generateDeviceUUID();
+            myVotedMap = {};
+            try {
+                localStorage.setItem(DEVICE_KEY, deviceId);
+                localStorage.setItem(VOTED_KEY, '{}');
+            } catch (e) {}
+            setCookie(DEVICE_KEY, deviceId, 365);
+            await writeToIDB(DEVICE_KEY, deviceId);
+            await writeToIDB(VOTED_KEY, {});
+            document.getElementById('device-short-id').textContent = deviceId.slice(-6).toUpperCase();
+            renderAllViews();
+            showToast('현재 기기의 투표 잠금이 해제되었습니다.', 'success');
+        }
+
+        // 전체 별점·댓글 초기화
+        async function resetAllVotes() {
+            if (!confirm('정말 모든 작품의 별점과 응원 댓글을 0으로 초기화할까요?\n(등록된 영상 정보는 유지됩니다)')) return;
+            const secondCheck = prompt('초기화를 진행하려면 "초기화"라고 입력하세요.');
+            if (secondCheck !== '초기화') return;
+
+            try {
+                if (db) {
+                    // 1. 모든 영화 문서의 통계 초기화
+                    const movieIds = Object.keys(moviesMap);
+                    for (const id of movieIds) {
+                        await getMoviesColRef().doc(id).update({
+                            ratingSum: 0,
+                            ratingCount: 0,
+                            starDist: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+                            comments: []
+                        });
+                    }
+                    // 2. votes 컬렉션 삭제 (배치 처리)
+                    const snap = await getVotesColRef().get();
+                    const docs = snap.docs;
+                    for (let i = 0; i < docs.length; i += 400) {
+                        const batch = db.batch();
+                        docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+                        await batch.commit();
+                    }
+                } else {
+                    Object.values(moviesMap).forEach(m => {
+                        m.ratingSum = 0; m.ratingCount = 0; m.comments = [];
+                    });
+                    localStorage.setItem('waurimal_mf_movies_cache', JSON.stringify(moviesMap));
+                }
+
+                myVotedMap = {};
+                await persistMyVotedMap();
+                renderAllViews();
+                renderAdminRankingTable();
+                renderModerationComments();
+                showToast('모든 별점과 응원 댓글이 깔끔하게 초기화되었습니다!', 'success');
+            } catch (e) {
+                console.error(e);
+                showToast('초기화 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        function copyAppsScriptCode() {
+            const code = document.getElementById('apps-script-sample').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                showToast('Apps Script 코드가 클립보드에 복사되었습니다!', 'success');
+            }).catch(() => {
+                showToast('복사에 실패했습니다. 코드를 직접 선택해 복사해 주세요.', 'warning');
+            });
+        }
+
+        function changeTeacherPw() {
+            const cur = document.getElementById('pw-cur').value.trim();
+            const n1 = document.getElementById('pw-new1').value.trim();
+            const n2 = document.getElementById('pw-new2').value.trim();
+            const saved = (window.WaurimalAuth && window.WaurimalAuth.getPw) ? window.WaurimalAuth.getPw() : (localStorage.getItem('waurimal_admin_pw') || '4657');
+
+            if (cur !== saved) {
+                showToast('현재 비밀번호가 일치하지 않습니다.', 'error');
+                return;
+            }
+            if (n1.length < 4) {
+                showToast('새 비밀번호는 4자리 이상으로 입력하세요.', 'warning');
+                return;
+            }
+            if (n1 !== n2) {
+                showToast('새 비밀번호 확인이 일치하지 않습니다.', 'error');
+                return;
+            }
+            localStorage.setItem('waurimal_admin_pw', n1);
+            document.getElementById('pw-cur').value = '';
+            document.getElementById('pw-new1').value = '';
+            document.getElementById('pw-new2').value = '';
+            showToast('와우리말 통합 교사 비밀번호가 변경되었습니다!', 'success');
+        }
+
+        // ESC 키로 모달 닫기
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (!document.getElementById('player-modal').classList.contains('hidden')) closePlayerModal();
+                else if (!document.getElementById('ceremony-modal').classList.contains('hidden')) closeCeremonyModal();
+                else if (!document.getElementById('teacher-pw-modal').classList.contains('hidden')) closeTeacherPwModal();
+            }
+        });
+
+        // ══════════════════════════════════════════════════════════════════
+        // 🚀 앱 부트스트랩
+        // ══════════════════════════════════════════════════════════════════
+        (async function bootstrap() {
+            await initDeviceIdentity();
+            initFirebaseSync();
+        })();
+    </script>
+</body>
+</html>
