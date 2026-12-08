@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Big 5 성격 5요인 검사 - 와우리말 에듀테크</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Pretendard Web Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- canvas-confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <!-- html2canvas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- Firebase SDK (v10 compat) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+
+    <!-- Waurimal Common Config -->
+    <script src="../common/firebase-config.js"></script>
+
+    <style>
+        * {
+            font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            box-sizing: border-box;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f8fafc 0%, #ecfeff 45%, #eef2ff 100%);
+            min-height: 100vh;
+            color: #0f172a;
+            margin: 0;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.92);
+            box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.08), 0 4px 12px -4px rgba(14, 165, 233, 0.06);
+        }
+
+        /* 7점 리커트 버튼 스타일 */
+        .likert-btn {
+            transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        .likert-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.16);
+        }
+        .likert-btn.selected {
+            transform: scale(1.03);
+            box-shadow: 0 10px 22px -6px rgba(13, 148, 136, 0.38);
+            border-color: #0d9488 !important;
+            background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%) !important;
+            color: #ffffff !important;
+        }
+        .likert-btn.selected .likert-num {
+            background: rgba(255, 255, 255, 0.24) !important;
+            color: #ffffff !important;
+            border-color: rgba(255, 255, 255, 0.45) !important;
+        }
+        .likert-btn.selected .likert-sub {
+            color: #e0f2fe !important;
+        }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-in {
+            animation: fadeSlideIn 0.22s ease-out;
+        }
+
+        /* 인쇄 최적화 */
+        @media print {
+            header, footer, .no-print { display: none !important; }
+            body { background: #ffffff !important; }
+            .glass-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+            main { max-width: 100% !important; padding: 0 !important; }
+        }
+
+        /* 스크롤바 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- 상단 네비게이션 -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm no-print">
+        <div class="max-w-5xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <a id="home-portal-link" href="../index.html"
+                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+                   title="와우리말 놀이터 홈으로">
+                    <i class="fas fa-home"></i>
+                    <span class="hidden sm:inline">놀이터</span>
+                </a>
+                <button onclick="App.goHome()" class="flex items-center gap-2 text-left group">
+                    <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500 to-sky-600 text-white flex items-center justify-center text-lg shadow-md group-hover:scale-105 transition">
+                        🌟
+                    </span>
+                    <div>
+                        <div class="font-extrabold text-slate-900 text-sm sm:text-base leading-tight tracking-tight">Big 5 성격 5요인 검사</div>
+                        <div class="text-[11px] text-slate-500 font-medium hidden sm:block">초등학생용 30문항 · 7점 척도 정밀 프로필</div>
+                    </div>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- 학급/방 코드 배지 -->
+                <button onclick="App.openRoomModal()"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition"
+                        title="학급/그룹 방 코드 변경">
+                    <span id="cloud-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span>방: <strong id="room-badge-text">default</strong></span>
+                    <i class="fas fa-pen text-[10px] opacity-70"></i>
+                </button>
+
+                <button onclick="App.showView('lookup')" id="nav-btn-lookup"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                    <i class="fas fa-search"></i>
+                    <span>결과 조회</span>
+                </button>
+
+                <button onclick="App.openTeacherAuth()" id="nav-btn-teacher"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                    <i class="fas fa-lock text-[11px]" id="teacher-lock-icon"></i>
+                    <span>교사 모드</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- 메인 컨테이너 -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ========================================== -->
+        <!-- VIEW 1: 홈 / 시작 화면                     -->
+        <!-- ========================================== -->
+        <section id="view-home" class="space-y-5 animate-slide-in">
+            <!-- 이어하기 배너 -->
+            <div id="resume-banner" class="hidden rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center text-lg shadow-sm">
+                        <i class="fas fa-bookmark"></i>
+                    </div>
+                    <div>
+                        <div class="font-extrabold text-amber-950 text-sm">진행 중이던 검사가 있습니다!</div>
+                        <div class="text-xs text-amber-800" id="resume-progress-text">0 / 30 문항 응답 완료</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="App.resumeSurvey()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition">
+                        이어하기 <i class="fas fa-arrow-right ml-1"></i>
+                    </button>
+                    <button onclick="App.discardDraft()" class="px-3 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold transition">
+                        새로 시작
+                    </button>
+                </div>
+            </div>
+
+            <!-- 히어로 카드 -->
+            <div class="glass-card rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden">
+                <div class="absolute -top-16 -right-16 w-52 h-52 rounded-full bg-teal-100/70 blur-2xl pointer-events-none"></div>
+                <div class="absolute -bottom-16 -left-16 w-52 h-52 rounded-full bg-sky-100/70 blur-2xl pointer-events-none"></div>
+
+                <div class="relative z-10 max-w-2xl mx-auto">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-extrabold mb-4">
+                        <span>✨ 초등학생용 성격 5요인 척도 (Big 5)</span>
+                        <span class="text-teal-300">|</span>
+                        <span>총 30문항 · 7점 척도</span>
+                    </div>
+
+                    <h1 class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight mb-3">
+                        나의 5가지 성격 빛깔 알아보기
+                    </h1>
+                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-7">
+                        심리학에서 가장 널리 인정받는 <strong class="text-teal-700">Big 5 성격 5요인 이론</strong>을 바탕으로<br class="hidden sm:inline">
+                        나의 성향과 강점을 오각형 레이더 그래프로 한눈에 살펴봅니다.
+                    </p>
+
+                    <!-- 5요인 소개 미니 카드 -->
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-left mb-7">
+                        <div class="p-3.5 rounded-2xl bg-orange-50/80 border border-orange-200/80">
+                            <div class="text-lg mb-1">🔥</div>
+                            <div class="font-extrabold text-orange-900 text-xs sm:text-sm">외향성 (E)</div>
+                            <div class="text-[11px] text-orange-700/90 mt-0.5 leading-snug">사교성 · 활동성 · 분위기 메이커</div>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200/80">
+                            <div class="text-lg mb-1">💚</div>
+                            <div class="font-extrabold text-emerald-900 text-xs sm:text-sm">친화성 (A)</div>
+                            <div class="text-[11px] text-emerald-700/90 mt-0.5 leading-snug">공감 · 따뜻함 · 협동과 배려</div>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-200/80">
+                            <div class="text-lg mb-1">📋</div>
+                            <div class="font-extrabold text-blue-900 text-xs sm:text-sm">성실성 (C)</div>
+                            <div class="text-[11px] text-blue-700/90 mt-0.5 leading-snug">계획성 · 책임감 · 꾸준한 실천</div>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-violet-50/80 border border-violet-200/80">
+                            <div class="text-lg mb-1">💡</div>
+                            <div class="font-extrabold text-violet-900 text-xs sm:text-sm">개방성 (O)</div>
+                            <div class="text-[11px] text-violet-700/90 mt-0.5 leading-snug">상상력 · 호기심 · 새로운 도전</div>
+                        </div>
+                        <div class="col-span-2 sm:col-span-1 p-3.5 rounded-2xl bg-rose-50/80 border border-rose-200/80">
+                            <div class="text-lg mb-1">🫧</div>
+                            <div class="font-extrabold text-rose-900 text-xs sm:text-sm">정서 민감성 (N)</div>
+                            <div class="text-[11px] text-rose-700/90 mt-0.5 leading-snug">신경증성향 · 감정의 섬세함</div>
+                        </div>
+                    </div>
+
+                    <!-- 검사 안내 -->
+                    <div class="rounded-2xl bg-sky-50/80 border border-sky-200/80 p-4 text-left text-xs sm:text-sm text-sky-950 mb-7 space-y-1.5">
+                        <div class="font-extrabold flex items-center gap-1.5 text-sky-800">
+                            <i class="fas fa-lightbulb"></i> 검사 전 꼭 읽어주세요 (약 3~5분 소요)
+                        </div>
+                        <ul class="list-disc list-inside space-y-1 text-slate-700 text-xs sm:text-sm">
+                            <li>정답이나 좋고 나쁜 성격은 없습니다. 평소 <strong>내 실제 모습</strong>에 가장 가까운 숫자를 솔직하게 골라 주세요.</li>
+                            <li>각 문항은 <strong>1점(전혀 그렇지 않다) ~ 7점(매우 그렇다)</strong>의 7단계로 응답합니다.</li>
+                            <li>숫자를 클릭하거나 키보드 <strong>1~7 숫자키</strong>를 누르면 자동으로 다음 문항으로 넘어갑니다.</li>
+                        </ul>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                        <button onclick="App.startNewSurvey()"
+                                class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-700 hover:to-sky-700 text-white font-extrabold text-base shadow-lg shadow-teal-500/25 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                            <i class="fas fa-play-circle"></i>
+                            <span>성격 5요인 검사 시작하기</span>
+                        </button>
+                        <button onclick="App.showView('lookup')"
+                                class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                            <i class="fas fa-search text-teal-600"></i>
+                            <span>내 결과 다시 보기</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 2: 카드형 설문 진행 화면              -->
+        <!-- ========================================== -->
+        <section id="view-survey" class="hidden space-y-4 animate-slide-in">
+            <!-- 상단 진행바 -->
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-teal-100 text-teal-800">
+                            Big 5 성격 5요인 척도
+                        </span>
+                        <span id="survey-qnum-label" class="text-sm font-black text-slate-800">1 / 30</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="survey-answered-label" class="text-xs font-bold text-slate-500">응답 완료 0 / 30</span>
+                        <button onclick="App.toggleQuestionMap()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                            <i class="fas fa-th mr-1"></i>전체 문항
+                        </button>
+                    </div>
+                </div>
+                <div class="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="survey-progress-bar" class="h-full bg-gradient-to-r from-teal-500 to-sky-500 rounded-full transition-all duration-300" style="width: 3.3%;"></div>
+                </div>
+
+                <!-- 문항 빠른 이동 그리드 (토글) -->
+                <div id="question-map-panel" class="hidden mt-4 pt-4 border-t border-slate-100">
+                    <div class="text-xs font-bold text-slate-500 mb-2">번호를 클릭하면 해당 문항으로 바로 이동합니다.</div>
+                    <div id="question-map-grid" class="grid grid-cols-6 sm:grid-cols-10 gap-1.5"></div>
+                </div>
+            </div>
+
+            <!-- 질문 카드 -->
+            <div class="glass-card rounded-3xl p-6 sm:p-9">
+                <div class="text-center mb-7">
+                    <div class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-teal-50 border border-teal-200 text-teal-700 font-black text-base mb-4" id="q-badge-num">
+                        Q1
+                    </div>
+                    <h2 id="q-text" class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug break-keep min-h-[3.5rem] flex items-center justify-center">
+                        문항 내용
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-2">자신을 가장 잘 설명하는 단계를 선택하세요 (키보드 1~7 가능)</p>
+                </div>
+
+                <!-- 7점 리커트 선택지 -->
+                <div id="likert-options" class="grid grid-cols-1 sm:grid-cols-7 gap-2 mb-7">
+                    <!-- JS 동적 렌더링 -->
+                </div>
+
+                <!-- 하단 이전 / 다음 / 결과 제출 네비게이션 -->
+                <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                    <button id="btn-prev-q" onclick="App.prevQuestion()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition disabled:opacity-40 disabled:cursor-not-allowed">
+                        <i class="fas fa-chevron-left mr-1.5"></i>이전 문항
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <button id="btn-next-q" onclick="App.nextQuestion()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold transition">
+                            다음 문항<i class="fas fa-chevron-right ml-1.5"></i>
+                        </button>
+                        <button id="btn-finish-survey" onclick="App.openSubmitModal()" class="hidden px-6 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-700 hover:to-sky-700 text-white text-sm font-extrabold shadow-lg shadow-teal-500/25 transition">
+                            <i class="fas fa-check-circle mr-1.5"></i>검사 완료 & 결과 보기
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 3: 개인 결과 상세 리포트 화면         -->
+        <!-- ========================================== -->
+        <section id="view-result" class="hidden space-y-5 animate-slide-in">
+            <!-- 상단 액션 바 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+                <button onclick="App.goHome()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold shadow-sm transition">
+                    <i class="fas fa-arrow-left mr-1.5"></i>홈으로
+                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="App.downloadReportImage()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
+                        <i class="fas fa-image"></i>이미지 저장
+                    </button>
+                    <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                        <i class="fas fa-print"></i>인쇄
+                    </button>
+                    <button onclick="App.startNewSurvey()" class="px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold transition flex items-center gap-1.5">
+                        <i class="fas fa-rotate-right"></i>다시 검사
+                    </button>
+                </div>
+            </div>
+
+            <!-- 캡처 대상 리포트 영역 -->
+            <div id="report-capture-area" class="space-y-5 bg-white/0">
+                <!-- 1. 대표 성격 프로필 헤더 카드 -->
+                <div class="glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+                    <div class="absolute -top-12 -right-12 w-44 h-44 rounded-full bg-teal-100/60 blur-2xl pointer-events-none"></div>
+                    <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2 mb-2">
+                                <span id="res-student-badge" class="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-extrabold">학생 정보</span>
+                                <span id="res-date-badge" class="text-xs text-slate-400 font-semibold"></span>
+                            </div>
+                            <div class="text-xs font-extrabold text-sky-600 tracking-wide uppercase mb-1">MY BIG 5 PERSONALITY PROFILE</div>
+                            <h2 id="res-persona-title" class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-2">
+                                나의 대표 성격 프로필
+                            </h2>
+                            <p id="res-persona-summary" class="text-sm text-slate-600 leading-relaxed max-w-xl">
+                                요약 설명
+                            </p>
+                            <div id="res-keywords" class="flex flex-wrap gap-1.5 mt-3"></div>
+                        </div>
+                        <div class="flex-shrink-0 flex flex-col items-center justify-center bg-gradient-to-br from-teal-50 to-sky-50 border border-teal-200/80 rounded-2xl px-6 py-5 min-w-[160px]">
+                            <div id="res-persona-emoji" class="text-5xl mb-1.5">🌟</div>
+                            <div class="text-[11px] font-bold text-slate-500">가장 돋보이는 강점</div>
+                            <div id="res-top-trait" class="text-sm font-black text-teal-800 mt-0.5">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 오각형 레이더 차트 + 5요인 요약 그래프 -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- 좌측 5열: SVG 레이더 차트 -->
+                    <div class="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 flex flex-col items-center justify-between">
+                        <div class="w-full flex items-center justify-between mb-2">
+                            <h3 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                                <i class="fas fa-chart-pie text-teal-600"></i>5요인 레이더 차트
+                            </h3>
+                            <span class="text-[11px] text-slate-400 font-semibold">7점 만점</span>
+                        </div>
+                        <div id="result-radar-container" class="w-full max-w-[300px] my-auto"></div>
+                        <div class="flex items-center justify-center gap-4 text-[11px] font-bold mt-2">
+                            <span class="flex items-center gap-1.5 text-teal-700">
+                                <span class="w-3 h-3 rounded-sm bg-teal-500/40 border-2 border-teal-600 inline-block"></span>내 점수
+                            </span>
+                            <span class="flex items-center gap-1.5 text-slate-500">
+                                <span class="w-3 h-0.5 border-t-2 border-dashed border-slate-400 inline-block"></span>초등 또래 평균 (N=447)
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 우측 7열: 5개 요인 점수 바 + 또래 평균 비교 -->
+                    <div class="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                                <i class="fas fa-sliders text-sky-600"></i>영역별 점수 & 또래 평균 비교
+                            </h3>
+                            <span class="text-[11px] text-slate-400">기준선(▼): 초등 5학년 표본 평균</span>
+                        </div>
+                        <div id="result-bars-container" class="space-y-4"></div>
+                    </div>
+                </div>
+
+                <!-- 3. 5개 요인별 상세 해석 및 성장 가이드 -->
+                <div class="glass-card rounded-3xl p-5 sm:p-7">
+                    <h3 class="font-extrabold text-slate-900 text-base sm:text-lg mb-4 flex items-center gap-2">
+                        <i class="fas fa-book-open-reader text-teal-600"></i>
+                        <span>나의 성격 5요인 상세 분석 & 학교생활 성장 팁</span>
+                    </h3>
+                    <div id="result-details-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+
+                <!-- 4. 회복탄력성 & 자기자비 응원 카드 (원논문 연구 시사점 반영) -->
+                <div class="rounded-3xl bg-gradient-to-r from-teal-600 via-sky-600 to-indigo-600 text-white p-6 shadow-xl">
+                    <div class="flex items-start gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center text-2xl flex-shrink-0">
+                            💙
+                        </div>
+                        <div>
+                            <h4 class="font-extrabold text-base sm:text-lg mb-1">나를 아끼는 마음(자기자비)이 내 성격을 더 빛나게 해요!</h4>
+                            <p id="res-compassion-tip" class="text-xs sm:text-sm text-sky-100 leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 출처 표기 (CC BY-NC-ND 2.0 KR 준수) -->
+                <div class="text-[11px] text-slate-400 text-center leading-relaxed px-2">
+                    척도 출처: 한국형 Big-Five 성격검사(서은국·최인철, 2005; 송창숙, 2008)를 홍혜현·이지연(2012)이 초등학생 이해수준에 맞게 수정한 30문항 척도 및<br class="hidden sm:inline">
+                    송지은(2017), 「초등학생의 Big5 성격요인과 회복탄력성의 관계: 자기자비의 매개효과」(서울교육대학교 교육전문대학원 석사학위논문, N=447 규준)
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 4: 결과 조회 화면                     -->
+        <!-- ========================================== -->
+        <section id="view-lookup" class="hidden space-y-5 animate-slide-in">
+            <div class="glass-card rounded-3xl p-6 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="text-xl font-black text-slate-900 flex items-center gap-2">
+                            <i class="fas fa-search text-teal-600"></i>검사 결과 다시 보기
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-1">현재 방(<strong id="lookup-room-label">default</strong>)에 저장된 검사 기록을 이름으로 찾아볼 수 있습니다.</p>
+                    </div>
+                    <button onclick="App.goHome()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                        <i class="fas fa-home mr-1"></i>홈으로
+                    </button>
+                </div>
+
+                <div class="flex gap-2 mb-5">
+                    <input type="text" id="lookup-search-input" oninput="App.renderLookupList()" placeholder="이름 또는 반으로 검색 (예: 홍길동, 6학년 1반)"
+                           class="flex-1 bg-slate-50 border border-slate-300 focus:border-teal-500 focus:bg-white rounded-xl px-4 py-3 text-sm outline-none transition">
+                </div>
+
+                <div id="lookup-list-container" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VIEW 5: 교사 관리자 대시보드               -->
+        <!-- ========================================== -->
+        <section id="view-teacher" class="hidden space-y-5 animate-slide-in">
+            <div class="glass-card rounded-3xl p-6 sm:p-7">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-slate-200">
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold mb-1">
+                            <i class="fas fa-chalkboard-teacher"></i> 교사 전용 학급 통계 센터
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-black text-slate-900">Big 5 학급 성격 분포 대시보드</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">현재 방: <strong class="text-teal-700" id="teacher-room-name">default</strong> · 총 <strong id="teacher-total-count">0</strong>명 참여</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="App.copyRoomInviteLink()" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow-sm transition">
+                            <i class="fas fa-link mr-1.5"></i>학급 참여 링크 복사
+                        </button>
+                        <button onclick="App.exportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+                            <i class="fas fa-file-excel mr-1.5"></i>엑셀(CSV) 내보내기
+                        </button>
+                        <button onclick="App.openPwChangeModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                            <i class="fas fa-key mr-1"></i>비번 변경
+                        </button>
+                        <button onclick="App.goHome()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
+                            나가기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 학급 평균 레이더 + 5요인 평균 요약 -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 my-6">
+                    <div class="lg:col-span-5 bg-slate-50/90 border border-slate-200 rounded-2xl p-4 flex flex-col items-center">
+                        <div class="text-xs font-extrabold text-slate-700 mb-2">우리 학급 평균 vs 초등 표본 평균(N=447)</div>
+                        <div id="teacher-radar-container" class="w-full max-w-[260px]"></div>
+                    </div>
+                    <div class="lg:col-span-7 flex flex-col justify-between gap-3">
+                        <div id="teacher-factor-cards" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+                        <div id="teacher-insight-box" class="bg-sky-50 border border-sky-200 rounded-2xl p-4 text-xs text-sky-950 leading-relaxed">
+                            학급 학생들의 검사 결과가 모이면 학급 성격 경향과 상담 참고 포인트가 자동으로 요약됩니다.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 필터 & 전체 삭제 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex flex-wrap items-center gap-2 flex-1">
+                        <input type="text" id="teacher-search-input" oninput="App.renderTeacherTable()" placeholder="학생 이름·학년·반 검색..."
+                               class="bg-slate-50 border border-slate-300 focus:border-teal-500 rounded-xl px-3.5 py-2 text-xs outline-none w-52">
+                        <select id="teacher-sort-select" onchange="App.renderTeacherTable()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold outline-none">
+                            <option value="recent">최신순</option>
+                            <option value="name">이름순</option>
+                            <option value="E">외향성 높은순</option>
+                            <option value="A">친화성 높은순</option>
+                            <option value="C">성실성 높은순</option>
+                            <option value="O">개방성 높은순</option>
+                            <option value="N">정서 민감성(N) 높은순</option>
+                        </select>
+                    </div>
+                    <button onclick="App.clearCurrentRoom()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-bold transition">
+                        <i class="fas fa-trash-can mr-1"></i>현재 방 전체 초기화
+                    </button>
+                </div>
+
+                <!-- 학생별 결과 테이블 -->
+                <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                                <th class="py-3 px-3">학생 정보</th>
+                                <th class="py-3 px-2 text-center text-orange-700">외향성(E)</th>
+                                <th class="py-3 px-2 text-center text-emerald-700">친화성(A)</th>
+                                <th class="py-3 px-2 text-center text-blue-700">성실성(C)</th>
+                                <th class="py-3 px-2 text-center text-violet-700">개방성(O)</th>
+                                <th class="py-3 px-2 text-center text-rose-700">신경증(N)</th>
+                                <th class="py-3 px-3">대표 성격 프로필</th>
+                                <th class="py-3 px-3 text-right">관리</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teacher-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="py-6 text-center text-slate-400 text-xs no-print">
+        <p class="font-semibold text-slate-500">와우리말(Waurimal) 초등학생 Big 5 성격 5요인 검사</p>
+        <p class="mt-0.5">Copyright &copy; 2026 Eui Elementary School. All Rights Reserved.</p>
+    </footer>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- 모달 1: 검사 완료 후 학생 정보 입력 모달 -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <div id="submit-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200">
+            <div class="text-center mb-5">
+                <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-teal-500 to-sky-600 text-white flex items-center justify-center text-2xl shadow-lg">
+                    🎉
+                </div>
+                <h3 class="text-xl font-black text-slate-900">30문항 응답 완료!</h3>
+                <p class="text-xs text-slate-500 mt-1">결과 리포트에 표시할 내 정보를 입력해 주세요.</p>
+            </div>
+
+            <div class="space-y-3 mb-6">
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">학년</label>
+                        <select id="stu-grade" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-teal-500">
+                            <option value="">선택</option>
+                            <option value="3">3학년</option>
+                            <option value="4">4학년</option>
+                            <option value="5">5학년</option>
+                            <option value="6">6학년</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">반</label>
+                        <input type="number" id="stu-class" min="1" max="15" placeholder="예: 1" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">번호</label>
+                        <input type="number" id="stu-num" min="1" max="40" placeholder="예: 12" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-teal-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 mb-1">이름 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="stu-name" maxlength="20" onkeydown="if(event.key==='Enter') App.finalizeAndShowResult()" placeholder="이름을 입력하세요 (예: 김민수)"
+                           class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm font-bold outline-none focus:border-teal-500">
+                </div>
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="App.closeModal('submit-modal')" class="px-4 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">취소</button>
+                <button onclick="App.finalizeAndShowResult()" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-700 hover:to-sky-700 text-white text-sm font-extrabold shadow-lg">
+                    내 성격 리포트 확인하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달 2: 학급 방 코드 변경 -->
+    <div id="room-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+            <h3 class="text-lg font-black text-slate-900 mb-1">학급 / 그룹 방 코드 설정</h3>
+            <p class="text-xs text-slate-500 mb-4">같은 방 코드를 입력한 학생들의 결과가 교사 대시보드에 자동으로 모입니다. (예: 6-1, 5-3)</p>
+            <input type="text" id="room-input" maxlength="30" onkeydown="if(event.key==='Enter') App.saveRoomCode()" placeholder="예: 6-1"
+                   class="w-full bg-slate-50 border border-slate-300 focus:border-teal-500 rounded-xl px-4 py-3 text-sm font-bold outline-none mb-4">
+            <div class="flex gap-2">
+                <button onclick="App.closeModal('room-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">취소</button>
+                <button onclick="App.saveRoomCode()" class="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-extrabold">적용</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달 3: 교사 비밀번호 인증 -->
+    <div id="teacher-pw-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+            <h3 class="text-lg font-black text-slate-900 mb-1 flex items-center gap-2">
+                <i class="fas fa-lock text-amber-500"></i>교사 모드 인증
+            </h3>
+            <p class="text-xs text-slate-500 mb-4">와우리말 통합 교사 비밀번호를 입력하세요.</p>
+            <input type="password" id="teacher-pw-input" onkeydown="if(event.key==='Enter') App.verifyTeacherPw()" placeholder="비밀번호 입력"
+                   class="w-full bg-slate-50 border border-slate-300 focus:border-amber-500 rounded-xl px-4 py-3 text-sm outline-none mb-4">
+            <div class="flex gap-2">
+                <button onclick="App.closeModal('teacher-pw-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">취소</button>
+                <button onclick="App.verifyTeacherPw()" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-extrabold">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달 4: 비밀번호 변경 -->
+    <div id="pw-change-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-3">
+            <h3 class="text-lg font-black text-slate-900">교사 비밀번호 변경</h3>
+            <input type="password" id="pw-old" placeholder="현재 비밀번호" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none">
+            <input type="password" id="pw-new1" placeholder="새 비밀번호 (4자리 이상)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none">
+            <input type="password" id="pw-new2" placeholder="새 비밀번호 확인" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm outline-none">
+            <div class="flex gap-2 pt-1">
+                <button onclick="App.closeModal('pw-change-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">취소</button>
+                <button onclick="App.saveNewTeacherPw()" class="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-extrabold">변경 저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div id="toast-area" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] pointer-events-none space-y-2"></div>
+
+    <script>
+        // ══════════════════════════════════════════════════════════════════
+        // 1. 초등학생용 성격 5요인 척도 (총 30문항, 7점 척도)
+        // 출처: 서은국·최인철(2005), 송창숙(2008), 홍혜현·이지연(2012), 송지은(2017) 부록 1 & 표 IV-2
+        // ══════════════════════════════════════════════════════════════════
+        const LIKERT_LABELS = [
+            { val: 1, short: '전혀\n아니다', full: '전혀 그렇지 않다' },
+            { val: 2, short: '그렇지\n않다', full: '그렇지 않다' },
+            { val: 3, short: '약간\n아니다', full: '약간 그렇지 않다' },
+            { val: 4, short: '그저\n그렇다', full: '그저 그렇다' },
+            { val: 5, short: '약간\n그렇다', full: '약간 그렇다' },
+            { val: 6, short: '그렇다', full: '그렇다' },
+            { val: 7, short: '매우\n그렇다', full: '매우 그렇다' }
+        ];
+
+        // 정확히 표 IV-2 문항번호 및 역산문항 (reverse: true -> 8 - raw) 반영
+        const QUESTIONS = [
+            { num: 1,  factor: 'N', reverse: false, text: '나는 걱정이 많다.' },
+            { num: 2,  factor: 'A', reverse: false, text: '나는 남을 돕는 것을 좋아한다.' },
+            { num: 3,  factor: 'C', reverse: false, text: '나는 모든 일을 계획을 세워서 한다.' },
+            { num: 4,  factor: 'E', reverse: false, text: '나는 학급에서 분위기를 만드는 사람이다.' },
+            { num: 5,  factor: 'O', reverse: false, text: '나는 기발한 아이디어들을 많이 가지고 있다.' },
+            { num: 6,  factor: 'N', reverse: false, text: '나는 쉽게 속상해진다.' },
+            { num: 7,  factor: 'A', reverse: false, text: '나는 사람을 편하게 한다.' },
+            { num: 8,  factor: 'C', reverse: true,  text: '나는 물건을 쓰고 난 후 제자리에 갖다놓는 것을 자주 잊는다.' },
+            { num: 9,  factor: 'E', reverse: true,  text: '나는 나서지 않는다.' },
+            { num: 10, factor: 'O', reverse: false, text: '나는 아이디어들로 가득 차 있다.' },
+            { num: 11, factor: 'N', reverse: false, text: '나는 기분이 심하게 변하는 편이다.' },
+            { num: 12, factor: 'A', reverse: true,  text: '나는 다른 사람에게 시샘이나 질투를 잘한다.' },
+            { num: 13, factor: 'C', reverse: false, text: '나는 주어진 일정에 충실히 따르는 편이다.' },
+            { num: 14, factor: 'E', reverse: true,  text: '나는 말수가 적다.' },
+            { num: 15, factor: 'O', reverse: false, text: '나는 어렵더라도 도전적인 것들을 읽는 것을 좋아한다.' },
+            { num: 16, factor: 'N', reverse: false, text: '나는 쉽게 짜증을 낸다.' },
+            { num: 17, factor: 'A', reverse: false, text: '나는 다른 사람의 감정에 쉽게 공감한다.' },
+            { num: 18, factor: 'C', reverse: true,  text: '나는 일을 대충하는 편이다.' },
+            { num: 19, factor: 'E', reverse: true,  text: '나는 다른 사람에게 쉽게 다가가지 못한다.' },
+            { num: 20, factor: 'O', reverse: true,  text: '나는 상상력이 부족하다.' },
+            { num: 21, factor: 'N', reverse: false, text: '나는 자주 우울하다.' },
+            { num: 22, factor: 'A', reverse: false, text: '나는 마음이 따뜻하다.' },
+            { num: 23, factor: 'C', reverse: false, text: '나는 어차피 해야 되는 귀찮은 일들은 미루지 않고 바로 해치운다.' },
+            { num: 24, factor: 'E', reverse: false, text: '나는 대화를 먼저 시작하는 편이다.' },
+            { num: 25, factor: 'O', reverse: false, text: '나는 어떤 일을 늘 새로운 방법으로 해 보기를 좋아한다.' },
+            { num: 26, factor: 'N', reverse: false, text: '나는 쉽게 스트레스를 받는다.' },
+            { num: 27, factor: 'A', reverse: false, text: '나는 나보다 다른 사람을 먼저 생각한다.' },
+            { num: 28, factor: 'C', reverse: true,  text: '나는 방을 정돈되지 않은 채 어지럽게 놔둔다.' },
+            { num: 29, factor: 'E', reverse: false, text: '나는 학급에서 다양한 사람들과 이야기를 나눈다.' },
+            { num: 30, factor: 'O', reverse: false, text: '나는 많은 것을 잘 한다.' }
+        ];
+
+        // 5요인 메타데이터 & 초등학생 표본 규준 (송지은, 2017 <표 V-1>, N=447)
+        const FACTOR_ORDER = ['E', 'A', 'C', 'O', 'N'];
+        const FACTOR_META = {
+            E: {
+                key: 'E',
+                name: '외향성',
+                eng: 'Extraversion',
+                emoji: '🔥',
+                color: '#ea580c',
+                bgLight: 'bg-orange-50',
+                borderLight: 'border-orange-200',
+                barColor: 'bg-orange-500',
+                badgeColor: 'bg-orange-100 text-orange-800',
+                normMean: 4.62,
+                normSD: 1.12,
+                alpha: '.77',
+                subtraits: '사교성 · 활동성 · 자기주장성',
+                desc: '다른 사람들과 어울리며 에너지를 얻고, 활발하게 소통하는 성향이에요.',
+                high: {
+                    label: '활발한 소통형',
+                    strength: '친구들에게 먼저 다가가고 학급 분위기를 밝게 만드는 멋진 에너지가 넘쳐요!',
+                    tip: '다양한 친구들과 어울리는 강점을 살리면서, 조용한 친구의 이야기도 귀 기울여 주면 최고의 리더가 될 수 있어요.'
+                },
+                mid: {
+                    label: '균형 잡힌 조화형',
+                    strength: '함께 어울릴 때는 즐겁게 참여하고, 혼자만의 시간도 편안하게 즐길 줄 알아요.',
+                    tip: '상황에 맞게 활발함과 차분함을 유연하게 조절할 수 있는 아주 좋은 강점을 가지고 있어요.'
+                },
+                low: {
+                    label: '차분한 사색형 (내향)',
+                    strength: '깊이 생각하고 차분하게 집중하는 힘이 강하며, 소수의 친한 친구와 진실한 관계를 맺어요.',
+                    tip: '억지로 활발해지려 애쓰기보다 내 속도에 맞게 소통하고, 작은 모둠에서 내 생각을 한마디씩 나누어 보세요.'
+                }
+            },
+            A: {
+                key: 'A',
+                name: '친화성',
+                eng: 'Agreeableness',
+                emoji: '💚',
+                color: '#059669',
+                bgLight: 'bg-emerald-50',
+                borderLight: 'border-emerald-200',
+                barColor: 'bg-emerald-500',
+                badgeColor: 'bg-emerald-100 text-emerald-800',
+                normMean: 4.64,
+                normSD: 0.90,
+                alpha: '.68',
+                subtraits: '신뢰 · 이타성 · 공감 · 따뜻함',
+                desc: '다른 사람의 감정에 공감하고 배려하며, 우호적이고 협동적으로 지내는 성향이에요.',
+                high: {
+                    label: '따뜻한 공감천사형',
+                    strength: '친구 마음을 잘 헤아리고 기꺼이 도와주어 주변 사람들을 편안하게 만드는 힘이 있어요!',
+                    tip: '남을 배려하는 따뜻한 마음이 정말 소중해요. 가끔은 내 마음과 의견도 솔직하고 부드럽게 표현해 보세요.'
+                },
+                mid: {
+                    label: '합리적 배려형',
+                    strength: '친구와 잘 협력하면서도 필요한 순간에는 내 입장을 분명히 지킬 줄 알아요.',
+                    tip: '공감과 자기주장의 균형이 잘 잡혀 있어 모둠 활동에서 든든한 조정자 역할을 할 수 있어요.'
+                },
+                low: {
+                    label: '솔직한 독립형',
+                    strength: '남의 눈치를 보지 않고 객관적이고 솔직하게 판단하며, 목표를 향해 당당하게 나아가요.',
+                    tip: '솔직한 의견도 "네 생각도 좋지만 나는~"처럼 부드러운 표현을 곁들이면 친구들과 더욱 잘 통할 수 있어요.'
+                }
+            },
+            C: {
+                key: 'C',
+                name: '성실성',
+                eng: 'Conscientiousness',
+                emoji: '📋',
+                color: '#2563eb',
+                bgLight: 'bg-blue-50',
+                borderLight: 'border-blue-200',
+                barColor: 'bg-blue-600',
+                badgeColor: 'bg-blue-100 text-blue-800',
+                normMean: 4.42,
+                normSD: 1.16,
+                alpha: '.76',
+                subtraits: '자기절제 · 계획성 · 질서 · 책임감',
+                desc: '계획을 세워 맡은 일을 끝까지 책임감 있게 해내고 스스로 조절하는 성향이에요.',
+                high: {
+                    label: '든든한 계획실천형',
+                    strength: '할 일을 미루지 않고 체계적으로 해내는 자기조절력과 책임감이 아주 뛰어나요!',
+                    tip: '완벽하지 않아도 괜찮아요! 가끔 실수하더라도 스스로를 다독이며 충분한 휴식도 계획에 넣어 보세요.'
+                },
+                mid: {
+                    label: '유연한 실행형',
+                    strength: '꼭 지켜야 할 약속과 일정은 잘 챙기면서도 상황에 따라 융통성 있게 대처해요.',
+                    tip: '중요한 과제나 준비물만 간단한 체크리스트로 적어두면 성취감이 훨씬 더 커질 거예요.'
+                },
+                low: {
+                    label: '자유로운 즉흥형',
+                    strength: '틀에 얽매이지 않고 유연하게 생각하며, 흥미로운 일에 몰입하는 자유로운 매력이 있어요.',
+                    tip: '큰 계획보다 "오늘 딱 10분만 정리하기"처럼 아주 작은 습관부터 하나씩 성공해 보면 자신감이 쑥쑥 자라요.'
+                }
+            },
+            O: {
+                key: 'O',
+                name: '개방성',
+                eng: 'Openness',
+                emoji: '💡',
+                color: '#7c3aed',
+                bgLight: 'bg-violet-50',
+                borderLight: 'border-violet-200',
+                barColor: 'bg-violet-600',
+                badgeColor: 'bg-violet-100 text-violet-800',
+                normMean: 4.43,
+                normSD: 1.08,
+                alpha: '.79',
+                subtraits: '상상력 · 지적 호기심 · 창의적 도전',
+                desc: '호기심이 많고 상상력이 풍부하며, 새로운 생각과 경험을 즐기는 성향이에요.',
+                high: {
+                    label: '반짝이는 창의탐험형',
+                    strength: '기발한 아이디어가 넘치고 새로운 방법이나 어려운 도전도 즐겁게 탐구하는 힘이 있어요!',
+                    tip: '떠오른 멋진 아이디어를 공책에 메모해 두고, 하나씩 직접 작품이나 발표로 완성해 보면 빛을 발해요.'
+                },
+                mid: {
+                    label: '실용적 탐구형',
+                    strength: '익숙한 방법의 안정감과 새로운 시도의 재미 사이에서 균형을 잘 잡아요.',
+                    tip: '관심 있는 책이나 취미 분야에서 조금씩 새로운 주제를 탐험해 보면 생각의 폭이 더 넓어져요.'
+                },
+                low: {
+                    label: '안정적 현실형',
+                    strength: '검증된 확실한 방법을 잘 익히고 차분하게 적용하는 현실적이고 안정된 강점이 있어요.',
+                    tip: '익숙한 일부터 탄탄하게 해내면서, 가끔은 친구의 새로운 아이디어에 "한번 해볼까?" 하고 열린 마음을 가져보세요.'
+                }
+            },
+            N: {
+                key: 'N',
+                name: '신경증성향 (정서 민감성)',
+                shortName: '정서 민감성',
+                eng: 'Neuroticism',
+                emoji: '🫧',
+                color: '#e11d48',
+                bgLight: 'bg-rose-50',
+                borderLight: 'border-rose-200',
+                barColor: 'bg-rose-500',
+                badgeColor: 'bg-rose-100 text-rose-800',
+                normMean: 3.53,
+                normSD: 1.36,
+                alpha: '.85',
+                subtraits: '감정 민감성 · 걱정 · 스트레스 반응',
+                desc: '걱정, 속상함, 스트레스 같은 감정 신호를 얼마나 섬세하고 빠르게 느끼는지를 보여줘요.',
+                high: {
+                    label: '섬세한 감수성형 (마음돌봄 필요)',
+                    strength: '마음이 섬세해 작은 위험이나 감정 변화를 남보다 빠르게 알아차리는 예민한 레이더를 가졌어요.',
+                    tip: '걱정이나 속상함이 커질 때는 스스로를 탓하지 말고 "그럴 수 있어, 괜찮아" 하고 다정하게 안아주는 자기자비 연습이 큰 힘이 돼요!'
+                },
+                mid: {
+                    label: '자연스러운 감정반응형',
+                    strength: '힘든 일에는 자연스럽게 감정을 느끼면서도 시간이 지나면 마음을 잘 회복하는 편이에요.',
+                    tip: '스트레스가 쌓일 때 심호흡, 산책, 믿을 수 있는 사람과 대화하기 등 나만의 마음 휴식법을 챙겨 보세요.'
+                },
+                low: {
+                    label: '평온한 정서안정형',
+                    strength: '어려운 상황이나 스트레스에도 쉽게 흔들리지 않고 차분하고 단단한 마음을 유지해요!',
+                    tip: '타고난 정서적 안정감이 정말 멋진 강점이에요. 불안해하는 친구 옆에서 든든한 버팀목이 되어 줄 수 있어요.'
+                }
+            }
+        };
+
+        // ══════════════════════════════════════════════════════════════════
+        // 2. 채점 및 프로필 생성 엔진
+        // ══════════════════════════════════════════════════════════════════
+        function calculateBig5(answersObj) {
+            const sums = { E: 0, A: 0, C: 0, O: 0, N: 0 };
+            const counts = { E: 0, A: 0, C: 0, O: 0, N: 0 };
+
+            for (const q of QUESTIONS) {
+                const raw = Number(answersObj[q.num]);
+                if (raw >= 1 && raw <= 7) {
+                    const scored = q.reverse ? (8 - raw) : raw;
+                    sums[q.factor] += scored;
+                    counts[q.factor] += 1;
+                }
+            }
+
+            const scores = {};
+            const levels = {};
+            const zScores = {};
+
+            for (const f of FACTOR_ORDER) {
+                const meta = FACTOR_META[f];
+                const avg = counts[f] > 0 ? +(sums[f] / counts[f]).toFixed(2) : 0;
+                const z = +((avg - meta.normMean) / meta.normSD).toFixed(2);
+                scores[f] = { sum: sums[f], avg, count: counts[f] };
+                zScores[f] = z;
+                levels[f] = z >= 0.5 ? 'high' : (z <= -0.5 ? 'low' : 'mid');
+            }
+
+            // 대표 성격 프로필 결정 (긍정 강점 4요인 + 정서안정성(-N) Z점수 비교)
+            const strengthCandidates = [
+                { key: 'E', z: zScores.E, title: '외향성 (분위기 메이커)' },
+                { key: 'A', z: zScores.A, title: '친화성 (따뜻한 배려)' },
+                { key: 'C', z: zScores.C, title: '성실성 (든든한 실천력)' },
+                { key: 'O', z: zScores.O, title: '개방성 (창의적 상상력)' },
+                { key: 'S', z: -zScores.N, title: '정서적 안정감 (차분한 마음)' }
+            ].sort((a, b) => b.z - a.z);
+
+            const top1 = strengthCandidates[0];
+            const top2 = strengthCandidates[1];
+            const persona = buildPersona(top1.key, top2.key, levels, scores);
+
+            return { scores, levels, zScores, topTrait: top1.title, persona };
+        }
+
+        function buildPersona(k1, k2, levels, scores) {
+            const pairKey = [k1, k2].sort().join('_');
+            const pairMap = {
+                'A_E': { emoji: '🌈', title: '모두를 웃게 하는 따뜻한 분위기 메이커', summary: '활발한 에너지와 따뜻한 공감 능력을 함께 지녀, 학급에서 친구들을 하나로 이어주는 멋진 인싸 리더예요!', keywords: ['#사교왕', '#따뜻한공감', '#분위기메이커'] },
+                'C_E': { emoji: '🚀', title: '열정과 실행력을 겸비한 추진력 리더', summary: '적극적으로 소통하면서도 계획한 일을 끝까지 해내는 힘이 있어 모둠 활동에서 믿음직한 선장이 돼요!', keywords: ['#추진력', '#활발한리더', '#계획실천'] },
+                'E_O': { emoji: '✨', title: '아이디어가 톡톡 튀는 에너지 탐험가', summary: '풍부한 상상력과 넘치는 활력으로 새로운 놀이나 프로젝트를 신나게 이끌어 가는 창의적 소통가예요!', keywords: ['#아이디어뱅크', '#에너지뿜뿜', '#도전정신'] },
+                'E_S': { emoji: '☀️', title: '흔들리지 않는 밝은 햇살 에너지', summary: '활기차게 친구들과 어울리면서도 마음이 단단하고 편안해 주변에 긍정적인 기운을 나누어 줘요!', keywords: ['#긍정에너지', '#마음단단', '#활기찬소통'] },
+                'A_C': { emoji: '🏆', title: '믿고 의지할 수 있는 따뜻한 모범 리더', summary: '친구 마음을 세심하게 배려하면서도 맡은 일을 성실히 해내어 선생님과 친구 모두에게 깊은 신뢰를 받아요!', keywords: ['#믿음직함', '#배려와책임', '#최고의파트너'] },
+                'A_O': { emoji: '🎨', title: '따뜻한 감성과 상상력의 스토리텔러', summary: '풍부한 상상력과 깊은 공감 능력이 어우러져 친구들의 마음을 울리는 창의적인 생각과 작품을 잘 만들어요!', keywords: ['#따뜻한창의력', '#공감능력', '#풍부한감성'] },
+                'A_S': { emoji: '🍀', title: '곁에 있으면 편안해지는 든든한 힐러', summary: '차분하고 안정된 마음으로 친구들을 따뜻하게 감싸주어 누구와도 평화롭고 깊은 우정을 쌓아가요!', keywords: ['#평온한힐러', '#든든한친구', '#따뜻한마음'] },
+                'C_O': { emoji: '🧠', title: '상상을 현실로 만드는 스마트 발명가', summary: '기발한 아이디어를 떠올리는 데 그치지 않고 계획적으로 차근차근 완성해 내는 놀라운 잠재력을 가졌어요!', keywords: ['#창의적계획가', '#스마트탐구', '#문제해결사'] },
+                'C_S': { emoji: '🛡️', title: '어떤 상황에서도 흔들리지 않는 마스터', summary: '차분한 감정 조절력과 꾸준한 실천력을 겸비해 어려운 과제나 시험 앞에서도 끝까지 해내는 강인한 타입이에요!', keywords: ['#흔들림없는집중', '#자기조절왕', '#꾸준함의힘'] },
+                'O_S': { emoji: '🧭', title: '여유롭게 새로운 세계를 여는 탐험가', summary: '마음이 평온하고 두려움이 적어 새로운 도전과 기발한 상상을 여유롭고 즐겁게 펼쳐 나가는 멋진 탐험가예요!', keywords: ['#자유로운탐험가', '#여유와창의', '#열린생각'] }
+            };
+
+            const picked = pairMap[pairKey] || {
+                emoji: '🌟',
+                title: '다섯 가지 매력이 고루 빛나는 균형 성장형',
+                summary: '어느 한쪽에 치우치지 않고 다섯 가지 성격 요인이 조화롭게 어우러져, 다양한 상황에서 유연하게 빛나는 성향이에요!',
+                keywords: ['#조화로운성격', '#유연한적응', '#무한가능성']
+            };
+
+            // 자기자비 맞춤 메시지 (송지은, 2017 연구 결과 반영)
+            let compassionTip = '성격 5요인은 나만의 고유한 기질이지만, 어려움이 찾아왔을 때 스스로를 비난하지 않고 "괜찮아, 누구나 실수할 수 있어"라고 다독여 주는 자기자비(Self-Compassion)를 키우면 회복탄력성이 훨씬 더 높아져요!';
+            if (levels.N === 'high') {
+                compassionTip = '감정 센서가 섬세하게 작동하는 편이라 가끔 걱정이나 속상함이 크게 느껴질 수 있어요. 서울교대 연구(송지은, 2017)에 따르면, 힘들 때 자신을 다정하게 위로해 주는 "자기자비" 연습이 스트레스를 녹이고 마음을 튼튼하게 회복시키는 데 가장 큰 효과가 있다고 해요!';
+            } else if (levels.C === 'high') {
+                compassionTip = '성실하고 책임감이 강한 만큼 스스로에게 엄격해질 때가 있을 수 있어요. 완벽하지 않은 날에도 "오늘도 최선을 다했어!" 하고 스스로를 칭찬해 주는 자기자비를 더하면 지치지 않고 더 높이 성장할 수 있어요!';
+            } else if (levels.O === 'high') {
+                compassionTip = '새로운 도전과 상상을 즐기는 멋진 개방성을 가졌어요! 도전하다가 뜻대로 되지 않는 순간에도 실수를 배움의 과정으로 너그럽게 바라보는 자기자비가 함께하면 창의적인 회복탄력성이 배가 된답니다!';
+            }
+
+            return { ...picked, compassionTip };
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // 3. SVG 오각형 레이더 차트 생성기 (내 점수 vs 초등 또래 평균)
+        // ══════════════════════════════════════════════════════════════════
+        function buildRadarSVG(scoresObj, showNorm = true) {
+            const size = 280;
+            const cx = size / 2;
+            const cy = size / 2 + 4;
+            const maxR = 92;
+            const axes = [
+                { key: 'E', label: '외향성(E)', angle: -90 },
+                { key: 'A', label: '친화성(A)', angle: -18 },
+                { key: 'C', label: '성실성(C)', angle: 54 },
+                { key: 'O', label: '개방성(O)', angle: 126 },
+                { key: 'N', label: '민감성(N)', angle: 198 }
+            ];
+
+            const toXY = (angleDeg, ratio) => {
+                const rad = (angleDeg * Math.PI) / 180;
+                return {
+                    x: +(cx + Math.cos(rad) * maxR * ratio).toFixed(1),
+                    y: +(cy + Math.sin(rad) * maxR * ratio).toFixed(1)
+                };
+            };
+
+            // 배경 오각형 눈금 (1, 3, 5, 7점)
+            const rings = [1 / 7, 3 / 7, 5 / 7, 1].map((ratio, idx) => {
+                const pts = axes.map(a => {
+                    const p = toXY(a.angle, ratio);
+                    return `${p.x},${p.y}`;
+                }).join(' ');
+                return `<polygon points="${pts}" fill="${idx === 3 ? '#f8fafc' : 'none'}" stroke="#cbd5e1" stroke-width="${idx === 3 ? '1.3' : '0.8'}" stroke-dasharray="${idx === 3 ? '' : '3,3'}"/>`;
+            }).join('');
+
+            // 축선
+            const axisLines = axes.map(a => {
+                const p = toXY(a.angle, 1);
+                return `<line x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" stroke="#cbd5e1" stroke-width="0.9"/>`;
+            }).join('');
+
+            // 또래 평균 점선 다각형 (N=447)
+            let normPoly = '';
+            if (showNorm) {
+                const normPts = axes.map(a => {
+                    const p = toXY(a.angle, FACTOR_META[a.key].normMean / 7);
+                    return `${p.x},${p.y}`;
+                }).join(' ');
+                normPoly = `<polygon points="${normPts}" fill="rgba(148,163,184,0.12)" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4,3"/>`;
+            }
+
+            // 내 점수 다각형
+            const myPtsArr = axes.map(a => {
+                const val = Number(scoresObj[a.key]?.avg ?? scoresObj[a.key] ?? 0);
+                return toXY(a.angle, Math.max(0.05, Math.min(1, val / 7)));
+            });
+            const myPoly = `<polygon points="${myPtsArr.map(p => `${p.x},${p.y}`).join(' ')}" fill="rgba(13,148,136,0.28)" stroke="#0d9488" stroke-width="2.6" stroke-linejoin="round"/>`;
+            const myDots = myPtsArr.map((p, i) => {
+                const col = FACTOR_META[axes[i].key].color;
+                return `<circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${col}" stroke="#ffffff" stroke-width="1.8"/>`;
+            }).join('');
+
+            // 축 라벨 + 점수
+            const labels = axes.map(a => {
+                const p = toXY(a.angle, 1.24);
+                const val = Number(scoresObj[a.key]?.avg ?? scoresObj[a.key] ?? 0);
+                const col = FACTOR_META[a.key].color;
+                return `
+                    <text x="${p.x}" y="${p.y - 3}" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b">${a.label}</text>
+                    <text x="${p.x}" y="${p.y + 11}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${col}">${val.toFixed(2)}</text>
+                `;
+            }).join('');
+
+            return `
+                <svg viewBox="0 0 ${size} ${size}" class="w-full h-auto overflow-visible">
+                    ${rings}
+                    ${axisLines}
+                    ${normPoly}
+                    ${myPoly}
+                    ${myDots}
+                    ${labels}
+                </svg>
+            `;
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // 4. 클라우드(Firebase) & 로컬 저장소 매니저
+        // ══════════════════════════════════════════════════════════════════
+        const STORAGE_DRAFT_KEY = 'waurimal_big5_draft_v1';
+        const STORAGE_RESULTS_KEY = 'waurimal_big5_results_v1';
+        const STORAGE_ROOM_KEY = 'waurimal_big5_room_v1';
+
+        function esc(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function maskName(name) {
+            const s = String(name || '').trim();
+            if (!s) return '익명';
+            if (s.length === 1) return s;
+            if (s.length === 2) return s[0] + 'O';
+            return s[0] + 'O'.repeat(s.length - 2) + s[s.length - 1];
+        }
+
+        const Cloud = {
+            db: null,
+            auth: null,
+            connected: false,
+            unsubscribe: null,
+            records: [],
+
+            getRoom() {
+                const params = new URLSearchParams(window.location.search);
+                const r = params.get('room');
+                if (r && r.trim()) {
+                    const clean = r.trim().slice(0, 30);
+                    localStorage.setItem(STORAGE_ROOM_KEY, clean);
+                    return clean;
+                }
+                return localStorage.getItem(STORAGE_ROOM_KEY) || 'default';
+            },
+
+            setRoom(newRoom) {
+                const clean = (newRoom || 'default').trim().slice(0, 30) || 'default';
+                localStorage.setItem(STORAGE_ROOM_KEY, clean);
+                if (this.connected) this.subscribeRoom();
+                return clean;
+            },
+
+            async init() {
+                const dot = document.getElementById('cloud-dot');
+                try {
+                    if (!window.firebase) {
+                        if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                        return;
+                    }
+                    const fbConfig = (window.WaurimalFirebase && window.WaurimalFirebase.getConfig)
+                        ? window.WaurimalFirebase.getConfig('big5')
+                        : {
+                            apiKey: "AIzaSyDHCnRrVE2dVuJpf77P-1oftGpczR5WDd4",
+                            authDomain: "eng-activity.firebaseapp.com",
+                            projectId: "eng-activity",
+                            storageBucket: "eng-activity.firebasestorage.app",
+                            messagingSenderId: "528859753713",
+                            appId: "1:528859753713:web:a1ed4a054380d181c10d50"
+                        };
+
+                    if (!firebase.apps || !firebase.apps.length) {
+                        firebase.initializeApp(fbConfig);
+                    }
+                    this.auth = firebase.auth();
+                    this.db = firebase.firestore();
+
+                    try { await this.auth.signInAnonymously(); } catch (e) {}
+
+                    this.connected = true;
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                    this.subscribeRoom();
+                } catch (e) {
+                    console.warn('[Big5 Cloud] Offline fallback:', e);
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                }
+            },
+
+            getCollectionRef() {
+                if (!this.db) return null;
+                const room = encodeURIComponent(this.getRoom()).replace(/\./g, '_');
+                return this.db.collection('artifacts').doc('big5').collection('rooms').doc(room).collection('results');
+            },
+
+            subscribeRoom() {
+                if (this.unsubscribe) {
+                    try { this.unsubscribe(); } catch (e) {}
+                    this.unsubscribe = null;
+                }
+                const colRef = this.getCollectionRef();
+                if (!colRef) return;
+
+                this.unsubscribe = colRef.orderBy('createdAtMs', 'desc').limit(300).onSnapshot((snap) => {
+                    const list = [];
+                    snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+                    this.records = list;
+                    App.onRecordsUpdated();
+                }, (err) => {
+                    console.warn('[Big5 Cloud] Snapshot error:', err);
+                });
+            },
+
+            async saveResult(record) {
+                const localList = this.getLocalResults();
+                const updated = [record, ...localList.filter(r => r.id !== record.id)].slice(0, 300);
+                try { localStorage.setItem(STORAGE_RESULTS_KEY, JSON.stringify(updated)); } catch (e) {}
+
+                const colRef = this.getCollectionRef();
+                if (this.connected && colRef) {
+                    try {
+                        await colRef.doc(record.id).set({
+                            ...record,
+                            serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                        return true;
+                    } catch (e) {
+                        console.warn('[Big5 Cloud] Save failed, saved locally:', e);
+                    }
+                }
+                return false;
+            },
+
+            async deleteResult(id) {
+                const localList = this.getLocalResults().filter(r => r.id !== id);
+                try { localStorage.setItem(STORAGE_RESULTS_KEY, JSON.stringify(localList)); } catch (e) {}
+
+                const colRef = this.getCollectionRef();
+                if (this.connected && colRef) {
+                    try { await colRef.doc(id).delete(); } catch (e) {}
+                }
+            },
+
+            async clearRoom() {
+                const room = this.getRoom();
+                const localList = this.getLocalResults().filter(r => (r.room || 'default') !== room);
+                try { localStorage.setItem(STORAGE_RESULTS_KEY, JSON.stringify(localList)); } catch (e) {}
+
+                const colRef = this.getCollectionRef();
+                if (this.connected && colRef) {
+                    try {
+                        const snap = await colRef.get();
+                        const batch = this.db.batch();
+                        snap.forEach(doc => batch.delete(doc.ref));
+                        await batch.commit();
+                    } catch (e) {}
+                }
+            },
+
+            getLocalResults() {
+                try { return JSON.parse(localStorage.getItem(STORAGE_RESULTS_KEY) || '[]'); } catch (e) { return []; }
+            },
+
+            getMergedRecords() {
+                const room = this.getRoom();
+                const map = new Map();
+                for (const r of this.getLocalResults()) {
+                    if ((r.room || 'default') === room) map.set(r.id, r);
+                }
+                for (const r of this.records) {
+                    map.set(r.id, r);
+                }
+                return Array.from(map.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            }
+        };
+
+        // ══════════════════════════════════════════════════════════════════
+        // 5. 앱 컨트롤러
+        // ══════════════════════════════════════════════════════════════════
+        const App = {
+            currentView: 'home',
+            currentIndex: 0,
+            answers: {}, // { 1: 5, 2: 6, ... }
+            currentRecord: null,
+            teacherAuthed: false,
+            autoAdvanceTimer: null,
+
+            init() {
+                // 홈 포털 링크 환경 보정
+                const homeLink = document.getElementById('home-portal-link');
+                if (homeLink && window.location.hostname.includes('github.io')) {
+                    homeLink.href = 'https://waurimal.github.io/';
+                }
+
+                this.updateRoomBadge();
+                this.checkDraft();
+                Cloud.init();
+
+                // 키보드 1~7 단축키 지원
+                document.addEventListener('keydown', (e) => {
+                    if (this.currentView !== 'survey') return;
+                    if (!document.getElementById('submit-modal').classList.contains('hidden')) return;
+                    if (e.key >= '1' && e.key <= '7') {
+                        this.selectAnswer(Number(e.key));
+                    } else if (e.key === 'ArrowLeft') {
+                        this.prevQuestion();
+                    } else if (e.key === 'ArrowRight') {
+                        this.nextQuestion();
+                    }
+                });
+            },
+
+            toast(msg, type = 'info') {
+                const area = document.getElementById('toast-area');
+                const cls = {
+                    info: 'bg-slate-800 text-white',
+                    success: 'bg-teal-600 text-white',
+                    warning: 'bg-amber-500 text-white',
+                    error: 'bg-rose-600 text-white'
+                }[type] || 'bg-slate-800 text-white';
+
+                const div = document.createElement('div');
+                div.className = `px-5 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-bold animate-slide-in ${cls}`;
+                div.textContent = msg;
+                area.appendChild(div);
+                setTimeout(() => {
+                    div.style.opacity = '0';
+                    div.style.transition = 'opacity 0.25s';
+                    setTimeout(() => div.remove(), 260);
+                }, 2600);
+            },
+
+            showView(viewName) {
+                this.currentView = viewName;
+                ['home', 'survey', 'result', 'lookup', 'teacher'].forEach(v => {
+                    document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+                });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                if (viewName === 'home') this.checkDraft();
+                if (viewName === 'lookup') this.renderLookupList();
+                if (viewName === 'teacher') this.renderTeacherDashboard();
+            },
+
+            goHome() {
+                this.showView('home');
+            },
+
+            openModal(id) {
+                document.getElementById(id).classList.remove('hidden');
+            },
+
+            closeModal(id) {
+                document.getElementById(id).classList.add('hidden');
+            },
+
+            updateRoomBadge() {
+                const r = Cloud.getRoom();
+                document.getElementById('room-badge-text').textContent = r;
+                const l = document.getElementById('lookup-room-label');
+                if (l) l.textContent = r;
+                const t = document.getElementById('teacher-room-name');
+                if (t) t.textContent = r;
+            },
+
+            // ── 임시저장(이어하기) ──
+            checkDraft() {
+                try {
+                    const draft = JSON.parse(localStorage.getItem(STORAGE_DRAFT_KEY) || 'null');
+                    const banner = document.getElementById('resume-banner');
+                    if (draft && draft.answers && Object.keys(draft.answers).length > 0) {
+                        const cnt = Object.keys(draft.answers).length;
+                        document.getElementById('resume-progress-text').textContent = `${cnt} / ${QUESTIONS.length} 문항 응답 완료`;
+                        banner.classList.remove('hidden');
+                    } else {
+                        banner.classList.add('hidden');
+                    }
+                } catch (e) {}
+            },
+
+            saveDraft() {
+                try {
+                    localStorage.setItem(STORAGE_DRAFT_KEY, JSON.stringify({
+                        currentIndex: this.currentIndex,
+                        answers: this.answers,
+                        updatedAt: Date.now()
+                    }));
+                } catch (e) {}
+            },
+
+            discardDraft() {
+                localStorage.removeItem(STORAGE_DRAFT_KEY);
+                this.answers = {};
+                this.currentIndex = 0;
+                this.checkDraft();
+                this.toast('진행 기록을 초기화했습니다.', 'info');
+            },
+
+            startNewSurvey() {
+                this.answers = {};
+                this.currentIndex = 0;
+                localStorage.removeItem(STORAGE_DRAFT_KEY);
+                this.showView('survey');
+                this.renderQuestion();
+            },
+
+            resumeSurvey() {
+                try {
+                    const draft = JSON.parse(localStorage.getItem(STORAGE_DRAFT_KEY) || 'null');
+                    if (draft && draft.answers) {
+                        this.answers = draft.answers;
+                        this.currentIndex = Math.min(QUESTIONS.length - 1, Math.max(0, Number(draft.currentIndex) || 0));
+                    }
+                } catch (e) {}
+                this.showView('survey');
+                this.renderQuestion();
+            },
+
+            // ── 설문 진행 ──
+            renderQuestion() {
+                const q = QUESTIONS[this.currentIndex];
+                const answeredCount = Object.keys(this.answers).length;
+                const currentVal = this.answers[q.num] || 0;
+
+                document.getElementById('survey-qnum-label').textContent = `${q.num} / ${QUESTIONS.length}`;
+                document.getElementById('survey-answered-label').textContent = `응답 완료 ${answeredCount} / ${QUESTIONS.length}`;
+                document.getElementById('survey-progress-bar').style.width = `${Math.round((answeredCount / QUESTIONS.length) * 100)}%`;
+
+                document.getElementById('q-badge-num').textContent = `Q${q.num}`;
+                document.getElementById('q-text').textContent = q.text;
+
+                const optsEl = document.getElementById('likert-options');
+                optsEl.innerHTML = LIKERT_LABELS.map(item => {
+                    const isSel = currentVal === item.val;
+                    const toneCls = item.val <= 3
+                        ? 'bg-rose-50/50 border-rose-200/80 hover:border-rose-400'
+                        : item.val === 4
+                            ? 'bg-slate-50 border-slate-200 hover:border-slate-400'
+                            : 'bg-teal-50/50 border-teal-200/80 hover:border-teal-400';
+
+                    return `
+                        <button type="button" onclick="App.selectAnswer(${item.val})"
+                                class="likert-btn ${toneCls} ${isSel ? 'selected' : ''} border-2 rounded-2xl p-3 sm:py-4 sm:px-2 flex sm:flex-col items-center justify-between sm:justify-center gap-2 text-center">
+                            <span class="likert-num w-8 h-8 rounded-full bg-white border border-slate-300 text-slate-800 font-black text-sm flex items-center justify-center flex-shrink-0">
+                                ${item.val}
+                            </span>
+                            <span class="likert-sub text-xs font-bold text-slate-700 leading-tight whitespace-pre-line flex-1 sm:flex-none text-left sm:text-center">
+                                ${item.short}
+                            </span>
+                        </button>
+                    `;
+                }).join('');
+
+                // 이전/다음/완료 버튼 제어
+                document.getElementById('btn-prev-q').disabled = this.currentIndex === 0;
+                const allDone = answeredCount === QUESTIONS.length;
+                const isLast = this.currentIndex === QUESTIONS.length - 1;
+
+                document.getElementById('btn-next-q').classList.toggle('hidden', isLast);
+                document.getElementById('btn-finish-survey').classList.toggle('hidden', !(allDone || isLast));
+
+                this.renderQuestionMap();
+            },
+
+            selectAnswer(val) {
+                const q = QUESTIONS[this.currentIndex];
+                this.answers[q.num] = val;
+                this.saveDraft();
+                this.renderQuestion();
+
+                if (this.autoAdvanceTimer) clearTimeout(this.autoAdvanceTimer);
+                if (this.currentIndex < QUESTIONS.length - 1) {
+                    this.autoAdvanceTimer = setTimeout(() => {
+                        this.currentIndex++;
+                        this.renderQuestion();
+                    }, 180);
+                } else if (Object.keys(this.answers).length === QUESTIONS.length) {
+                    this.autoAdvanceTimer = setTimeout(() => {
+                        this.openSubmitModal();
+                    }, 240);
+                }
+            },
+
+            prevQuestion() {
+                if (this.currentIndex > 0) {
+                    this.currentIndex--;
+                    this.renderQuestion();
+                }
+            },
+
+            nextQuestion() {
+                if (this.currentIndex < QUESTIONS.length - 1) {
+                    this.currentIndex++;
+                    this.renderQuestion();
+                }
+            },
+
+            jumpToQuestion(idx) {
+                this.currentIndex = idx;
+                this.renderQuestion();
+            },
+
+            toggleQuestionMap() {
+                document.getElementById('question-map-panel').classList.toggle('hidden');
+                this.renderQuestionMap();
+            },
+
+            renderQuestionMap() {
+                const grid = document.getElementById('question-map-grid');
+                if (!grid) return;
+                grid.innerHTML = QUESTIONS.map((q, idx) => {
+                    const answered = !!this.answers[q.num];
+                    const isCur = idx === this.currentIndex;
+                    let cls = 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200';
+                    if (answered) cls = 'bg-teal-100 text-teal-800 border-teal-300 font-extrabold';
+                    if (isCur) cls = 'bg-slate-900 text-white border-slate-900 font-black ring-2 ring-teal-400';
+                    return `<button type="button" onclick="App.jumpToQuestion(${idx})" class="py-1.5 rounded-lg border text-xs transition ${cls}">${q.num}</button>`;
+                }).join('');
+            },
+
+            // ── 검사 제출 & 결과 저장 ──
+            openSubmitModal() {
+                const missing = QUESTIONS.filter(q => !this.answers[q.num]);
+                if (missing.length > 0) {
+                    this.toast(`아직 응답하지 않은 문항이 ${missing.length}개 있습니다. (${missing[0].num}번으로 이동합니다)`, 'warning');
+                    this.currentIndex = missing[0].num - 1;
+                    this.renderQuestion();
+                    return;
+                }
+
+                // 와우리말 통합 학생 프로필 자동 프리필
+                try {
+                    const prof = JSON.parse(localStorage.getItem('waurimal_student_profile') || 'null');
+                    if (prof) {
+                        if (prof.grade) document.getElementById('stu-grade').value = String(prof.grade);
+                        if (prof.classNum) document.getElementById('stu-class').value = String(prof.classNum);
+                        if (prof.studentNum) document.getElementById('stu-num').value = String(prof.studentNum);
+                        if (prof.name) document.getElementById('stu-name').value = String(prof.name);
+                    }
+                } catch (e) {}
+
+                this.openModal('submit-modal');
+                setTimeout(() => document.getElementById('stu-name').focus(), 100);
+            },
+
+            async finalizeAndShowResult() {
+                const name = document.getElementById('stu-name').value.trim();
+                if (!name) {
+                    this.toast('이름을 입력해 주세요!', 'warning');
+                    document.getElementById('stu-name').focus();
+                    return;
+                }
+                const grade = document.getElementById('stu-grade').value.trim();
+                const classNum = document.getElementById('stu-class').value.trim();
+                const studentNum = document.getElementById('stu-num').value.trim();
+
+                const calc = calculateBig5(this.answers);
+                const nowMs = Date.now();
+                const record = {
+                    id: `big5_${nowMs}_${Math.random().toString(36).slice(2, 8)}`,
+                    room: Cloud.getRoom(),
+                    name,
+                    grade,
+                    classNum,
+                    studentNum,
+                    scores: calc.scores,
+                    levels: calc.levels,
+                    zScores: calc.zScores,
+                    topTrait: calc.topTrait,
+                    personaTitle: calc.persona.title,
+                    personaEmoji: calc.persona.emoji,
+                    answers: { ...this.answers },
+                    createdAtMs: nowMs
+                };
+
+                this.closeModal('submit-modal');
+                localStorage.removeItem(STORAGE_DRAFT_KEY);
+
+                await Cloud.saveResult(record);
+                this.showResultReport(record);
+
+                if (window.confetti) {
+                    confetti({ particleCount: 90, spread: 75, origin: { y: 0.65 } });
+                }
+                this.toast('Big 5 성격 5요인 분석 리포트가 완성되었습니다!', 'success');
+            },
+
+            // ── 결과 리포트 렌더링 ──
+            showResultReport(record) {
+                this.currentRecord = record;
+                const calc = calculateBig5(record.answers || {});
+                // 만약 구 레코드에 answers가 없으면 저장된 scores 사용
+                const scores = record.scores || calc.scores;
+                const levels = record.levels || calc.levels;
+                const zScores = record.zScores || calc.zScores;
+
+                // 최신 persona 문구 동적 생성
+                const strengthCandidates = [
+                    { key: 'E', z: zScores.E, title: '외향성 (분위기 메이커)' },
+                    { key: 'A', z: zScores.A, title: '친화성 (따뜻한 배려)' },
+                    { key: 'C', z: zScores.C, title: '성실성 (든든한 실천력)' },
+                    { key: 'O', z: zScores.O, title: '개방성 (창의적 상상력)' },
+                    { key: 'S', z: -zScores.N, title: '정서적 안정감 (차분한 마음)' }
+                ].sort((a, b) => b.z - a.z);
+                const persona = buildPersona(strengthCandidates[0].key, strengthCandidates[1].key, levels, scores);
+
+                const stuLabel = [
+                    record.grade ? `${record.grade}학년` : '',
+                    record.classNum ? `${record.classNum}반` : '',
+                    record.studentNum ? `${record.studentNum}번` : '',
+                    record.name
+                ].filter(Boolean).join(' ');
+
+                document.getElementById('res-student-badge').textContent = stuLabel;
+                document.getElementById('res-date-badge').textContent = record.createdAtMs
+                    ? new Date(record.createdAtMs).toLocaleString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                    : '';
+
+                document.getElementById('res-persona-title').textContent = persona.title;
+                document.getElementById('res-persona-summary').textContent = persona.summary;
+                document.getElementById('res-persona-emoji').textContent = persona.emoji;
+                document.getElementById('res-top-trait').textContent = record.topTrait || strengthCandidates[0].title;
+                document.getElementById('res-keywords').innerHTML = persona.keywords
+                    .map(k => `<span class="px-2.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-extrabold">${esc(k)}</span>`)
+                    .join('');
+                document.getElementById('res-compassion-tip').textContent = persona.compassionTip;
+
+                // 레이더 차트
+                document.getElementById('result-radar-container').innerHTML = buildRadarSVG(scores, true);
+
+                // 막대 비교 차트
+                document.getElementById('result-bars-container').innerHTML = FACTOR_ORDER.map(f => {
+                    const meta = FACTOR_META[f];
+                    const avg = Number(scores[f]?.avg || 0);
+                    const sum = Number(scores[f]?.sum || 0);
+                    const pct = Math.min(100, Math.max(0, (avg / 7) * 100));
+                    const normPct = Math.min(100, Math.max(0, (meta.normMean / 7) * 100));
+                    const lv = levels[f] || 'mid';
+                    const lvBadge = lv === 'high' ? '높음 ▲' : (lv === 'low' ? '낮음 ▼' : '보통 ●');
+
+                    return `
+                        <div>
+                            <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5">
+                                <div class="flex items-center gap-1.5 font-extrabold text-slate-800">
+                                    <span>${meta.emoji}</span>
+                                    <span>${meta.name}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${meta.badgeColor}">${lvBadge}</span>
+                                </div>
+                                <div class="font-black text-slate-900">
+                                    ${avg.toFixed(2)} <span class="text-[11px] font-semibold text-slate-400">/ 7.00 (${sum}점)</span>
+                                </div>
+                            </div>
+                            <div class="relative h-3.5 bg-slate-100 rounded-full overflow-visible">
+                                <div class="h-full rounded-full ${meta.barColor} transition-all duration-500" style="width: ${pct.toFixed(1)}%;"></div>
+                                <div title="초등 표본 평균: ${meta.normMean}점" class="absolute -top-1.5 bottom-0 w-0.5 bg-slate-700" style="left: ${normPct.toFixed(1)}%;">
+                                    <span class="absolute -top-3.5 -translate-x-1/2 text-[9px] font-extrabold text-slate-500">▼</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // 5요인 상세 카드
+                document.getElementById('result-details-container').innerHTML = FACTOR_ORDER.map(f => {
+                    const meta = FACTOR_META[f];
+                    const lv = levels[f] || 'mid';
+                    const info = meta[lv];
+                    const avg = Number(scores[f]?.avg || 0);
+                    return `
+                        <div class="rounded-2xl p-4 sm:p-5 border ${meta.bgLight} ${meta.borderLight} flex flex-col justify-between gap-2.5">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-1.5">
+                                    <div class="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
+                                        <span>${meta.emoji}</span>
+                                        <span>${meta.name}</span>
+                                    </div>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-white/90 text-slate-800 border border-slate-200">
+                                        ${info.label} · ${avg.toFixed(2)}
+                                    </span>
+                                </div>
+                                <div class="text-[11px] text-slate-500 font-semibold mb-2">${meta.subtraits} (또래 평균 ${meta.normMean})</div>
+                                <p class="text-xs sm:text-sm text-slate-800 font-medium leading-relaxed mb-2">${info.strength}</p>
+                            </div>
+                            <div class="bg-white/80 rounded-xl p-3 border border-white text-xs text-slate-700 leading-relaxed">
+                                <strong class="text-teal-700">🌱 성장 팁:</strong> ${info.tip}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                this.showView('result');
+            },
+
+            async downloadReportImage() {
+                const el = document.getElementById('report-capture-area');
+                if (!el || !window.html2canvas) return;
+                this.toast('리포트 이미지를 생성하는 중...', 'info');
+                try {
+                    const canvas = await html2canvas(el, { scale: 2, backgroundColor: '#f8fafc', useCORS: true });
+                    const a = document.createElement('a');
+                    const name = this.currentRecord ? this.currentRecord.name : 'Big5';
+                    a.download = `Big5_성격5요인_${name}_${new Date().toISOString().slice(0, 10)}.png`;
+                    a.href = canvas.toDataURL('image/png');
+                    a.click();
+                    this.toast('이미지가 저장되었습니다!', 'success');
+                } catch (e) {
+                    this.toast('이미지 저장 중 오류가 발생했습니다.', 'error');
+                }
+            },
+
+            // ── 결과 조회 (학생용: 이름 마스킹) ──
+            renderLookupList() {
+                const query = (document.getElementById('lookup-search-input').value || '').trim().toLowerCase();
+                const records = Cloud.getMergedRecords().filter(r => {
+                    if (!query) return true;
+                    const text = `${r.grade || ''}학년 ${r.classNum || ''}반 ${r.name || ''} ${r.personaTitle || ''}`.toLowerCase();
+                    return text.includes(query);
+                });
+
+                const container = document.getElementById('lookup-list-container');
+                if (!records.length) {
+                    container.innerHTML = `
+                        <div class="text-center py-12 text-slate-400 text-sm">
+                            <i class="fas fa-folder-open text-3xl mb-2 block opacity-50"></i>
+                            저장된 검사 결과가 없습니다.
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = records.map(r => {
+                    const info = [
+                        r.grade ? `${r.grade}학년` : '',
+                        r.classNum ? `${r.classNum}반` : '',
+                        r.studentNum ? `${r.studentNum}번` : '',
+                        this.teacherAuthed ? r.name : maskName(r.name)
+                    ].filter(Boolean).join(' ');
+                    const dt = r.createdAtMs ? new Date(r.createdAtMs).toLocaleDateString('ko-KR') : '';
+                    return `
+                        <div onclick="App.openRecordById('${esc(r.id)}')" class="p-4 rounded-2xl bg-slate-50 hover:bg-teal-50/70 border border-slate-200 hover:border-teal-300 cursor-pointer transition flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-2xl shadow-sm">${esc(r.personaEmoji || '🌟')}</div>
+                                <div>
+                                    <div class="font-extrabold text-slate-900 text-sm">${esc(info)}</div>
+                                    <div class="text-xs text-teal-700 font-bold">${esc(r.personaTitle || 'Big 5 성격 프로필')}</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="text-[11px] text-slate-400">${esc(dt)}</span>
+                                <span class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700">리포트 보기</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            openRecordById(id) {
+                const found = Cloud.getMergedRecords().find(r => r.id === id);
+                if (found) this.showResultReport(found);
+            },
+
+            // ── 방 코드 & 교사 모드 ──
+            openRoomModal() {
+                document.getElementById('room-input').value = Cloud.getRoom();
+                this.openModal('room-modal');
+                setTimeout(() => document.getElementById('room-input').focus(), 100);
+            },
+
+            saveRoomCode() {
+                const val = document.getElementById('room-input').value.trim();
+                const updated = Cloud.setRoom(val || 'default');
+                this.updateRoomBadge();
+                this.closeModal('room-modal');
+                this.onRecordsUpdated();
+                this.toast(`학급 방 코드가 "${updated}"(으)로 변경되었습니다.`, 'success');
+            },
+
+            getTeacherPw() {
+                const stored = localStorage.getItem('waurimal_admin_pw');
+                if (stored && stored.trim() && !['1234', '0000', 'admin'].includes(stored.trim())) {
+                    return stored.trim();
+                }
+                return '4657';
+            },
+
+            openTeacherAuth() {
+                if (this.teacherAuthed) {
+                    this.showView('teacher');
+                    return;
+                }
+                document.getElementById('teacher-pw-input').value = '';
+                this.openModal('teacher-pw-modal');
+                setTimeout(() => document.getElementById('teacher-pw-input').focus(), 100);
+            },
+
+            verifyTeacherPw() {
+                const entered = document.getElementById('teacher-pw-input').value.trim();
+                if (entered === this.getTeacherPw()) {
+                    this.teacherAuthed = true;
+                    document.getElementById('teacher-lock-icon').className = 'fas fa-lock-open text-[11px] text-emerald-600';
+                    this.closeModal('teacher-pw-modal');
+                    this.showView('teacher');
+                } else {
+                    this.toast('비밀번호가 올바르지 않습니다.', 'error');
+                    document.getElementById('teacher-pw-input').value = '';
+                    document.getElementById('teacher-pw-input').focus();
+                }
+            },
+
+            openPwChangeModal() {
+                document.getElementById('pw-old').value = '';
+                document.getElementById('pw-new1').value = '';
+                document.getElementById('pw-new2').value = '';
+                this.openModal('pw-change-modal');
+            },
+
+            saveNewTeacherPw() {
+                const oldPw = document.getElementById('pw-old').value.trim();
+                const p1 = document.getElementById('pw-new1').value.trim();
+                const p2 = document.getElementById('pw-new2').value.trim();
+                if (oldPw !== this.getTeacherPw()) return this.toast('현재 비밀번호가 일치하지 않습니다.', 'error');
+                if (p1.length < 4) return this.toast('새 비밀번호는 4자리 이상 입력하세요.', 'warning');
+                if (p1 !== p2) return this.toast('새 비밀번호 확인이 일치하지 않습니다.', 'error');
+                localStorage.setItem('waurimal_admin_pw', p1);
+                this.closeModal('pw-change-modal');
+                this.toast('와우리말 통합 교사 비밀번호가 변경되었습니다!', 'success');
+            },
+
+            copyRoomInviteLink() {
+                const room = Cloud.getRoom();
+                const base = window.location.href.split('?')[0];
+                const url = `${base}?room=${encodeURIComponent(room)}`;
+                navigator.clipboard.writeText(url).then(() => {
+                    this.toast(`학급 참여 링크(?room=${room})가 복사되었습니다!`, 'success');
+                }).catch(() => {
+                    prompt('아래 링크를 복사해 학생들에게 공유하세요:', url);
+                });
+            },
+
+            onRecordsUpdated() {
+                if (this.currentView === 'lookup') this.renderLookupList();
+                if (this.currentView === 'teacher') this.renderTeacherDashboard();
+            },
+
+            renderTeacherDashboard() {
+                const records = Cloud.getMergedRecords();
+                document.getElementById('teacher-room-name').textContent = Cloud.getRoom();
+                document.getElementById('teacher-total-count').textContent = records.length;
+
+                // 학급 5요인 평균 계산
+                const classAvg = { E: 0, A: 0, C: 0, O: 0, N: 0 };
+                if (records.length > 0) {
+                    FACTOR_ORDER.forEach(f => {
+                        const total = records.reduce((acc, r) => acc + Number(r.scores?.[f]?.avg || 0), 0);
+                        classAvg[f] = +(total / records.length).toFixed(2);
+                    });
+                }
+
+                document.getElementById('teacher-radar-container').innerHTML = buildRadarSVG(classAvg, true);
+                document.getElementById('teacher-factor-cards').innerHTML = FACTOR_ORDER.map(f => {
+                    const meta = FACTOR_META[f];
+                    const diff = records.length ? +(classAvg[f] - meta.normMean).toFixed(2) : 0;
+                    const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
+                    return `
+                        <div class="rounded-2xl p-3 border ${meta.bgLight} ${meta.borderLight} text-center">
+                            <div class="text-xs font-extrabold text-slate-700">${meta.emoji} ${meta.shortName || meta.name}</div>
+                            <div class="text-xl font-black text-slate-900 mt-1">${records.length ? classAvg[f].toFixed(2) : '-'}</div>
+                            <div class="text-[10px] font-bold text-slate-500 mt-0.5">표본대비 ${records.length ? diffStr : '-'}</div>
+                        </div>
+                    `;
+                }).join('');
+
+                // 학급 상담 인사이트
+                const insightBox = document.getElementById('teacher-insight-box');
+                if (records.length === 0) {
+                    insightBox.innerHTML = '아직 이 방에 제출된 검사 결과가 없습니다. 상단 <strong>[학급 참여 링크 복사]</strong>로 학생들에게 링크를 공유해 주세요.';
+                } else {
+                    const highNStudents = records.filter(r => Number(r.scores?.N?.avg || 0) >= 4.9);
+                    const sortedFactors = ['E', 'A', 'C', 'O'].map(f => ({ f, diff: classAvg[f] - FACTOR_META[f].normMean })).sort((a, b) => b.diff - a.diff);
+                    const topClassF = FACTOR_META[sortedFactors[0].f].name;
+                    insightBox.innerHTML = `
+                        <div class="font-extrabold text-sky-900 mb-1">💡 학급 성격 5요인 요약 (총 ${records.length}명)</div>
+                        <div>• 우리 반은 초등 표본 평균 대비 <strong>${topClassF}</strong> 영역이 가장 돋보입니다.</div>
+                        <div>• 정서 민감성(신경증성향)이 높은 편(평균 4.9 이상)인 학생: <strong>${highNStudents.length}명</strong>${highNStudents.length ? ` (${highNStudents.map(s => esc(s.name)).join(', ')})` : ''} — 자기자비·마음챙김 활동이 정서 회복에 도움이 됩니다.</div>
+                    `;
+                }
+
+                this.renderTeacherTable();
+            },
+
+            renderTeacherTable() {
+                const q = (document.getElementById('teacher-search-input').value || '').trim().toLowerCase();
+                const sortBy = document.getElementById('teacher-sort-select').value;
+                let records = Cloud.getMergedRecords().filter(r => {
+                    if (!q) return true;
+                    return `${r.grade || ''}학년 ${r.classNum || ''}반 ${r.studentNum || ''}번 ${r.name || ''}`.toLowerCase().includes(q);
+                });
+
+                records.sort((a, b) => {
+                    if (sortBy === 'name') return (a.name || '').localeCompare(b.name || '', 'ko');
+                    if (FACTOR_ORDER.includes(sortBy)) {
+                        return (Number(b.scores?.[sortBy]?.avg) || 0) - (Number(a.scores?.[sortBy]?.avg) || 0);
+                    }
+                    return (b.createdAtMs || 0) - (a.createdAtMs || 0);
+                });
+
+                const tbody = document.getElementById('teacher-table-body');
+                if (!records.length) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="py-10 text-center text-slate-400">표시할 검사 기록이 없습니다.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = records.map(r => {
+                    const stu = [
+                        r.grade ? `${r.grade}-${r.classNum || '?'}` : '',
+                        r.studentNum ? `${r.studentNum}번` : '',
+                        r.name
+                    ].filter(Boolean).join(' ');
+
+                    const cell = (f) => {
+                        const v = Number(r.scores?.[f]?.avg || 0);
+                        const highN = f === 'N' && v >= 4.9 ? 'bg-rose-100 text-rose-800 rounded px-1.5 py-0.5' : '';
+                        return `<span class="font-extrabold ${highN}">${v.toFixed(2)}</span>`;
+                    };
+
+                    return `
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="py-3 px-3 font-extrabold text-slate-900 whitespace-nowrap">${esc(stu)}</td>
+                            <td class="py-3 px-2 text-center">${cell('E')}</td>
+                            <td class="py-3 px-2 text-center">${cell('A')}</td>
+                            <td class="py-3 px-2 text-center">${cell('C')}</td>
+                            <td class="py-3 px-2 text-center">${cell('O')}</td>
+                            <td class="py-3 px-2 text-center">${cell('N')}</td>
+                            <td class="py-3 px-3 text-slate-700 font-semibold">${esc(r.personaEmoji || '')} ${esc(r.personaTitle || '')}</td>
+                            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+                                <button onclick="App.openRecordById('${esc(r.id)}')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-600 text-teal-700 hover:text-white font-bold transition">보기</button>
+                                <button onclick="App.deleteTeacherRecord('${esc(r.id)}', '${esc(r.name)}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white font-bold transition">삭제</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            },
+
+            async deleteTeacherRecord(id, name) {
+                if (!confirm(`${name} 학생의 검사 결과를 삭제하시겠습니까?`)) return;
+                await Cloud.deleteResult(id);
+                this.renderTeacherDashboard();
+                this.toast('결과가 삭제되었습니다.', 'info');
+            },
+
+            async clearCurrentRoom() {
+                const room = Cloud.getRoom();
+                if (!confirm(`현재 방("${room}")의 모든 학생 검사 결과를 초기화할까요?`)) return;
+                await Cloud.clearRoom();
+                this.renderTeacherDashboard();
+                this.toast(`방 "${room}"의 기록이 모두 초기화되었습니다.`, 'info');
+            },
+
+            exportCSV() {
+                const records = Cloud.getMergedRecords();
+                if (!records.length) return this.toast('내보낼 데이터가 없습니다.', 'warning');
+
+                const qHeaders = QUESTIONS.map(q => `Q${q.num}${q.reverse ? '(R)' : ''}`);
+                const headers = [
+                    '방코드', '학년', '반', '번호', '이름',
+                    '외향성(E)_평균', '친화성(A)_평균', '성실성(C)_평균', '개방성(O)_평균', '신경증성향(N)_평균',
+                    '외향성(E)_총점', '친화성(A)_총점', '성실성(C)_총점', '개방성(O)_총점', '신경증성향(N)_총점',
+                    '대표강점', '대표프로필', '검사일시', ...qHeaders
+                ];
+
+                const rows = records.map(r => {
+                    const qVals = QUESTIONS.map(q => r.answers?.[q.num] ?? '');
+                    return [
+                        r.room || 'default', r.grade || '', r.classNum || '', r.studentNum || '', r.name || '',
+                        r.scores?.E?.avg ?? '', r.scores?.A?.avg ?? '', r.scores?.C?.avg ?? '', r.scores?.O?.avg ?? '', r.scores?.N?.avg ?? '',
+                        r.scores?.E?.sum ?? '', r.scores?.A?.sum ?? '', r.scores?.C?.sum ?? '', r.scores?.O?.sum ?? '', r.scores?.N?.sum ?? '',
+                        r.topTrait || '', r.personaTitle || '',
+                        r.createdAtMs ? new Date(r.createdAtMs).toLocaleString('ko-KR') : '',
+                        ...qVals
+                    ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+                });
+
+                const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `Big5_성격5요인_${Cloud.getRoom()}_${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+                this.toast('엑셀(CSV) 파일이 다운로드되었습니다!', 'success');
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => App.init());
+    </script>
+</body>
+</html>
