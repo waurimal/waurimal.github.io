@@ -759,6 +759,12 @@
             teacher: "1. 정통 체스(캐슬링·앙파상·프로모션·체크메이트)에 초등 3~6학년 교과서 영어 퀴즈를 접목한 전략 보드게임입니다.\n2. 빈 칸 이동은 체스 그대로 자유롭게 두고, 상대편 말을 잡을 때에만 영어 퀴즈가 출제됩니다. 오답 시 해당 칸에 방어막(🛡️)이 생겨 이번 턴에는 다른 곳에 말을 놓아야 합니다.\n3. 컴퓨터 AI 대전(3단계), 실시간 온라인 1:1 멀티(4자리 방 코드), 한 화면 1:1 로컬 대결 및 교사 맞춤 단어장을 지원합니다.", 
             student: "1. 빈 칸으로 움직일 때는 일반 체스처럼 바로 이동하세요!\n2. 상대 말을 잡을 때(빨간 링 ❓) 영어 문제가 나와요! 정답을 맞히면 상대 말을 잡을 수 있습니다!\n3. 문제를 틀리면 이번 턴에는 그 말을 잡을 수 없으니 다른 곳에 말을 놓아야 해요! 체크메이트로 승리하고 명예의 전당에 도전하세요! ♟️" 
         },
+        "escape": { 
+            title: "영어 방탈출 게임", 
+            icon: "🗝️", 
+            teacher: "1. 6학년 영어 천재(함순애) 2학기 Lesson 7~12 (+ 1학기 Lesson 5 길 안내) 복습용 도전 난이도 방탈출 게임입니다.\n2. 6단계 단서(포토 피니시·초대장·마을 지도·세계 문화·습관표 암호·학급 앨범)와 탐정 노트, 보너스 퍼즐 12문항(힌트 교환권) 및 교사용 정답표를 제공합니다.\n3. 개인·모둠 도전 모드와 4자리 방 코드 기반 학급 실시간 탈출 현황 중계 모드를 모두 지원합니다.", 
+            student: "1. 6단계 단서 자료실의 영어 단서를 연결해 카드 A~F에 숨은 수수께끼 친구 6명의 이름을 찾아보세요!\n2. 마을 지도에서는 START에서 직접 한 블록씩 걸어가며 도착한 물건을 찾을 수 있어요!\n3. 막힐 때는 [보너스 퍼즐]을 풀어 힌트 교환권을 얻고, 6명의 이름 첫 글자로 최종 암호를 열어 탈출하세요! 🗝️" 
+        },
         "mbti": { 
             title: "MBTI 성격유형 검사", 
             icon: "🧭", 
@@ -802,6 +808,7 @@
         if (path.includes('seating') || title.includes('자리 배정') || title.includes('seating')) return "seating";
         if (path.includes('dobble') || title.includes('도블') || title.includes('dobble')) return "dobble";
         if (path.includes('chess') || title.includes('체스') || title.includes('chess')) return "chess";
+        if (path.includes('escape') || title.includes('방탈출') || title.includes('escape')) return "escape";
 
         return "wordtyping";
     }
