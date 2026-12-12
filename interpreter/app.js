@@ -51,6 +51,7 @@
     interimTimer: null,
     interimAbort: null,
     lastInterimSource: '',
+    restartTimer: null,
     sessionStartTime: null,
     segmentStartTime: null,
     audioCtx: null,
@@ -238,16 +239,13 @@
 
     // Labels
     dom.micLabelA.textContent = langA.nameKo;
-    dom.micSubA.textContent = `${langA.prompt} (1)`;
     dom.micLabelB.textContent = langB.nameKo;
-    dom.micSubB.textContent = `${langB.prompt} (2)`;
 
     dom.splitTagA.textContent = `${langA.nameKo} · ${langA.native}`;
     dom.splitTagB.textContent = `${langB.nameKo} · ${langB.native}`;
-    dom.splitMicLabelA.textContent = langA.prompt;
-    dom.splitMicLabelB.textContent = langB.prompt;
     if (!runtime.lastResultId.A) dom.splitPrimaryA.textContent = langA.hint;
     if (!runtime.lastResultId.B) dom.splitPrimaryB.textContent = langB.hint;
+    updateListeningUI();
 
     dom.textInputSide.options[0].textContent = `${langA.nameKo} → ${langB.nameKo}`;
     dom.textInputSide.options[1].textContent = `${langB.nameKo} → ${langA.nameKo}`;
@@ -707,14 +705,13 @@
     // Cleanly stop any previous instance first
     teardownRecognitionInstance();
 
-    const isSub = side === 'SUB';
     const fromCode = side === 'B' ? settings.langB : settings.langA;
     const fromLang = translator.getLangByCode(fromCode);
 
     const rec = new SpeechRecognitionCtor();
     rec.lang = fromLang.code;
     rec.interimResults = true;
-    rec.continuous = isSub; // Continuous in subtitle mode, single-turn in conversation mode
+    rec.continuous = true; // Stay continuously active until explicitly turned off
     rec.maxAlternatives = 1;
 
     runtime.recognition = rec;
@@ -749,6 +746,7 @@
 
       if (finalText.trim()) {
         clearInterimDebounce();
+        runtime.lastInterimSource = '';
         const durationMs = Math.max(1200, Date.now() - (runtime.segmentStartTime || Date.now()));
         runtime.segmentStartTime = Date.now();
         handleFinalSpeech(side, finalText.trim(), durationMs);
@@ -757,12 +755,10 @@
 
     rec.onerror = (event) => {
       const code = event.error;
-      if (code === 'no-speech') {
-        if (isSub && runtime.isListening) return; // Watchdog will restart
-        setStatusPill(side, '음성이 감지되지 않았습니다');
+      if (code === 'no-speech' || code === 'aborted') {
+        // Keep listening continuously; onend watchdog will restart silently if needed
         return;
       }
-      if (code === 'aborted') return;
 
       if (code === 'not-allowed' || code === 'service-not-allowed') {
         showToast('마이크 권한이 차단되었습니다. 브라우저 주소창 왼쪽에서 마이크를 허용해 주세요.');
@@ -771,7 +767,6 @@
       }
       if (code === 'network') {
         showToast('음성 인식 네트워크 오류가 발생했습니다. 인터넷 연결을 확인해 주세요.');
-        if (!isSub) stopRecognition();
       }
     };
 
@@ -779,28 +774,18 @@
       // If user explicitly stopped or switched, do not restart
       if (runtime.recognition !== rec) return;
 
-      if (isSub && runtime.isListening && !runtime.pausedForTts) {
-        // Seamless auto-restart watchdog for long lectures/presentations
-        setTimeout(() => {
-          if (runtime.isListening && runtime.listeningSide === 'SUB' && !runtime.pausedForTts) {
+      if (runtime.isListening && !runtime.pausedForTts) {
+        // Seamless auto-restart watchdog so mic stays ON until user clicks to turn OFF
+        clearTimeout(runtime.restartTimer);
+        runtime.restartTimer = setTimeout(() => {
+          if (runtime.isListening && runtime.listeningSide === side && !runtime.pausedForTts) {
             try {
               rec.start();
             } catch (_) {
-              startRecognition('SUB');
+              startRecognition(side);
             }
           }
         }, 160);
-        return;
-      }
-
-      // In single-turn conversation mode, finalize cleanly
-      if (!isSub && !runtime.pausedForTts) {
-        runtime.isListening = false;
-        runtime.listeningSide = null;
-        runtime.recognition = null;
-        stopAudioVisualizer();
-        hideConvLivePreview();
-        updateListeningUI();
       }
     };
 
@@ -813,6 +798,8 @@
   }
 
   function teardownRecognitionInstance() {
+    clearTimeout(runtime.restartTimer);
+    runtime.restartTimer = null;
     clearInterimDebounce();
     if (runtime.recognition) {
       const old = runtime.recognition;
@@ -977,7 +964,7 @@
         dom.subtitleCurrentTarget.textContent = entry.target;
         appendSubtitleLogItem(entry);
         if (settings.subtitleTts) {
-          speakText(entry.target, toLang.code, { resumeSubtitleStream: runtime.isListening });
+          speakText(entry.target, toLang.code, { resumeSide: runtime.isListening ? 'SUB' : null });
         }
       } else {
         hideConvLivePreview();
@@ -986,21 +973,16 @@
 
         const shouldAutoTurn = settings.autoTurn && runtime.activeMode === 'conversation';
         const nextSide = side === 'A' ? 'B' : 'A';
+        const targetResumeSide = runtime.isListening ? (shouldAutoTurn ? nextSide : side) : null;
 
         if (settings.ttsEnabled) {
-          speakText(entry.target, toLang.code, {
-            onComplete: () => {
-              if (shouldAutoTurn && !runtime.isListening) {
-                startRecognition(nextSide);
-              }
-            }
-          });
-        } else if (shouldAutoTurn) {
+          speakText(entry.target, toLang.code, { resumeSide: targetResumeSide });
+        } else if (shouldAutoTurn && runtime.isListening) {
           setTimeout(() => {
-            if (!runtime.isListening && runtime.activeMode === 'conversation') {
+            if (runtime.isListening && runtime.activeMode === 'conversation') {
               startRecognition(nextSide);
             }
-          }, 350);
+          }, 250);
         }
       }
     } catch (err) {
@@ -1023,8 +1005,9 @@
   // =========================================================================
   // Text-to-Speech (TTS) with Anti-Echo Guard
   // =========================================================================
-  function speakText(text, langCode, { resumeSubtitleStream = false, onComplete } = {}) {
+  function speakText(text, langCode, { resumeSide = null, onComplete } = {}) {
     if (!('speechSynthesis' in window) || !text) {
+      if (resumeSide && runtime.isListening) startRecognition(resumeSide);
       onComplete?.();
       return;
     }
@@ -1034,6 +1017,7 @@
     const shouldPauseStt = settings.pauseOnTts && runtime.isListening;
     if (shouldPauseStt) {
       runtime.pausedForTts = true;
+      clearTimeout(runtime.restartTimer);
       if (runtime.recognition) {
         try {
           runtime.recognition.stop();
@@ -1059,17 +1043,23 @@
       if (finished) return;
       finished = true;
       clearTimeout(runtime.ttsSafetyTimer);
-      setStatusPill(runtime.listeningSide || 'A', runtime.isListening ? '듣는 중...' : '대기 중');
 
       if (shouldPauseStt) {
         runtime.pausedForTts = false;
-        if (resumeSubtitleStream && runtime.isListening && runtime.listeningSide === 'SUB') {
-          setTimeout(() => {
-            if (runtime.isListening && runtime.listeningSide === 'SUB') {
-              startRecognition('SUB');
+        if (resumeSide && runtime.isListening) {
+          clearTimeout(runtime.restartTimer);
+          runtime.restartTimer = setTimeout(() => {
+            if (runtime.isListening && !runtime.pausedForTts) {
+              startRecognition(resumeSide);
             }
           }, 180);
+        } else {
+          updateListeningUI();
         }
+      } else if (resumeSide && runtime.isListening && runtime.listeningSide !== resumeSide) {
+        startRecognition(resumeSide);
+      } else {
+        updateListeningUI();
       }
       onComplete?.();
     };
@@ -1101,7 +1091,9 @@
       showToast('재생할 통역 내용이 아직 없습니다.');
       return;
     }
-    speakText(item.target, item.toCode);
+    speakText(item.target, item.toCode, {
+      resumeSide: runtime.isListening ? runtime.listeningSide : null
+    });
   }
 
   // =========================================================================
@@ -1195,10 +1187,18 @@
     const recB = runtime.isListening && runtime.listeningSide === 'B';
     const recSub = runtime.isListening && runtime.listeningSide === 'SUB';
 
+    const langA = translator.getLangByCode(settings.langA);
+    const langB = translator.getLangByCode(settings.langB);
+
     dom.btnMicA.classList.toggle('is-recording', recA);
     dom.btnMicB.classList.toggle('is-recording', recB);
     dom.btnSplitMicA.classList.toggle('is-recording', recA);
     dom.btnSplitMicB.classList.toggle('is-recording', recB);
+
+    dom.micSubA.textContent = recA ? '마이크 켜짐 · 눌러서 끄기 (1)' : `${langA.prompt} · 눌러서 켜기 (1)`;
+    dom.micSubB.textContent = recB ? '마이크 켜짐 · 눌러서 끄기 (2)' : `${langB.prompt} · 눌러서 켜기 (2)`;
+    dom.splitMicLabelA.textContent = recA ? '켜짐 · 끄기' : langA.prompt;
+    dom.splitMicLabelB.textContent = recB ? '켜짐 · 끄기' : langB.prompt;
 
     dom.btnStreamToggle.classList.toggle('is-streaming', recSub);
     dom.subtitleLiveCard.classList.toggle('is-live', recSub);
@@ -1210,8 +1210,8 @@
       : '실시간 동시통역 대기 중';
 
     if (recA || recB) {
-      const lang = translator.getLangByCode(recA ? settings.langA : settings.langB);
-      setStatusPill('A', `${lang.nameKo} 듣는 중...`, 'is-listening');
+      const lang = recA ? langA : langB;
+      setStatusPill('A', `${lang.nameKo} 연속 입력 중 (다시 눌러 끄기)`, 'is-listening');
     } else if (recSub) {
       setStatusPill('SUB', 'LIVE 통역 중', 'is-listening');
     } else {
@@ -1270,7 +1270,9 @@
     `;
 
     el.querySelector('[data-action="speak"]').addEventListener('click', () => {
-      speakText(entry.target, entry.toCode);
+      speakText(entry.target, entry.toCode, {
+        resumeSide: runtime.isListening ? runtime.listeningSide : null
+      });
     });
     el.querySelector('[data-action="copy"]').addEventListener('click', async () => {
       try {
@@ -1317,7 +1319,9 @@
     `;
 
     el.querySelector('[data-action="speak"]').addEventListener('click', () => {
-      speakText(entry.target, entry.toCode);
+      speakText(entry.target, entry.toCode, {
+        resumeSide: runtime.isListening ? runtime.listeningSide : null
+      });
     });
 
     if (prepend) {
