@@ -36,7 +36,8 @@
     autoTurn: false,
     faceToFace: false,
     subtitleOnly: false,
-    subtitleSize: 'md'
+    subtitleSize: 'md',
+    textAutoTranslate: true
   };
 
   let settings = loadSettings();
@@ -50,6 +51,9 @@
     recognition: null,
     interimTimer: null,
     interimAbort: null,
+    textTimer: null,
+    textAbort: null,
+    lastTextResult: '',
     lastInterimSource: '',
     restartTimer: null,
     sessionStartTime: null,
@@ -71,9 +75,12 @@
     engineBadge: $('engineBadge'),
     tabConversation: $('tabConversation'),
     tabSubtitle: $('tabSubtitle'),
+    tabText: $('tabText'),
     panelConversation: $('panelConversation'),
     panelSubtitle: $('panelSubtitle'),
+    panelText: $('panelText'),
     btnTtsToggle: $('btnTtsToggle'),
+    ttsToggleLabel: $('ttsToggleLabel'),
     btnExportOpen: $('btnExportOpen'),
     btnSettingsOpen: $('btnSettingsOpen'),
     langA: $('langA'),
@@ -86,6 +93,7 @@
     // Conversation mode
     btnFaceToFace: $('btnFaceToFace'),
     btnAutoTurn: $('btnAutoTurn'),
+    btnTextOnly: $('btnTextOnly'),
     convStatusPill: $('convStatusPill'),
     btnClearHistory: $('btnClearHistory'),
     convChatView: $('convChatView'),
@@ -140,6 +148,22 @@
     streamBtnLabel: $('streamBtnLabel'),
     chkSubtitleTts: $('chkSubtitleTts'),
 
+    // Text-only mode
+    textDirectionBadge: $('textDirectionBadge'),
+    chkTextAutoTranslate: $('chkTextAutoTranslate'),
+    textStatusPill: $('textStatusPill'),
+    btnTextClear: $('btnTextClear'),
+    textSourceLangLabel: $('textSourceLangLabel'),
+    textTargetLangLabel: $('textTargetLangLabel'),
+    textCharCount: $('textCharCount'),
+    textResultEngine: $('textResultEngine'),
+    textSourceArea: $('textSourceArea'),
+    textTargetArea: $('textTargetArea'),
+    btnTextSpeakSource: $('btnTextSpeakSource'),
+    btnTextTranslateNow: $('btnTextTranslateNow'),
+    btnTextSpeakTarget: $('btnTextSpeakTarget'),
+    btnTextCopyTarget: $('btnTextCopyTarget'),
+
     // Settings dialog
     settingsDialog: $('settingsDialog'),
     geminiSettingsBox: $('geminiSettingsBox'),
@@ -176,6 +200,7 @@
     initThemeControls();
     initDialogClosedByFallback();
     checkEnvironmentNotices();
+    clearTextTarget();
     renderHistory();
     bindEvents();
 
@@ -250,6 +275,9 @@
     dom.textInputSide.options[0].textContent = `${langA.nameKo} → ${langB.nameKo}`;
     dom.textInputSide.options[1].textContent = `${langB.nameKo} → ${langA.nameKo}`;
     dom.subtitleDirectionBadge.textContent = `${langA.nameKo} → ${langB.nameKo}`;
+    dom.textDirectionBadge.textContent = `${langA.nameKo} → ${langB.nameKo}`;
+    dom.textSourceLangLabel.textContent = `${langA.nameKo} (${langA.native})`;
+    dom.textTargetLangLabel.textContent = `${langB.nameKo} (${langB.native})`;
 
     // Engine badge
     const isGeminiActive = settings.engineMode === 'gemini' && Boolean(settings.geminiApiKey.trim());
@@ -257,11 +285,15 @@
     dom.engineBadge.classList.toggle('is-gemini', isGeminiActive);
 
     // Toggles
+    const isTextOnly = !settings.ttsEnabled;
     dom.btnTtsToggle.setAttribute('aria-pressed', String(settings.ttsEnabled));
+    dom.ttsToggleLabel.textContent = isTextOnly ? '글로만' : '음성+글';
+    dom.btnTextOnly.setAttribute('aria-pressed', String(isTextOnly));
     dom.btnFaceToFace.setAttribute('aria-pressed', String(settings.faceToFace));
     dom.btnAutoTurn.setAttribute('aria-pressed', String(settings.autoTurn));
     dom.btnSubtitleOnlyToggle.setAttribute('aria-pressed', String(settings.subtitleOnly));
     dom.chkSubtitleTts.checked = settings.subtitleTts;
+    dom.chkTextAutoTranslate.checked = settings.textAutoTranslate;
 
     dom.convChatView.hidden = settings.faceToFace;
     dom.faceSplitView.hidden = !settings.faceToFace;
@@ -370,18 +402,28 @@
   // =========================================================================
   function bindEvents() {
     // Tabs
-    [dom.tabConversation, dom.tabSubtitle].forEach((tab) => {
+    [dom.tabConversation, dom.tabSubtitle, dom.tabText].forEach((tab) => {
       tab.addEventListener('click', () => switchMode(tab.dataset.mode));
     });
 
     // Header actions
-    dom.btnTtsToggle.addEventListener('click', () => {
+    const toggleTextOnlyMode = () => {
       settings.ttsEnabled = !settings.ttsEnabled;
-      if (!settings.ttsEnabled) stopSpeaking();
+      if (!settings.ttsEnabled) {
+        settings.subtitleTts = false;
+        stopSpeaking();
+      }
       saveSettings();
       applySettingsToUI();
-      showToast(settings.ttsEnabled ? '음성 출력(TTS) 켜짐' : '음성 출력(TTS) 꺼짐');
-    });
+      showToast(
+        settings.ttsEnabled
+          ? '음성+글 모드: 번역 결과를 음성으로도 읽어줍니다.'
+          : '글로만 번역 모드: 소리 없이 화면에 글로만 번역합니다.'
+      );
+    };
+
+    dom.btnTtsToggle.addEventListener('click', toggleTextOnlyMode);
+    dom.btnTextOnly.addEventListener('click', toggleTextOnlyMode);
 
     dom.btnSettingsOpen.addEventListener('click', () => {
       dom.geminiTestResult.textContent = '';
@@ -415,6 +457,9 @@
       stopRecognition();
       saveSettings();
       applySettingsToUI();
+      if (runtime.activeMode === 'text' && dom.textSourceArea.value.trim()) {
+        runTextModeTranslation();
+      }
     });
 
     dom.langB.addEventListener('change', () => {
@@ -425,6 +470,9 @@
       stopRecognition();
       saveSettings();
       applySettingsToUI();
+      if (runtime.activeMode === 'text' && dom.textSourceArea.value.trim()) {
+        runTextModeTranslation();
+      }
     });
 
     dom.btnSwapLang.addEventListener('click', swapLanguages);
@@ -515,6 +563,65 @@
     dom.chkSubtitleTts.addEventListener('change', () => {
       settings.subtitleTts = dom.chkSubtitleTts.checked;
       saveSettings();
+    });
+
+    // Text-only mode bindings
+    dom.chkTextAutoTranslate.addEventListener('change', () => {
+      settings.textAutoTranslate = dom.chkTextAutoTranslate.checked;
+      saveSettings();
+    });
+
+    dom.textSourceArea.addEventListener('input', () => {
+      const val = dom.textSourceArea.value;
+      dom.textCharCount.textContent = `${val.length}자`;
+      clearTimeout(runtime.textTimer);
+      if (!val.trim()) {
+        clearTextTarget();
+        return;
+      }
+      if (settings.textAutoTranslate) {
+        runtime.textTimer = setTimeout(runTextModeTranslation, 450);
+      }
+    });
+
+    dom.textSourceArea.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        runTextModeTranslation();
+      }
+    });
+
+    dom.btnTextTranslateNow.addEventListener('click', runTextModeTranslation);
+
+    dom.btnTextClear.addEventListener('click', () => {
+      clearTimeout(runtime.textTimer);
+      if (runtime.textAbort) runtime.textAbort.abort();
+      dom.textSourceArea.value = '';
+      dom.textCharCount.textContent = '0자';
+      clearTextTarget();
+      dom.textSourceArea.focus();
+    });
+
+    dom.btnTextSpeakSource.addEventListener('click', () => {
+      const txt = dom.textSourceArea.value.trim();
+      if (!txt) return;
+      speakText(txt, settings.langA);
+    });
+
+    dom.btnTextSpeakTarget.addEventListener('click', () => {
+      if (!runtime.lastTextResult) return;
+      speakText(runtime.lastTextResult, settings.langB);
+    });
+
+    dom.btnTextCopyTarget.addEventListener('click', async () => {
+      if (!runtime.lastTextResult) {
+        showToast('복사할 번역문이 없습니다.');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(runtime.lastTextResult);
+        showToast('번역문을 복사했습니다.');
+      } catch (_) {}
     });
 
     // Settings form bindings
@@ -627,16 +734,21 @@
     stopSpeaking();
     runtime.activeMode = mode;
 
-    const isConv = mode === 'conversation';
-    dom.tabConversation.classList.toggle('is-active', isConv);
-    dom.tabConversation.setAttribute('aria-selected', String(isConv));
-    dom.tabSubtitle.classList.toggle('is-active', !isConv);
-    dom.tabSubtitle.setAttribute('aria-selected', String(!isConv));
-
-    dom.panelConversation.hidden = !isConv;
-    dom.panelSubtitle.hidden = isConv;
-    dom.panelConversation.classList.toggle('is-active', isConv);
-    dom.panelSubtitle.classList.toggle('is-active', !isConv);
+    const tabs = [
+      [dom.tabConversation, dom.panelConversation, 'conversation'],
+      [dom.tabSubtitle, dom.panelSubtitle, 'subtitle'],
+      [dom.tabText, dom.panelText, 'text']
+    ];
+    tabs.forEach(([tab, panel, key]) => {
+      const active = mode === key;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', String(active));
+      panel.hidden = !active;
+      panel.classList.toggle('is-active', active);
+    });
+    if (mode === 'text') {
+      dom.textSourceArea.focus();
+    }
   }
 
   function swapLanguages() {
@@ -646,7 +758,70 @@
     settings.langB = tmp;
     saveSettings();
     applySettingsToUI();
+
+    if (runtime.activeMode === 'text' && runtime.lastTextResult) {
+      dom.textSourceArea.value = runtime.lastTextResult;
+      dom.textCharCount.textContent = `${dom.textSourceArea.value.length}자`;
+      runTextModeTranslation();
+    }
     showToast('언어 방향을 바꿨습니다.');
+  }
+
+  function clearTextTarget() {
+    runtime.lastTextResult = '';
+    dom.textTargetArea.textContent = '번역된 글이 여기에 표시됩니다.';
+    dom.textTargetArea.classList.add('is-placeholder');
+    dom.textResultEngine.textContent = '대기 중';
+    dom.textStatusPill.textContent = '글로만 번역';
+  }
+
+  async function runTextModeTranslation() {
+    const src = dom.textSourceArea.value.trim();
+    if (!src) {
+      clearTextTarget();
+      return;
+    }
+
+    if (runtime.textAbort) runtime.textAbort.abort();
+    const controller = new AbortController();
+    runtime.textAbort = controller;
+
+    const fromLang = translator.getLangByCode(settings.langA);
+    const toLang = translator.getLangByCode(settings.langB);
+
+    dom.textStatusPill.textContent = '번역 중...';
+    dom.textResultEngine.textContent = '번역 중...';
+
+    try {
+      const res = await translator.translate({
+        text: src,
+        fromLang,
+        toLang,
+        engine: settings.engineMode,
+        apiKey: settings.geminiApiKey,
+        model: settings.geminiModel,
+        preset: settings.contextPreset,
+        context: [],
+        isInterim: false,
+        signal: controller.signal
+      });
+      if (controller.signal.aborted) return;
+
+      runtime.lastTextResult = res.text;
+      dom.textTargetArea.textContent = res.text;
+      dom.textTargetArea.classList.remove('is-placeholder');
+      dom.textResultEngine.textContent = res.usedEngine === 'gemini' ? 'Gemini AI' : '무료 엔진';
+      dom.textStatusPill.textContent = '번역 완료';
+
+      if (res.usedEngine === 'free-fallback' && res.error) {
+        showToast(`Gemini 오류로 무료 엔진 자동 전환됨: ${res.error.slice(0, 48)}`);
+      }
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      dom.textStatusPill.textContent = '번역 오류';
+      dom.textResultEngine.textContent = '오류';
+      showToast(`번역 실패: ${err.message || '네트워크를 확인해 주세요'}`);
+    }
   }
 
   async function testGeminiKey() {
@@ -1335,6 +1510,22 @@
   // Export (TXT & SRT)
   // =========================================================================
   function openExportDialog() {
+    if (runtime.activeMode === 'text') {
+      const src = dom.textSourceArea.value.trim();
+      const dst = runtime.lastTextResult;
+      const fromLang = translator.getLangByCode(settings.langA);
+      const toLang = translator.getLangByCode(settings.langB);
+      if (src && dst) {
+        dom.exportSummaryText.textContent = '[텍스트 번역] 현재 번역 중인 원문과 번역문입니다.';
+        dom.exportPreview.value = `(${fromLang.nameKo} → ${toLang.nameKo})\n원문:\n${src}\n\n번역:\n${dst}`;
+      } else {
+        dom.exportSummaryText.textContent = '[텍스트 번역] 내보낼 번역 내용이 없습니다.';
+        dom.exportPreview.value = '';
+      }
+      dom.exportDialog.showModal();
+      return;
+    }
+
     const items = history.filter((h) => h.mode === runtime.activeMode);
     const modeLabel = runtime.activeMode === 'conversation' ? '1:1 대화' : '실시간 자막';
     dom.exportSummaryText.textContent =
@@ -1368,6 +1559,23 @@
   }
 
   function downloadExport(ext) {
+    if (runtime.activeMode === 'text') {
+      const content = dom.exportPreview.value;
+      if (!content) {
+        showToast('내보낼 번역 내용이 없습니다.');
+        return;
+      }
+      const blob = new Blob(['\uFEFF' + content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `interpreter_text_${new Date().toISOString().slice(0, 10)}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('TXT 파일을 다운로드했습니다.');
+      return;
+    }
+
     const items = history.filter((h) => h.mode === runtime.activeMode);
     if (!items.length) {
       showToast('내보낼 통역 기록이 없습니다.');

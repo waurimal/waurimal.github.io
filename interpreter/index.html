@@ -40,14 +40,18 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M6 15h4"/><path d="M14 15h4"/><path d="M6 11h2"/><path d="M12 11h6"/></svg>
           <span>실시간 자막</span>
         </button>
+        <button type="button" class="mode-tab" id="tabText" role="tab" aria-selected="false" aria-controls="panelText" data-mode="text">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+          <span>텍스트</span>
+        </button>
       </nav>
 
       <!-- Utility Actions -->
       <div class="header-actions">
-        <button type="button" class="icon-btn" id="btnTtsToggle" aria-pressed="true" title="음성 출력(TTS) 켜기/끄기">
+        <button type="button" class="icon-btn tts-mode-btn" id="btnTtsToggle" aria-pressed="true" title="음성+글 출력과 글로만 번역(무음)을 전환합니다">
           <svg class="icon-tts-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
           <svg class="icon-tts-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>
-          <span class="btn-label">음성</span>
+          <span id="ttsToggleLabel">음성+글</span>
         </button>
         <button type="button" class="icon-btn" id="btnExportOpen" title="대화 기록 내보내기">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
@@ -99,6 +103,10 @@
             <button type="button" class="chip-btn" id="btnAutoTurn" aria-pressed="false" title="한쪽 발화가 끝나면 자동으로 상대방 마이크가 켜집니다">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
               <span>자동 교대</span>
+            </button>
+            <button type="button" class="chip-btn" id="btnTextOnly" aria-pressed="false" title="음성 출력 없이 화면에 글로만 번역합니다">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>
+              <span>글로만 번역</span>
             </button>
           </div>
           <div class="sub-toolbar-group">
@@ -263,6 +271,51 @@
               <input type="checkbox" id="chkSubtitleTts">
               <span>음성 동시출력</span>
             </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== MODE 3: TEXT-ONLY TRANSLATION ==================== -->
+      <section class="mode-panel" id="panelText" role="tabpanel" aria-labelledby="tabText" hidden>
+        <div class="sub-toolbar">
+          <div class="sub-toolbar-group">
+            <span class="direction-badge" id="textDirectionBadge">한국어 → 영어</span>
+            <label class="inline-toggle" title="글을 입력하면 잠시 후 자동으로 번역합니다">
+              <input type="checkbox" id="chkTextAutoTranslate" checked>
+              <span>입력 시 자동 번역</span>
+            </label>
+          </div>
+          <div class="sub-toolbar-group">
+            <span class="status-pill" id="textStatusPill" aria-live="polite">글로만 번역</span>
+            <button type="button" class="chip-btn chip-danger" id="btnTextClear">지우기</button>
+          </div>
+        </div>
+
+        <div class="text-translator-grid">
+          <!-- Source Pane -->
+          <div class="text-pane">
+            <div class="text-pane-header">
+              <span class="text-pane-lang" id="textSourceLangLabel">한국어</span>
+              <span class="text-char-count" id="textCharCount">0자</span>
+            </div>
+            <textarea id="textSourceArea" class="text-pane-area" placeholder="번역할 글을 입력하거나 붙여넣으세요... (Ctrl+Enter로 즉시 번역)"></textarea>
+            <div class="text-pane-footer">
+              <button type="button" class="small-btn" id="btnTextSpeakSource" title="원문 듣기">🔊 원문 듣기</button>
+              <button type="button" class="primary-btn" id="btnTextTranslateNow">번역하기</button>
+            </div>
+          </div>
+
+          <!-- Target Pane -->
+          <div class="text-pane text-pane-target">
+            <div class="text-pane-header">
+              <span class="text-pane-lang" id="textTargetLangLabel">영어</span>
+              <span class="text-engine-tag" id="textResultEngine">대기 중</span>
+            </div>
+            <div id="textTargetArea" class="text-pane-output" aria-live="polite">번역된 글이 여기에 표시됩니다.</div>
+            <div class="text-pane-footer">
+              <button type="button" class="small-btn" id="btnTextSpeakTarget" title="번역문 듣기">🔊 듣기</button>
+              <button type="button" class="small-btn btn-accent" id="btnTextCopyTarget">📋 번역문 복사</button>
+            </div>
           </div>
         </div>
       </section>
