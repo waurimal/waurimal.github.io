@@ -824,7 +824,7 @@
         <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-slide-in overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
                 <div class="min-w-0">
-                    <h3 id="detail-modal-title" class="font-black text-slate-900 text-base sm:text-lg truncate">학생 답안지 상세</h3>
+                    <h3 id="detail-modal-title" class="font-black text-slate-900 text-base sm:text-lg flex flex-wrap items-center gap-1.5">학생 답안지 상세</h3>
                     <p id="detail-modal-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
@@ -1443,6 +1443,39 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        }
+
+        function getStudentIdentityKey(rec) {
+            return `${Number(rec.classNum)}_${Number(rec.studentNum)}_${String(rec.name || '').trim()}`;
+        }
+
+        function buildAttemptMetaMap(records) {
+            const groups = new Map();
+            for (const r of records) {
+                const key = getStudentIdentityKey(r);
+                if (!groups.has(key)) groups.set(key, []);
+                groups.get(key).push(r);
+            }
+            const metaMap = new Map();
+            for (const list of groups.values()) {
+                list.sort((a, b) => ((a.createdAtMs || 0) - (b.createdAtMs || 0)) || String(a.id).localeCompare(String(b.id)));
+                list.forEach((r, idx) => {
+                    const seqNum = idx + 1;
+                    const isRetake = seqNum >= 2 || !!r.isRetake;
+                    const attemptNum = seqNum >= 2 ? seqNum : (r.isRetake ? Math.max(2, Number(r.attemptNum) || 2) : 1);
+                    metaMap.set(r.id, {
+                        attemptNum,
+                        totalAttempts: list.length,
+                        isRetake
+                    });
+                });
+            }
+            return metaMap;
+        }
+
+        function formatRetakeLabel(meta) {
+            if (!meta || !meta.isRetake) return '';
+            return meta.attemptNum >= 3 ? `재시험 (${meta.attemptNum}회)` : '재시험';
         }
 
         function normalizeWord(str) {
@@ -2463,32 +2496,34 @@
                     return;
                 }
 
+                const priorRecords = Cloud.getMergedRecords().filter(r =>
+                    Number(r.classNum) === Number(this.selectedClass) &&
+                    Number(r.studentNum) === numVal &&
+                    String(r.name || '').trim() === nameVal
+                );
+
                 // 1회 제한 체크 (타인이 이름만 입력해 결과를 열람하지 못하도록 PIN 일치 시에만 결과 표시)
-                if (!cfg.allowRetake) {
-                    const existing = Cloud.getMergedRecords().find(r =>
-                        Number(r.classNum) === Number(this.selectedClass) &&
-                        Number(r.studentNum) === numVal &&
-                        String(r.name || '').trim() === nameVal
-                    );
-                    if (existing) {
-                        if (existing.pin && String(existing.pin) === pinVal) {
-                            this.toast('이미 평가를 제출했습니다! 내 결과 화면으로 이동합니다.', 'info');
-                            document.getElementById('input-student-pin').value = '';
-                            this.activeRecord = existing;
-                            this.renderResultView(existing);
-                            this.showView('result');
-                        } else {
-                            this.toast('이미 제출된 학생입니다. 본인이라면 [결과 조회]에서 올바른 비밀번호 4자리를 입력해 주세요.', 'warn');
-                        }
-                        return;
+                if (!cfg.allowRetake && priorRecords.length > 0) {
+                    const existing = priorRecords[0];
+                    if (existing.pin && String(existing.pin) === pinVal) {
+                        this.toast('이미 평가를 제출했습니다! 내 결과 화면으로 이동합니다.', 'info');
+                        document.getElementById('input-student-pin').value = '';
+                        this.activeRecord = existing;
+                        this.renderResultView(existing);
+                        this.showView('result');
+                    } else {
+                        this.toast('이미 제출된 학생입니다. 본인이라면 [결과 조회]에서 올바른 비밀번호 4자리를 입력해 주세요.', 'warn');
                     }
+                    return;
                 }
 
                 this.student = {
                     classNum: this.selectedClass,
                     studentNum: numVal,
                     name: nameVal,
-                    pin: pinVal
+                    pin: pinVal,
+                    isRetake: priorRecords.length > 0,
+                    attemptNum: priorRecords.length + 1
                 };
                 document.getElementById('input-student-pin').value = '';
                 this.answers = {};
@@ -2502,8 +2537,12 @@
             },
 
             enterExamView() {
-                document.getElementById('exam-student-badge').textContent =
-                    `6학년 ${this.student.classNum}반 ${this.student.studentNum}번 ${this.student.name}`;
+                const badgeEl = document.getElementById('exam-student-badge');
+                const retakeText = this.student && this.student.isRetake
+                    ? (this.student.attemptNum >= 3 ? ` · 재시험 (${this.student.attemptNum}회)` : ' · 재시험')
+                    : '';
+                badgeEl.textContent =
+                    `6학년 ${this.student.classNum}반 ${this.student.studentNum}번 ${this.student.name}${retakeText}`;
                 this.showView('exam');
                 this.renderCurrentQuestion();
                 this.renderOMR();
@@ -3227,6 +3266,13 @@
                     const evalRes = evaluateSubmission(this.answers, {});
                     const now = Date.now();
                     const recId = `g6_${this.student.classNum}_${this.student.studentNum}_${now}_${Math.random().toString(36).slice(2, 6)}`;
+                    const priorCount = Cloud.getMergedRecords().filter(r =>
+                        Number(r.classNum) === Number(this.student.classNum) &&
+                        Number(r.studentNum) === Number(this.student.studentNum) &&
+                        String(r.name || '').trim() === String(this.student.name || '').trim()
+                    ).length;
+                    const isRetake = priorCount > 0 || !!this.student.isRetake;
+                    const attemptNum = Math.max(priorCount + 1, Number(this.student.attemptNum) || 1);
 
                     const record = {
                         id: recId,
@@ -3235,6 +3281,8 @@
                         studentNum: Number(this.student.studentNum),
                         name: this.student.name,
                         pin: String(this.student.pin || ''),
+                        isRetake,
+                        attemptNum,
                         answers: JSON.parse(JSON.stringify(this.answers)),
                         overrides: {},
                         correctCount: evalRes.correctCount,
@@ -3269,11 +3317,28 @@
                 }
             },
 
+            getRecordAttemptMeta(rec) {
+                const all = Cloud.getMergedRecords();
+                const map = buildAttemptMetaMap(all);
+                if (map.has(rec.id)) return map.get(rec.id);
+                const isRetake = !!rec.isRetake;
+                return {
+                    attemptNum: isRetake ? Math.max(2, Number(rec.attemptNum) || 2) : 1,
+                    totalAttempts: 1,
+                    isRetake
+                };
+            },
+
             // ── 결과 및 해설 뷰 렌더링 ──
             renderResultView(rec) {
                 const container = document.getElementById('result-container');
                 const cfg = Cloud.roomConfig || DEFAULT_CONFIG;
                 const evalRes = evaluateSubmission(rec.answers || {}, rec.overrides || {});
+                const attemptMeta = this.getRecordAttemptMeta(rec);
+                const retakeLabel = formatRetakeLabel(attemptMeta);
+                const retakePillHtml = retakeLabel
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 border border-violet-200 text-xs font-extrabold"><i class="fas fa-rotate-right text-[10px]"></i>${retakeLabel}</span>`
+                    : '';
 
                 // 1) 점수 비공개 모드 (엄격 시험 모드)
                 if (!cfg.showScore) {
@@ -3282,6 +3347,7 @@
                             <div class="w-20 h-20 rounded-3xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-4xl mx-auto shadow-inner">
                                 <i class="fas fa-circle-check"></i>
                             </div>
+                            ${retakePillHtml ? `<div>${retakePillHtml}</div>` : ''}
                             <h2 class="text-2xl sm:text-3xl font-black text-slate-900">평가가 성공적으로 제출되었습니다!</h2>
                             <p class="text-sm sm:text-base text-slate-600 max-w-md mx-auto leading-relaxed">
                                 <strong>6학년 ${rec.classNum}반 ${rec.studentNum}번 ${escapeHtml(rec.name)}</strong> 학생, 수고 많았습니다!<br>
@@ -3316,8 +3382,11 @@
                     <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div>
-                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full ${gradeBadge.cls} text-xs font-extrabold mb-2">
-                                    <span>${gradeBadge.label}</span>
+                                <div class="flex flex-wrap items-center gap-2 mb-2">
+                                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full ${gradeBadge.cls} text-xs font-extrabold">
+                                        <span>${gradeBadge.label}</span>
+                                    </span>
+                                    ${retakePillHtml}
                                 </div>
                                 <h2 class="text-2xl sm:text-3xl font-black text-slate-900">
                                     6학년 ${rec.classNum}반 ${rec.studentNum}번 ${escapeHtml(rec.name)}
@@ -3787,7 +3856,9 @@
 
             renderTeacherDashboard() {
                 const records = Cloud.getMergedRecords();
+                const attemptMap = buildAttemptMetaMap(records);
                 const count = records.length;
+                const retakeCount = records.filter(r => (attemptMap.get(r.id) || {}).isRetake).length;
                 const avgScore = count ? Math.round(records.reduce((s, r) => s + (r.score100 || 0), 0) / count) : 0;
                 const avgCorrect = count ? (records.reduce((s, r) => s + (r.correctCount || 0), 0) / count).toFixed(1) : '0.0';
                 const maxScore = count ? Math.max(...records.map(r => r.score100 || 0)) : 0;
@@ -3796,7 +3867,9 @@
                 document.getElementById('teacher-kpi-cards').innerHTML = `
                     <div class="glass-card rounded-2xl p-4">
                         <div class="text-xs font-bold text-slate-500">총 제출 인원</div>
-                        <div class="text-2xl sm:text-3xl font-black text-indigo-700 mt-1">${count}<span class="text-sm font-bold text-slate-500 ml-1">명</span></div>
+                        <div class="text-2xl sm:text-3xl font-black text-indigo-700 mt-1">${count}<span class="text-sm font-bold text-slate-500 ml-1">${retakeCount > 0 ? '건' : '명'}</span>
+                            ${retakeCount > 0 ? `<span class="ml-1.5 px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 text-[11px] font-extrabold align-middle">재시험 ${retakeCount}</span>` : ''}
+                        </div>
                     </div>
                     <div class="glass-card rounded-2xl p-4">
                         <div class="text-xs font-bold text-slate-500">전체 평균 점수</div>
@@ -3861,14 +3934,19 @@
                     return;
                 }
 
+                const attemptMap = buildAttemptMetaMap(all);
+
                 tbody.innerHTML = list.map(r => {
                     const scoreCls = r.score100 >= 80 ? 'text-emerald-700 bg-emerald-50' : (r.score100 >= 60 ? 'text-amber-700 bg-amber-50' : 'text-rose-700 bg-rose-50');
                     const hasManual = r.overrides && Object.keys(r.overrides).length > 0;
+                    const attemptMeta = attemptMap.get(r.id);
+                    const retakeLabel = formatRetakeLabel(attemptMeta);
                     return `<tr class="hover:bg-slate-50/80 transition">
                         <td class="py-3 px-3 font-bold text-slate-700">${r.classNum}반</td>
                         <td class="py-3 px-3 font-bold text-slate-600">${r.studentNum}번</td>
                         <td class="py-3 px-3 font-extrabold text-slate-900">
                             ${escapeHtml(r.name)}
+                            ${retakeLabel ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 border border-violet-200 text-[10px] font-extrabold"><i class="fas fa-rotate-right text-[9px] mr-0.5"></i>${retakeLabel}</span>` : ''}
                             ${hasManual ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">보정</span>' : ''}
                         </td>
                         <td class="py-3 px-3 font-bold text-slate-700">${r.correctCount} / 30</td>
@@ -3906,10 +3984,14 @@
             renderStudentDetailModal(rec) {
                 const evalRes = evaluateSubmission(rec.answers || {}, rec.overrides || {});
                 const fb = generatePersonalizedFeedback(rec, evalRes);
-                document.getElementById('detail-modal-title').textContent =
-                    `6학년 ${rec.classNum}반 ${rec.studentNum}번 ${rec.name} — ${evalRes.correctCount}/30문항 (${evalRes.score100}점)`;
+                const attemptMeta = this.getRecordAttemptMeta(rec);
+                const retakeLabel = formatRetakeLabel(attemptMeta);
+                const titleEl = document.getElementById('detail-modal-title');
+                titleEl.innerHTML =
+                    `${escapeHtml(`6학년 ${rec.classNum}반 ${rec.studentNum}번 ${rec.name} — ${evalRes.correctCount}/30문항 (${evalRes.score100}점)`)}` +
+                    (retakeLabel ? ` <span class="ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 border border-violet-200 text-xs font-extrabold align-middle"><i class="fas fa-rotate-right text-[10px]"></i>${retakeLabel}</span>` : '');
                 document.getElementById('detail-modal-subtitle').textContent =
-                    `소요 시간 ${formatDuration(rec.elapsedSec)} · 제출 시각 ${formatDateTime(rec.createdAtMs)}`;
+                    `${retakeLabel ? `${retakeLabel} (${attemptMeta.attemptNum}회차 응시) · ` : ''}소요 시간 ${formatDuration(rec.elapsedSec)} · 제출 시각 ${formatDateTime(rec.createdAtMs)}`;
 
                 const body = document.getElementById('detail-modal-body');
 
@@ -4335,12 +4417,14 @@
 
             exportCSV() {
                 const records = Cloud.getMergedRecords().sort((a, b) =>
-                    (a.classNum - b.classNum) || (a.studentNum - b.studentNum)
+                    (a.classNum - b.classNum) || (a.studentNum - b.studentNum) || ((a.createdAtMs || 0) - (b.createdAtMs || 0))
                 );
                 if (!records.length) return this.toast('내보낼 성적 데이터가 없습니다.', 'warn');
 
+                const attemptMap = buildAttemptMetaMap(records);
+
                 const header = [
-                    '반', '번호', '이름', '맞힌문항(30)', '100점환산', '소요시간', '제출시각',
+                    '반', '번호', '이름', '응시구분', '맞힌문항(30)', '100점환산', '소요시간', '제출시각',
                     ...DOMAINS.map(d => `${d.label}(%)`),
                     '교사개별피드백',
                     ...QUESTIONS.map(q => `${q.id}번(O/X)`),
@@ -4350,10 +4434,12 @@
                 const rows = [header];
                 for (const r of records) {
                     const ev = evaluateSubmission(r.answers || {}, r.overrides || {});
+                    const retakeLabel = formatRetakeLabel(attemptMap.get(r.id));
                     rows.push([
                         `${r.classNum}반`,
                         r.studentNum,
                         r.name,
+                        retakeLabel || '정규',
                         ev.correctCount,
                         ev.score100,
                         formatDuration(r.elapsedSec),
