@@ -1235,6 +1235,69 @@
             dual_blank: '빈칸 채우기'
         };
 
+        // 5개 세부 평가 영역 (방사그래프 및 개인 맞춤 분석용 · 총 30문항)
+        const DOMAINS = [
+            {
+                key: 'vocab',
+                label: '어휘 이해',
+                short: '어휘 이해',
+                icon: 'fa-book-open',
+                color: '#4f46e5',
+                desc: '그림·문맥에 맞는 핵심 영단어 뜻 이해',
+                qIds: [2, 3, 6, 7, 8, 11, 16],
+                strengthMsg: '그림과 문맥을 보고 알맞은 핵심 영단어를 정확히 떠올리는 어휘력이 아주 뛰어납니다.',
+                improveTip: '교과서 핵심 어휘(서수, 월 이름, 날씨·의복·신체 단어)를 그림과 소리(발음)와 함께 매일 5개씩 복습해 보세요.'
+            },
+            {
+                key: 'spelling',
+                label: '철자 구성',
+                short: '철자 구성',
+                icon: 'fa-spell-check',
+                color: '#0284c7',
+                desc: '주어진 알파벳 철자를 정확히 조합해 단어 완성',
+                qIds: [1, 4, 12, 18, 24, 25],
+                strengthMsg: '알파벳 철자 순서를 정확하게 조합하는 스펠링 감각이 매우 탄탄합니다.',
+                improveTip: '단어를 눈으로만 외우지 말고, 소리 내어 읽으며 공책에 직접 철자를 가리고 써 보는 연습이 큰 도움이 됩니다.'
+            },
+            {
+                key: 'reading',
+                label: '읽기 이해',
+                short: '읽기 이해',
+                icon: 'fa-glasses',
+                color: '#0d9488',
+                desc: '영어 대화문·글의 중심 내용과 세부 정보 파악',
+                qIds: [5, 9, 10, 20, 21, 22, 29],
+                strengthMsg: '영어 대화문과 짧은 글의 흐름을 정확하게 파악하고 핵심 정보를 찾아내는 독해력이 훌륭합니다.',
+                improveTip: '지문을 읽을 때 “누가·언제·무엇을”에 집중하고, 문제에서 “모두 고르세요 / 일치하지 않는 것” 같은 조건을 꼭 표시하며 풀어 보세요.'
+            },
+            {
+                key: 'writing',
+                label: '문장 쓰기',
+                short: '문장 쓰기',
+                icon: 'fa-pen-nib',
+                color: '#d97706',
+                desc: '어순에 맞게 완전한 영어 문장 배열 및 작문',
+                qIds: [13, 14, 15, 17, 19, 27],
+                strengthMsg: '영어 문장의 어순을 잘 이해하고 의도에 맞는 자연스러운 영어 문장을 완성하는 능력이 우수합니다.',
+                improveTip: '단원별 대표 문장(길 안내, 외모 묘사, 비교급, 초대 표현)을 입으로 여러 번 따라 읽고, 빈칸 없이 직접 써 보는 연습을 해 보세요.'
+            },
+            {
+                key: 'grammar',
+                label: '영어 어법',
+                short: '영어 어법',
+                icon: 'fa-gears',
+                color: '#e11d48',
+                desc: '미래 표현, 국가 형용사, 과거시제 등 기초 문법',
+                qIds: [23, 26, 28, 30],
+                strengthMsg: 'be going to, 국가 형용사, 과거시제 등 6학년 필수 영어 어법 규칙을 정확하게 적용하고 있습니다.',
+                improveTip: 'be going to + 동사원형, 나라 이름→형용사(Korea→Korean), 과거시제(Did+동사원형 / 불규칙 과거형) 3가지 핵심 규칙을 꼭 정리해 보세요.'
+            }
+        ];
+
+        function getQuestionDomain(qId) {
+            return DOMAINS.find(d => d.qIds.includes(qId)) || DOMAINS[0];
+        }
+
         const DEFAULT_ROOM = '2026-6G';
         const DEFAULT_CONFIG = {
             examOpen: true,
@@ -1398,6 +1461,17 @@
                 '읽기·이해': { correct: 0, total: 0 },
                 '문장·어법': { correct: 0, total: 0 }
             };
+            const domainStats = {};
+            for (const d of DOMAINS) {
+                domainStats[d.key] = {
+                    key: d.key,
+                    label: d.label,
+                    correct: 0,
+                    total: d.qIds.length,
+                    pct: 0,
+                    wrongIds: []
+                };
+            }
             let correctCount = 0;
 
             for (const q of QUESTIONS) {
@@ -1410,10 +1484,254 @@
                     catStats[q.category].total++;
                     if (finalOk) catStats[q.category].correct++;
                 }
+                const dom = getQuestionDomain(q.id);
+                if (dom && domainStats[dom.key]) {
+                    if (finalOk) domainStats[dom.key].correct++;
+                    else domainStats[dom.key].wrongIds.push(q.id);
+                }
+            }
+
+            for (const d of DOMAINS) {
+                const ds = domainStats[d.key];
+                ds.pct = ds.total ? Math.round((ds.correct / ds.total) * 100) : 0;
             }
 
             const score100 = Math.round((correctCount / QUESTIONS.length) * 100);
-            return { correctCount, total: QUESTIONS.length, score100, perQuestion, catStats };
+            return { correctCount, total: QUESTIONS.length, score100, perQuestion, catStats, domainStats };
+        }
+
+        // ── 5개 영역 오각형 SVG 방사그래프 생성기 ──
+        function renderRadarChartSVG(domainStats, options = {}) {
+            const w = 360;
+            const h = 310;
+            const cx = 180;
+            const cy = 160;
+            const maxR = 96;
+            const n = DOMAINS.length;
+            const fillColor = options.fillColor || 'rgba(79, 70, 229, 0.24)';
+            const strokeColor = options.strokeColor || '#4f46e5';
+            const showTargetRing = options.showTargetRing !== false;
+            const maxWidthCls = options.maxWidthCls || 'max-w-[360px]';
+
+            const pointAt = (i, ratio) => {
+                const angle = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+                return {
+                    x: cx + Math.cos(angle) * maxR * ratio,
+                    y: cy + Math.sin(angle) * maxR * ratio
+                };
+            };
+
+            const polyStr = (ratios) => ratios.map((r, i) => {
+                const p = pointAt(i, r);
+                return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+            }).join(' ');
+
+            // 동심 오각형 그리드 (20, 40, 60, 80, 100%)
+            const levels = [0.2, 0.4, 0.6, 0.8, 1.0];
+            const gridPolys = levels.map((lv, idx) => {
+                const pts = polyStr(Array(n).fill(lv));
+                const isOuter = idx === levels.length - 1;
+                return `<polygon points="${pts}" fill="${isOuter ? '#f8fafc' : 'none'}" stroke="${isOuter ? '#cbd5e1' : '#e2e8f0'}" stroke-width="${isOuter ? 1.5 : 1}" />`;
+            }).join('');
+
+            // 목표 성취 기준선 (80% 점선)
+            const targetPoly = showTargetRing
+                ? `<polygon points="${polyStr(Array(n).fill(0.8))}" fill="none" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.85" />`
+                : '';
+
+            // 축선
+            const axes = DOMAINS.map((_, i) => {
+                const p = pointAt(i, 1);
+                return `<line x1="${cx}" y1="${cy}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#e2e8f0" stroke-width="1" />`;
+            }).join('');
+
+            // 눈금 숫자 (상단 축 기준)
+            const tickLabels = [20, 40, 60, 80, 100].map(v => {
+                const y = cy - maxR * (v / 100) + 3;
+                return `<text x="${cx + 5}" y="${y.toFixed(1)}" font-size="9" font-weight="700" fill="#94a3b8">${v}</text>`;
+            }).join('');
+
+            // 실제 데이터 다각형
+            const ratios = DOMAINS.map(d => {
+                const pct = domainStats && domainStats[d.key] ? domainStats[d.key].pct : 0;
+                return Math.max(0.05, Math.min(1, pct / 100));
+            });
+            const dataPoly = `<polygon points="${polyStr(ratios)}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="2.6" stroke-linejoin="round" />`;
+
+            // 꼭짓점 점 + 영역 라벨 (중앙 정렬 + 넉넉한 여백으로 잘림 방지)
+            const labelDist = [1.28, 1.34, 1.30, 1.30, 1.34];
+            const dotsAndLabels = DOMAINS.map((d, i) => {
+                const ds = domainStats && domainStats[d.key] ? domainStats[d.key] : { pct: 0, correct: 0, total: d.qIds.length };
+                const dp = pointAt(i, Math.max(0.05, Math.min(1, ds.pct / 100)));
+                const lp = pointAt(i, labelDist[i]);
+                const yOffset = i === 0 ? -12 : (i === 2 || i === 3 ? 4 : -4);
+                const pctColor = ds.pct >= 80 ? '#059669' : (ds.pct >= 60 ? '#d97706' : '#e11d48');
+
+                return `
+                    <circle cx="${dp.x.toFixed(1)}" cy="${dp.y.toFixed(1)}" r="4.5" fill="${strokeColor}" stroke="#ffffff" stroke-width="2" />
+                    <text x="${lp.x.toFixed(1)}" y="${(lp.y + yOffset).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="#1e293b">${escapeHtml(d.short)}</text>
+                    <text x="${lp.x.toFixed(1)}" y="${(lp.y + yOffset + 15).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="900" fill="${pctColor}">${ds.pct}%</text>
+                `;
+            }).join('');
+
+            return `
+                <svg viewBox="0 0 ${w} ${h}" class="w-full ${maxWidthCls} h-auto mx-auto select-none" role="img" aria-label="5개 영역 성취도 방사그래프">
+                    ${gridPolys}
+                    ${axes}
+                    ${targetPoly}
+                    ${tickLabels}
+                    ${dataPoly}
+                    ${dotsAndLabels}
+                </svg>
+            `;
+        }
+
+        // ── 개인별 맞춤형 결과 분석 & 피드백 생성 엔진 ──
+        function generatePersonalizedFeedback(rec, evalRes) {
+            const name = escapeHtml(rec.name || '학생');
+            const dsList = DOMAINS.map(d => ({
+                ...d,
+                ...(evalRes.domainStats[d.key] || { correct: 0, total: d.qIds.length, pct: 0, wrongIds: [] })
+            }));
+            const sortedHigh = [...dsList].sort((a, b) => (b.pct - a.pct) || (b.correct - a.correct));
+            const sortedLow = [...dsList].sort((a, b) => (a.pct - b.pct) || (a.correct - b.correct));
+
+            const topStrengths = sortedHigh.filter(d => d.pct >= 75).slice(0, 2);
+            const weakDomains = sortedLow.filter(d => d.pct < 80).slice(0, 2);
+            const allWrongIds = QUESTIONS.filter(q => !evalRes.perQuestion[q.id]).map(q => q.id);
+
+            // 학습 유형 프로필 결정
+            let persona = { title: '🌱 성장 잠재력 쑥쑥 러너', color: 'bg-amber-100 text-amber-900', border: 'border-amber-200' };
+            const minPct = Math.min(...dsList.map(d => d.pct));
+            if (evalRes.score100 === 100) {
+                persona = { title: '👑 퍼펙트 6학년 영어 마스터', color: 'bg-emerald-100 text-emerald-900', border: 'border-emerald-300' };
+            } else if (evalRes.score100 >= 85 && minPct >= 75) {
+                persona = { title: '🌟 균형 잡힌 올라운드 영어 우등생', color: 'bg-indigo-100 text-indigo-900', border: 'border-indigo-300' };
+            } else if (sortedHigh[0].key === 'reading' && sortedHigh[0].pct >= 80) {
+                persona = { title: '🔎 문맥을 꿰뚫는 독해 탐정형', color: 'bg-teal-100 text-teal-900', border: 'border-teal-300' };
+            } else if ((sortedHigh[0].key === 'vocab' || sortedHigh[0].key === 'spelling') && sortedHigh[0].pct >= 80) {
+                persona = { title: '🔤 탄탄한 어휘·철자 스페셜리스트', color: 'bg-sky-100 text-sky-900', border: 'border-sky-300' };
+            } else if ((sortedHigh[0].key === 'writing' || sortedHigh[0].key === 'grammar') && sortedHigh[0].pct >= 75) {
+                persona = { title: '✍️ 정확한 문장·어법 조립 장인형', color: 'bg-violet-100 text-violet-900', border: 'border-violet-300' };
+            }
+
+            // 종합 진단 문장
+            let overview = '';
+            if (evalRes.score100 === 100) {
+                overview = `${name} 학생은 30문항 모두 완벽하게 맞히며 5개 평가 영역에서 100% 성취를 이루었습니다! 어휘·철자부터 읽기, 문장 쓰기, 영어 어법까지 6학년 교육과정을 완벽하게 소화한 멋진 결과입니다.`;
+            } else if (evalRes.score100 >= 90) {
+                overview = `${name} 학생은 전체 ${evalRes.correctCount}/30문항(${evalRes.score100}점)으로 매우 우수한 성취를 보여 주었습니다. 전반적인 영어 기초가 매우 탄탄하며, 아쉽게 놓친 ${allWrongIds.length}개 문항만 가볍게 정리하면 완벽에 가까워집니다.`;
+            } else if (evalRes.score100 >= 80) {
+                overview = `${name} 학생은 전체 ${evalRes.correctCount}/30문항(${evalRes.score100}점)으로 6학년 핵심 내용을 잘 이해하고 있습니다. 강점 영역을 계속 유지하면서 보완이 필요한 영역을 집중 연습하면 90점 이상도 충분히 도달할 수 있어요!`;
+            } else if (evalRes.score100 >= 65) {
+                overview = `${name} 학생은 전체 ${evalRes.correctCount}/30문항(${evalRes.score100}점)으로 기본적인 어휘와 표현을 잘 익히고 있습니다. 아래의 영역별 맞춤 복습 포인트를 중심으로 연습하면 실력이 눈에 띄게 쑥 올라갈 거예요.`;
+            } else {
+                overview = `${name} 학생, 30문항 끝까지 포기하지 않고 풀어낸 노력이 정말 멋집니다! 이번 총괄평가는 내가 어느 부분을 더 연습하면 좋을지 알려 주는 나침반이에요. 가장 쉬운 어휘·철자부터 차근차근 복습해 보아요.`;
+            }
+
+            // 풀이 속도·태도 페이스 피드백
+            const sec = rec.elapsedSec || 0;
+            let paceNote = '';
+            if (sec > 0 && sec < 240 && evalRes.score100 < 85) {
+                paceNote = `풀이 시간(${formatDuration(sec)})이 다소 빨랐습니다. 다음에는 문제의 조건과 철자를 한 번 더 검토하고 제출하면 실수를 크게 줄일 수 있어요!`;
+            } else if (sec >= 900) {
+                paceNote = `끝까지 차분하고 성실하게 고민하며 풀어낸 태도(${formatDuration(sec)})가 돋보입니다. 자주 나오는 표현을 소리 내어 익히면 풀이 속도도 자연스럽게 빨라집니다.`;
+            } else if (sec > 0) {
+                paceNote = `안정적이고 집중력 있는 속도(${formatDuration(sec)})로 30문항을 끝까지 완주했습니다.`;
+            }
+
+            // 오답 문항 기반 초정밀 맞춤형 복습 처방전 생성
+            const prescriptions = [];
+            const hasWrong = (ids) => ids.some(id => allWrongIds.includes(id));
+
+            if (hasWrong([7, 8])) {
+                prescriptions.push({
+                    tag: '어휘 · 월(Month) 이름',
+                    qRefs: [7, 8].filter(id => allWrongIds.includes(id)),
+                    text: 'October(10월), November(11월)처럼 12달 영어 이름 철자와 첫 글자를 대문자로 쓰는 규칙을 소리 내어 써 보며 복습해 보세요.'
+                });
+            }
+            if (hasWrong([2])) {
+                prescriptions.push({
+                    tag: '어휘 · 서수 표현',
+                    qRefs: [2],
+                    text: 'first(1st), second(2nd), third(3rd), fourth(4th), fifth(5th) 등 순서를 나타내는 서수 철자를 함께 정리해 보세요.'
+                });
+            }
+            if (hasWrong([1, 4, 12, 18, 24, 25])) {
+                prescriptions.push({
+                    tag: '철자 구성 · 스펠링',
+                    qRefs: [1, 4, 12, 18, 24, 25].filter(id => allWrongIds.includes(id)),
+                    text: '틀린 영단어(song, season, test, number, tent, zoo 등)의 발음을 따라 읽으면서 알파벳 소리와 철자를 연결해 3번씩 써 보세요.'
+                });
+            }
+            if (hasWrong([5, 10, 21, 22, 29])) {
+                prescriptions.push({
+                    tag: '읽기 이해 · 세부 정보 파악',
+                    qRefs: [5, 10, 21, 22, 29].filter(id => allWrongIds.includes(id)),
+                    text: '“모두 고르세요(5번)”, “일치하지 않는 것(10·22번)”처럼 문제 조건을 먼저 확인하고, 지문 속 근거 문장과 하나씩 짝지어 확인하는 습관을 길러 보세요.'
+                });
+            }
+            if (hasWrong([13, 15])) {
+                prescriptions.push({
+                    tag: '문장 쓰기 · 핵심 표현 작문',
+                    qRefs: [13, 15].filter(id => allWrongIds.includes(id)),
+                    text: '길 안내(Go straight two blocks and turn right at the library.)와 외모 묘사(He is wearing yellow glasses.) 문장을 단어 수에 맞춰 직접 써 보는 연습을 추천해요.'
+                });
+            }
+            if (hasWrong([14, 17, 19, 27])) {
+                prescriptions.push({
+                    tag: '문장 배열 · 어순 감각',
+                    qRefs: [14, 17, 19, 27].filter(id => allWrongIds.includes(id)),
+                    text: '영어는 ‘누가(주어) + 무엇을 한다(동사) + 대상’ 순서로 배열됩니다. 비교급(Jack is taller than Eric.)과 명령문(Come to...) 어순을 큰 소리로 읽어 익혀 보세요.'
+                });
+            }
+            if (hasWrong([23])) {
+                prescriptions.push({
+                    tag: '어법 · be going to + 동사원형',
+                    qRefs: [23],
+                    text: '미래 계획을 말하는 ‘be going to’ 뒤에는 -ing 형태(visiting)가 아니라 동사원형(visit)을 써야 한다는 핵심 규칙을 기억하세요!'
+                });
+            }
+            if (hasWrong([26, 28])) {
+                prescriptions.push({
+                    tag: '어법 · 국가명 vs 형용사',
+                    qRefs: [26, 28].filter(id => allWrongIds.includes(id)),
+                    text: '‘한국(Korea) → 한국의(Korean)’, ‘호주(Australia) → 호주의(Australian)’처럼 명사(cookie, toys)를 꾸밀 때는 형용사 형태를 사용합니다.'
+                });
+            }
+            if (hasWrong([30])) {
+                prescriptions.push({
+                    tag: '어법 · 과거시제 의문문과 불규칙 동사',
+                    qRefs: [30],
+                    text: '과거에 한 일을 물을 때는 ‘Did you + 동사원형(win)?’, 과거 사실을 말할 때는 과거형(won)을 쓰는 패턴을 꼭 복습해 보세요.'
+                });
+            }
+            if (hasWrong([3, 6, 9, 11, 16, 20]) && prescriptions.length < 2) {
+                prescriptions.push({
+                    tag: '어휘·표현 · 생활 영어 단어',
+                    qRefs: [3, 6, 9, 11, 16, 20].filter(id => allWrongIds.includes(id)),
+                    text: '그림과 문맥 속 감정(happy)·날씨(cold)·사물(shirt, belt, eye) 기초 단어를 플래시카드처럼 반복 확인하면 실수를 없앨 수 있어요.'
+                });
+            }
+
+            if (prescriptions.length === 0) {
+                prescriptions.push({
+                    tag: '심화 도전 · 중학 영어 준비',
+                    qRefs: [],
+                    text: '6학년 핵심 어휘와 문장·어법이 모두 완벽합니다! 이제 짧은 영어 동화책 읽기나 하루 3문장 영어 일기 쓰기에 도전해 보세요.'
+                });
+            }
+
+            return {
+                persona,
+                overview,
+                paceNote,
+                topStrengths,
+                weakDomains,
+                prescriptions: prescriptions.slice(0, 4),
+                dsList
+            };
         }
 
         function buildWordSentence(tokens) {
@@ -2860,22 +3178,162 @@
                             </div>
                         </div>
 
-                        <!-- 영역별 성취도 -->
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            ${Object.entries(evalRes.catStats).map(([cat, st]) => {
-                                const pct = st.total ? Math.round((st.correct / st.total) * 100) : 0;
-                                return `<div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
-                                    <div class="flex items-center justify-between text-xs font-extrabold text-slate-700 mb-1.5">
-                                        <span>${cat}</span>
-                                        <span class="text-indigo-700">${st.correct} / ${st.total} (${pct}%)</span>
-                                    </div>
-                                    <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                                        <div class="h-full bg-indigo-500 rounded-full" style="width:${pct}%"></div>
-                                    </div>
-                                </div>`;
-                            }).join('')}
+                        <!-- 5개 영역 방사그래프 & 영역별 성취도 상세 -->
+                        <div class="rounded-2xl bg-gradient-to-br from-slate-50 to-indigo-50/40 border border-slate-200/90 p-4 sm:p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                <div>
+                                    <h3 class="font-black text-slate-900 text-base flex items-center gap-2">
+                                        <i class="fas fa-chart-pie text-indigo-600"></i>
+                                        <span>5개 영역별 성취도 방사그래프</span>
+                                    </h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">초록 점선은 목표 성취 기준선(80%)입니다.</p>
+                                </div>
+                                <div class="flex items-center gap-3 text-[11px] font-bold text-slate-500">
+                                    <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-indigo-500/40 border-2 border-indigo-600 inline-block"></span> 내 성취도</span>
+                                    <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed border-emerald-500 inline-block"></span> 목표선(80%)</span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                                <div class="md:col-span-5 flex items-center justify-center bg-white rounded-2xl border border-slate-200/80 p-3 shadow-sm">
+                                    ${renderRadarChartSVG(evalRes.domainStats, { size: 320 })}
+                                </div>
+                                <div class="md:col-span-7 space-y-2.5">
+                                    ${DOMAINS.map(d => {
+                                        const st = evalRes.domainStats[d.key];
+                                        const barColor = st.pct >= 80 ? 'bg-emerald-500' : (st.pct >= 60 ? 'bg-amber-400' : 'bg-rose-500');
+                                        const badge = st.pct >= 85
+                                            ? { txt: '탄탄해요', cls: 'bg-emerald-100 text-emerald-800' }
+                                            : (st.pct >= 65
+                                                ? { txt: '좋아요', cls: 'bg-blue-100 text-blue-800' }
+                                                : { txt: '보완 추천', cls: 'bg-rose-100 text-rose-700' });
+                                        return `<div class="rounded-xl bg-white border border-slate-200/80 p-3">
+                                            <div class="flex items-center justify-between gap-2 mb-1">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="w-6 h-6 rounded-lg flex items-center justify-center text-white text-[11px]" style="background:${d.color}">
+                                                        <i class="fas ${d.icon}"></i>
+                                                    </span>
+                                                    <span class="text-xs sm:text-sm font-extrabold text-slate-800">${d.label}</span>
+                                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badge.cls}">${badge.txt}</span>
+                                                </div>
+                                                <span class="text-xs sm:text-sm font-black text-slate-800">${st.correct}/${st.total} <span class="text-indigo-600">(${st.pct}%)</span></span>
+                                            </div>
+                                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                                <div class="h-full ${barColor} rounded-full transition-all" style="width:${st.pct}%"></div>
+                                            </div>
+                                            <div class="text-[11px] text-slate-500 mt-1">${d.desc}</div>
+                                        </div>`;
+                                    }).join('')}
+                                </div>
+                            </div>
                         </div>
                     </div>
+
+                    <!-- 개인별 맞춤형 분석 및 학습 피드백 카드 -->
+                    ${(() => {
+                        const fb = generatePersonalizedFeedback(rec, evalRes);
+                        const teacherMsg = String(rec.teacherFeedback || '').trim();
+                        return `
+                        <div class="glass-card rounded-3xl p-6 sm:p-7 space-y-5">
+                            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200/80">
+                                <div>
+                                    <div class="text-xs font-extrabold text-indigo-600 flex items-center gap-1.5 mb-1">
+                                        <i class="fas fa-sparkles"></i>
+                                        <span>개인별 결과 분석 리포트</span>
+                                    </div>
+                                    <h3 class="text-lg sm:text-xl font-black text-slate-900">
+                                        ${escapeHtml(rec.name)} 학생을 위한 맞춤 피드백
+                                    </h3>
+                                </div>
+                                <span class="px-3.5 py-1.5 rounded-full border text-xs font-black ${fb.persona.color} ${fb.persona.border}">
+                                    ${fb.persona.title}
+                                </span>
+                            </div>
+
+                            ${teacherMsg ? `
+                                <div class="rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 p-4 sm:p-5 space-y-1.5">
+                                    <div class="text-xs font-black text-amber-800 flex items-center gap-1.5">
+                                        <i class="fas fa-envelope-open-text"></i>
+                                        <span>선생님의 개별 피드백</span>
+                                    </div>
+                                    <p class="text-sm sm:text-base font-bold text-slate-800 leading-relaxed whitespace-pre-line">${escapeHtml(teacherMsg)}</p>
+                                </div>
+                            ` : ''}
+
+                            <!-- 종합 진단 -->
+                            <div class="rounded-2xl bg-indigo-50/60 border border-indigo-200/80 p-4 sm:p-5 space-y-2">
+                                <p class="text-sm sm:text-base font-bold text-slate-800 leading-relaxed">${fb.overview}</p>
+                                ${fb.paceNote ? `<p class="text-xs sm:text-sm text-indigo-800 font-semibold flex items-start gap-1.5"><i class="fas fa-stopwatch mt-0.5 shrink-0"></i><span>${fb.paceNote}</span></p>` : ''}
+                            </div>
+
+                            <!-- 강점 vs 보완 영역 -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                                <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4 space-y-2.5">
+                                    <div class="font-black text-emerald-800 text-sm flex items-center gap-1.5">
+                                        <i class="fas fa-thumbs-up"></i>
+                                        <span>잘하고 있는 강점 영역</span>
+                                    </div>
+                                    ${fb.topStrengths.length ? fb.topStrengths.map(d => `
+                                        <div class="rounded-xl bg-white border border-emerald-200/80 p-3">
+                                            <div class="flex items-center justify-between text-xs font-black text-emerald-800 mb-1">
+                                                <span><i class="fas ${d.icon} mr-1"></i>${d.label}</span>
+                                                <span>${d.pct}% (${d.correct}/${d.total})</span>
+                                            </div>
+                                            <p class="text-xs text-slate-600 leading-relaxed">${d.strengthMsg}</p>
+                                        </div>
+                                    `).join('') : `
+                                        <p class="text-xs text-slate-600 leading-relaxed bg-white rounded-xl p-3 border border-emerald-100">
+                                            끝까지 포기하지 않고 모든 문항에 성실히 도전한 점이 가장 큰 강점입니다! 기초 어휘와 철자부터 하나씩 채워 가면 금세 자신감이 붙을 거예요.
+                                        </p>
+                                    `}
+                                </div>
+
+                                <div class="rounded-2xl bg-amber-50/70 border border-amber-200 p-4 space-y-2.5">
+                                    <div class="font-black text-amber-900 text-sm flex items-center gap-1.5">
+                                        <i class="fas fa-seedling"></i>
+                                        <span>더 키우면 좋은 성장 영역</span>
+                                    </div>
+                                    ${fb.weakDomains.length ? fb.weakDomains.map(d => `
+                                        <div class="rounded-xl bg-white border border-amber-200/80 p-3">
+                                            <div class="flex items-center justify-between text-xs font-black text-amber-900 mb-1">
+                                                <span><i class="fas ${d.icon} mr-1"></i>${d.label}</span>
+                                                <span class="text-rose-600">${d.pct}% (${d.correct}/${d.total})</span>
+                                            </div>
+                                            <p class="text-xs text-slate-600 leading-relaxed">${d.improveTip}</p>
+                                        </div>
+                                    `).join('') : `
+                                        <div class="rounded-xl bg-white border border-emerald-200 p-3">
+                                            <div class="text-xs font-black text-emerald-700 mb-1">🎉 모든 영역이 80% 이상 탄탄해요!</div>
+                                            <p class="text-xs text-slate-600 leading-relaxed">5개 영역 모두 고르게 우수한 실력을 갖추고 있습니다. 중학교 영어 대비를 위해 짧은 영어 글쓰기와 원서 읽기에 도전해 보세요!</p>
+                                        </div>
+                                    `}
+                                </div>
+                            </div>
+
+                            <!-- 맞춤 복습 처방전 -->
+                            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-5 space-y-2.5">
+                                <div class="font-black text-slate-800 text-sm flex items-center gap-1.5">
+                                    <i class="fas fa-prescription-bottle-medical text-indigo-600"></i>
+                                    <span>나만의 맞춤 복습 처방전</span>
+                                </div>
+                                <div class="space-y-2">
+                                    ${fb.prescriptions.map((p, idx) => `
+                                        <div class="rounded-xl bg-white border border-slate-200/90 p-3.5 flex items-start gap-3">
+                                            <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                                            <div class="space-y-0.5">
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    <span class="text-xs font-black text-indigo-800">${escapeHtml(p.tag)}</span>
+                                                    ${p.qRefs.length ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200">관련 오답: ${p.qRefs.map(n => n + '번').join(', ')}</span>` : ''}
+                                                </div>
+                                                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${escapeHtml(p.text)}</p>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                        `;
+                    })()}
                 `;
 
                 // 2) 정답 및 해설 섹션
@@ -3244,13 +3702,43 @@
 
             renderStudentDetailModal(rec) {
                 const evalRes = evaluateSubmission(rec.answers || {}, rec.overrides || {});
+                const fb = generatePersonalizedFeedback(rec, evalRes);
                 document.getElementById('detail-modal-title').textContent =
                     `6학년 ${rec.classNum}반 ${rec.studentNum}번 ${rec.name} — ${evalRes.correctCount}/30문항 (${evalRes.score100}점)`;
                 document.getElementById('detail-modal-subtitle').textContent =
                     `소요 시간 ${formatDuration(rec.elapsedSec)} · 제출 시각 ${formatDateTime(rec.createdAtMs)}`;
 
                 const body = document.getElementById('detail-modal-body');
-                body.innerHTML = QUESTIONS.map(q => {
+
+                const analysisHeaderHtml = `
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                        <div class="md:col-span-5 bg-white rounded-xl border border-slate-200 p-2">
+                            ${renderRadarChartSVG(evalRes.domainStats, { size: 280 })}
+                        </div>
+                        <div class="md:col-span-7 space-y-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-black border ${fb.persona.color} ${fb.persona.border}">${fb.persona.title}</span>
+                                <span class="text-xs font-bold text-slate-500">자동 생성 맞춤 피드백 요약</span>
+                            </div>
+                            <p class="text-xs text-slate-700 leading-relaxed bg-white rounded-xl p-3 border border-slate-200">${fb.overview}</p>
+                            <div class="space-y-1.5">
+                                <label class="block text-xs font-extrabold text-amber-800">
+                                    <i class="fas fa-envelope-open-text mr-1"></i>선생님 개별 피드백 (저장 시 학생 결과 화면에 즉시 표시)
+                                </label>
+                                <textarea id="teacher-fb-input" rows="2" placeholder="예: 철자와 어휘가 아주 탄탄하네요! 23·28번 어법만 한 번 더 복습해 봅시다."
+                                          class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500">${escapeHtml(rec.teacherFeedback || '')}</textarea>
+                                <div class="flex justify-end">
+                                    <button onclick="App.saveTeacherFeedback('${rec.id}')"
+                                            class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition">
+                                        <i class="fas fa-paper-plane mr-1"></i>개별 피드백 저장
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                const itemsHtml = QUESTIONS.map(q => {
                     const ok = evalRes.perQuestion[q.id];
                     const hasOv = rec.overrides && typeof rec.overrides[q.id] === 'boolean';
                     const stuAns = formatStudentAnswer(q, (rec.answers || {})[q.id]);
@@ -3261,6 +3749,7 @@
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="w-6 h-6 rounded-full text-xs font-black text-white flex items-center justify-center ${ok ? 'bg-emerald-500' : 'bg-rose-500'}">${ok ? 'O' : 'X'}</span>
                                     <span class="font-extrabold text-slate-900 text-sm">${q.id}번 (${TYPE_LABELS[q.type]})</span>
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-500">${getQuestionDomain(q.id).label}</span>
                                     ${hasOv ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">수동 보정됨</span>' : ''}
                                 </div>
                                 <div class="text-xs text-slate-700">
@@ -3282,6 +3771,17 @@
                         </div>
                     `;
                 }).join('');
+
+                body.innerHTML = analysisHeaderHtml + itemsHtml;
+            },
+
+            async saveTeacherFeedback(recId) {
+                const rec = Cloud.getMergedRecords().find(r => r.id === recId);
+                if (!rec) return;
+                const val = (document.getElementById('teacher-fb-input').value || '').trim();
+                const updated = { ...rec, teacherFeedback: val };
+                await Cloud.saveResult(updated);
+                this.toast(val ? `${rec.name} 학생에게 개별 피드백이 저장되었습니다.` : '개별 피드백을 비웠습니다.', 'success');
             },
 
             async toggleManualOverride(recId, qId) {
@@ -3364,7 +3864,50 @@
 
                 const hardest = [...stats].sort((a, b) => a.rate - b.rate).slice(0, 5);
 
+                // 전체 응시자 5개 영역 평균 계산
+                const avgDomainStats = {};
+                for (const d of DOMAINS) {
+                    const domItems = stats.filter(s => d.qIds.includes(s.q.id));
+                    const sumCorrect = domItems.reduce((acc, s) => acc + s.correct, 0);
+                    const sumTotal = domItems.reduce((acc, s) => acc + s.total, 0);
+                    avgDomainStats[d.key] = {
+                        key: d.key,
+                        label: d.label,
+                        correct: sumCorrect,
+                        total: sumTotal,
+                        pct: sumTotal ? Math.round((sumCorrect / sumTotal) * 100) : 0
+                    };
+                }
+
                 container.innerHTML = `
+                    <!-- 학급 전체 5개 영역 평균 방사그래프 -->
+                    <div class="rounded-2xl bg-gradient-to-br from-indigo-50/60 to-sky-50/50 border border-indigo-200/80 p-4 sm:p-5">
+                        <div class="font-extrabold text-indigo-900 text-sm flex items-center gap-2 mb-3">
+                            <i class="fas fa-chart-pie text-indigo-600"></i>
+                            <span>전체 응시자(${totalN}명) 5개 영역 평균 성취도 방사그래프</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                            <div class="md:col-span-5 bg-white rounded-2xl border border-indigo-100 p-3">
+                                ${renderRadarChartSVG(avgDomainStats, { size: 300, fillColor: 'rgba(14, 165, 233, 0.24)', strokeColor: '#0284c7' })}
+                            </div>
+                            <div class="md:col-span-7 space-y-2">
+                                ${DOMAINS.map(d => {
+                                    const st = avgDomainStats[d.key];
+                                    const barColor = st.pct >= 80 ? 'bg-emerald-500' : (st.pct >= 60 ? 'bg-amber-400' : 'bg-rose-500');
+                                    return `<div class="rounded-xl bg-white border border-slate-200 p-3">
+                                        <div class="flex items-center justify-between text-xs font-extrabold mb-1">
+                                            <span class="text-slate-800"><i class="fas ${d.icon} mr-1.5" style="color:${d.color}"></i>${d.label} (${d.qIds.length}문항)</span>
+                                            <span class="text-indigo-700 font-black">평균 ${st.pct}%</span>
+                                        </div>
+                                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full ${barColor} rounded-full" style="width:${st.pct}%"></div>
+                                        </div>
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="rounded-2xl bg-rose-50 border border-rose-200 p-4 space-y-2.5">
                         <div class="font-extrabold text-rose-800 text-sm flex items-center gap-2">
                             <i class="fas fa-fire"></i>
@@ -3462,6 +4005,8 @@
 
                 const header = [
                     '반', '번호', '이름', '맞힌문항(30)', '100점환산', '소요시간', '제출시각',
+                    ...DOMAINS.map(d => `${d.label}(%)`),
+                    '교사개별피드백',
                     ...QUESTIONS.map(q => `${q.id}번(O/X)`),
                     ...QUESTIONS.map(q => `${q.id}번(학생답안)`)
                 ];
@@ -3477,6 +4022,8 @@
                         ev.score100,
                         formatDuration(r.elapsedSec),
                         formatDateTime(r.createdAtMs),
+                        ...DOMAINS.map(d => ev.domainStats[d.key].pct),
+                        r.teacherFeedback || '',
                         ...QUESTIONS.map(q => ev.perQuestion[q.id] ? 'O' : 'X'),
                         ...QUESTIONS.map(q => formatStudentAnswer(q, (r.answers || {})[q.id]))
                     ]);
