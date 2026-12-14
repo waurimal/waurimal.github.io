@@ -141,6 +141,17 @@
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        dialog.modern-dialog:modal {
+            overscroll-behavior: contain;
+        }
+        dialog.modern-dialog::backdrop {
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            overflow: hidden;
+            overscroll-behavior: contain;
+        }
     </style>
 </head>
 <body class="flex flex-col min-h-screen">
@@ -811,15 +822,23 @@
     <!-- 교사용 학생 상세 답안지 & 수동 채점 보정 모달 -->
     <div id="student-detail-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
         <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-slide-in overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-                <div>
-                    <h3 id="detail-modal-title" class="font-black text-slate-900 text-base sm:text-lg">학생 답안지 상세</h3>
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
+                <div class="min-w-0">
+                    <h3 id="detail-modal-title" class="font-black text-slate-900 text-base sm:text-lg truncate">학생 답안지 상세</h3>
                     <p id="detail-modal-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
                 </div>
-                <button onclick="App.closeModal('student-detail-modal')"
-                        class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center">
-                    <i class="fas fa-times"></i>
-                </button>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="App.openEditStudentModal(App.activeDetailRecordId)"
+                            class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-extrabold transition flex items-center gap-1.5">
+                        <i class="fas fa-user-pen"></i>
+                        <span>반·번호·이름 수정</span>
+                    </button>
+                    <button type="button" onclick="App.closeModal('student-detail-modal')"
+                            class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center"
+                            aria-label="닫기">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
             </div>
             <div id="detail-modal-body" class="p-5 overflow-y-auto space-y-3 flex-1">
                 <!-- JS 렌더링 -->
@@ -834,6 +853,71 @@
             </div>
         </div>
     </div>
+
+    <!-- 교사용 학생 정보(반·번호·이름) 수정 모달 (네이티브 dialog) -->
+    <dialog id="edit-student-modal" closedby="any" aria-labelledby="edit-student-modal-title"
+            class="modern-dialog p-0 m-auto rounded-3xl max-w-md w-[calc(100%-2rem)] bg-white shadow-2xl border border-slate-200 overflow-hidden">
+        <form id="edit-student-form" onsubmit="App.saveEditStudentInfo(event)" class="p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-10 h-10 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center text-base shrink-0">
+                        <i class="fas fa-user-pen"></i>
+                    </span>
+                    <div>
+                        <h1 id="edit-student-modal-title" class="font-black text-slate-900 text-base sm:text-lg leading-tight">학생 정보 수정</h1>
+                        <p id="edit-stu-current" class="text-xs text-slate-500 mt-0.5"></p>
+                    </div>
+                </div>
+                <button type="button" onclick="App.closeEditStudentModal()" aria-label="닫기"
+                        class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 flex items-center justify-center transition">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="edit-stu-class" class="block text-xs font-bold text-slate-600 mb-1.5">반</label>
+                    <select id="edit-stu-class" required
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-bold text-slate-800 bg-white transition">
+                        <option value="1">6학년 1반</option>
+                        <option value="2">6학년 2반</option>
+                        <option value="3">6학년 3반</option>
+                        <option value="4">6학년 4반</option>
+                        <option value="5">6학년 5반</option>
+                        <option value="6">6학년 6반</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="edit-stu-num" class="block text-xs font-bold text-slate-600 mb-1.5">출석 번호</label>
+                    <input id="edit-stu-num" type="number" min="1" max="40" required placeholder="1~40"
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-bold text-slate-800 transition">
+                </div>
+            </div>
+
+            <div>
+                <label for="edit-stu-name" class="block text-xs font-bold text-slate-600 mb-1.5">이름</label>
+                <input id="edit-stu-name" type="text" maxlength="15" required placeholder="학생 이름 입력" autofocus
+                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-bold text-slate-800 transition">
+            </div>
+
+            <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 leading-relaxed">
+                <i class="fas fa-circle-info text-sky-500 mr-1"></i>
+                수정 후 저장하면 성적표, 학생 결과 조회, CSV 성적표에 즉시 반영됩니다.
+            </p>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button type="button" onclick="App.closeEditStudentModal()"
+                        class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">
+                    취소
+                </button>
+                <button id="btn-save-student-info" type="submit"
+                        class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition flex items-center gap-1.5">
+                    <i class="fas fa-check"></i>
+                    <span>수정 저장</span>
+                </button>
+            </div>
+        </form>
+    </dialog>
 
     <!-- 이미지 확대 모달 -->
     <div id="img-zoom-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="App.closeModal('img-zoom-modal')">
@@ -1956,6 +2040,11 @@
                 const updated = [record, ...localList.filter(r => r.id !== record.id)].slice(0, 400);
                 try { localStorage.setItem(STORAGE_RESULTS_KEY, JSON.stringify(updated)); } catch (e) {}
 
+                const existingIdx = this.records.findIndex(r => r.id === record.id);
+                if (existingIdx >= 0) {
+                    this.records[existingIdx] = record;
+                }
+
                 const colRef = this.getCollectionRef();
                 if (this.connected && colRef) {
                     try {
@@ -2039,6 +2128,7 @@
             teacherTab: 'students',
             teacherClassFilter: 'all',
             activeDetailRecordId: null,
+            editingStudentRecordId: null,
             isSubmitting: false,
 
             init() {
@@ -2048,6 +2138,26 @@
                 Cloud.init();
                 this.applyConfigToUI();
                 this.bindKeyboardShortcuts();
+                this.initDialogLightDismiss();
+            },
+
+            initDialogLightDismiss() {
+                const editDialog = document.getElementById('edit-student-modal');
+                if (editDialog) {
+                    editDialog.addEventListener('close', () => {
+                        this.editingStudentRecordId = null;
+                    });
+                }
+                if ('closedBy' in HTMLDialogElement.prototype) return;
+                const outside = (e, dialog) => {
+                    const r = dialog.getBoundingClientRect();
+                    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+                };
+                for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+                    let pressedOutside = false;
+                    dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
+                    dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+                }
             },
 
             bindKeyboardShortcuts() {
@@ -2136,6 +2246,9 @@
             closeModal(id) {
                 const el = document.getElementById(id);
                 if (el) el.classList.add('hidden');
+                if (id === 'student-detail-modal') {
+                    this.activeDetailRecordId = null;
+                }
             },
 
             zoomImage(qIdOrSrc) {
@@ -3763,11 +3876,16 @@
                         <td class="py-3 px-3 text-slate-500 font-semibold">${formatDuration(r.elapsedSec)}</td>
                         <td class="py-3 px-3 text-slate-500 text-xs">${formatDateTime(r.createdAtMs)}</td>
                         <td class="py-3 px-3 text-right space-x-1 whitespace-nowrap">
+                            <button onclick="App.openEditStudentModal('${r.id}')"
+                                    class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-extrabold"
+                                    title="반·번호·이름 수정">
+                                <i class="fas fa-pen text-[10px] mr-0.5"></i>정보 수정
+                            </button>
                             <button onclick="App.openStudentDetail('${r.id}')"
                                     class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold">
                                 답안지·채점
                             </button>
-                            <button onclick="App.deleteStudentRecord('${r.id}', '${escapeHtml(r.name)}')"
+                            <button onclick="App.deleteStudentRecord('${r.id}')"
                                     class="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
                                 삭제
                             </button>
@@ -3928,8 +4046,112 @@
                 this.toast(`${qId}번 문항 채점이 ${nextOk ? '정답(O)' : '오답(X)'}으로 보정되었습니다.`, 'success');
             },
 
+            // ── 교사용 학생 반·번호·이름 수정 ──
+            openEditStudentModal(recId) {
+                const rec = Cloud.getMergedRecords().find(r => r.id === recId);
+                if (!rec) return;
+                this.editingStudentRecordId = recId;
+                document.getElementById('edit-stu-current').textContent =
+                    `현재: 6학년 ${rec.classNum}반 ${rec.studentNum}번 ${rec.name}`;
+                document.getElementById('edit-stu-class').value = String(rec.classNum || 1);
+                document.getElementById('edit-stu-num').value = String(rec.studentNum || '');
+                document.getElementById('edit-stu-name').value = String(rec.name || '');
+
+                const dialog = document.getElementById('edit-student-modal');
+                if (dialog && typeof dialog.showModal === 'function') {
+                    if (!dialog.open) dialog.showModal();
+                    const nameInput = document.getElementById('edit-stu-name');
+                    if (nameInput) {
+                        nameInput.focus();
+                        nameInput.select();
+                    }
+                }
+            },
+
+            closeEditStudentModal() {
+                const dialog = document.getElementById('edit-student-modal');
+                if (dialog && dialog.open) dialog.close();
+                this.editingStudentRecordId = null;
+            },
+
+            async saveEditStudentInfo(e) {
+                if (e) e.preventDefault();
+                const recId = this.editingStudentRecordId;
+                const rec = Cloud.getMergedRecords().find(r => r.id === recId);
+                if (!rec) {
+                    this.closeEditStudentModal();
+                    return;
+                }
+
+                const cls = parseInt(document.getElementById('edit-stu-class').value, 10);
+                const num = parseInt(document.getElementById('edit-stu-num').value, 10);
+                const nameVal = (document.getElementById('edit-stu-name').value || '').trim();
+
+                if (!cls || cls < 1 || cls > 6) {
+                    this.toast('반(1~6반)을 정확히 선택해 주세요.', 'warn');
+                    document.getElementById('edit-stu-class').focus();
+                    return;
+                }
+                if (!num || num < 1 || num > 40) {
+                    this.toast('출석 번호(1~40)를 정확히 입력해 주세요.', 'warn');
+                    document.getElementById('edit-stu-num').focus();
+                    return;
+                }
+                if (!nameVal) {
+                    this.toast('이름을 입력해 주세요.', 'warn');
+                    document.getElementById('edit-stu-name').focus();
+                    return;
+                }
+
+                if (Number(rec.classNum) === cls && Number(rec.studentNum) === num && String(rec.name || '').trim() === nameVal) {
+                    this.closeEditStudentModal();
+                    this.toast('변경된 내용이 없습니다.', 'info');
+                    return;
+                }
+
+                const saveBtn = document.getElementById('btn-save-student-info');
+                if (saveBtn) saveBtn.disabled = true;
+
+                try {
+                    const hasDuplicate = Cloud.getMergedRecords().some(r =>
+                        r.id !== rec.id &&
+                        Number(r.classNum) === cls &&
+                        Number(r.studentNum) === num &&
+                        String(r.name || '').trim() === nameVal
+                    );
+
+                    const updated = {
+                        ...rec,
+                        classNum: cls,
+                        studentNum: num,
+                        name: nameVal
+                    };
+
+                    await Cloud.saveResult(updated);
+
+                    if (this.activeRecord && this.activeRecord.id === rec.id) {
+                        this.activeRecord = updated;
+                    }
+                    this.renderTeacherDashboard();
+                    if (this.activeDetailRecordId === rec.id) {
+                        this.renderStudentDetailModal(updated);
+                    }
+
+                    this.closeEditStudentModal();
+                    if (hasDuplicate) {
+                        this.toast(`6학년 ${cls}반 ${num}번 ${nameVal}(으)로 수정되었습니다. (동일 정보의 다른 기록이 존재합니다)`, 'warn');
+                    } else {
+                        this.toast(`6학년 ${cls}반 ${num}번 ${nameVal} 학생 정보가 수정되었습니다.`, 'success');
+                    }
+                } finally {
+                    if (saveBtn) saveBtn.disabled = false;
+                }
+            },
+
             async deleteStudentRecord(recId, name) {
-                if (!confirm(`${name} 학생의 평가 제출 기록을 삭제하시겠습니까?`)) return;
+                const rec = Cloud.getMergedRecords().find(r => r.id === recId);
+                const targetName = name || (rec && rec.name) || '해당';
+                if (!confirm(`${targetName} 학생의 평가 제출 기록을 삭제하시겠습니까?`)) return;
                 await Cloud.deleteResult(recId);
                 this.toast('제출 기록을 삭제했습니다.', 'info');
             },
