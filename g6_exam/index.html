@@ -1,0 +1,3510 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>이의초등학교 6학년 영어 총괄평가 - 온라인 평가</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Pretendard Web Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- canvas-confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+    <!-- Firebase SDK (v10 compat) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
+
+    <!-- Waurimal Common Config -->
+    <script src="../common/firebase-config.js"></script>
+
+    <style>
+        * {
+            font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            box-sizing: border-box;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #eef2ff 100%);
+            min-height: 100vh;
+            color: #0f172a;
+            margin: 0;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.92);
+            box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.08), 0 4px 12px -4px rgba(59, 130, 246, 0.06);
+        }
+
+        .eng-passage {
+            font-family: "Pretendard Variable", Pretendard, "Segoe UI", Roboto, sans-serif;
+            line-height: 1.85;
+            letter-spacing: 0.005em;
+        }
+
+        .choice-btn {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        .choice-btn:hover {
+            transform: translateY(-1px);
+            border-color: #6366f1;
+            background-color: #eef2ff;
+        }
+        .choice-btn.selected {
+            border-color: #4f46e5 !important;
+            background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%) !important;
+            color: #ffffff !important;
+            box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.45);
+        }
+        .choice-btn.selected .choice-circle {
+            background: rgba(255, 255, 255, 0.24) !important;
+            color: #ffffff !important;
+            border-color: rgba(255, 255, 255, 0.5) !important;
+        }
+
+        .tile-btn {
+            transition: all 0.14s ease;
+            user-select: none;
+        }
+        .tile-btn:not(:disabled):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px -4px rgba(79, 70, 229, 0.28);
+        }
+        .tile-btn:disabled {
+            opacity: 0.32;
+            transform: scale(0.94);
+            cursor: not-allowed;
+        }
+
+        .omr-btn {
+            transition: all 0.12s ease;
+        }
+        .omr-btn:hover {
+            transform: scale(1.06);
+        }
+
+        .underlined-word {
+            text-decoration: underline;
+            text-decoration-thickness: 2px;
+            text-underline-offset: 4px;
+            text-decoration-color: #4f46e5;
+            font-weight: 700;
+        }
+
+        .clickable-err-word {
+            display: inline-block;
+            padding: 1px 5px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+        .clickable-err-word:hover {
+            background-color: #fee2e2;
+            color: #b91c1c;
+        }
+        .clickable-err-word.picked {
+            background-color: #fecaca;
+            color: #991b1b;
+            font-weight: 800;
+            text-decoration: line-through;
+        }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-in {
+            animation: fadeSlideIn 0.2s ease-out;
+        }
+
+        @media print {
+            header, footer, .no-print { display: none !important; }
+            body { background: #ffffff !important; }
+            .glass-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+            main { max-width: 100% !important; padding: 0 !important; }
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- 상단 네비게이션 -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <header class="sticky top-0 z-40 bg-white/92 backdrop-blur-md border-b border-slate-200/80 shadow-sm no-print">
+        <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <button onclick="App.goHome()" class="flex items-center gap-2.5 text-left group">
+                    <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center text-base shadow-md group-hover:scale-105 transition">
+                        <i class="fas fa-file-signature"></i>
+                    </span>
+                    <div>
+                        <div class="font-extrabold text-slate-900 text-sm sm:text-base leading-tight tracking-tight">이의초 6학년 영어 총괄평가</div>
+                        <div class="text-[11px] text-slate-500 font-medium hidden sm:block">온라인 종합 평가 · 30문항 자동 채점 &amp; 분석</div>
+                    </div>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- 평가 방 코드 배지 -->
+                <button onclick="App.openRoomModal()"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition"
+                        title="평가 방 코드 변경">
+                    <span id="cloud-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span>방: <strong id="room-badge-text">2026-6G</strong></span>
+                    <i class="fas fa-pen text-[10px] opacity-70"></i>
+                </button>
+
+                <button onclick="App.showView('lookup')" id="nav-btn-lookup"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                    <i class="fas fa-search"></i>
+                    <span>결과 조회</span>
+                </button>
+
+                <button onclick="App.openTeacherAuth()" id="nav-btn-teacher"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                    <i class="fas fa-lock text-[11px]" id="teacher-lock-icon"></i>
+                    <span>교사 모드</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- 메인 컨테이너 -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ────────────────────────────────────────────────────────── -->
+        <!-- 1. 시작(홈) 뷰 -->
+        <!-- ────────────────────────────────────────────────────────── -->
+        <section id="view-home" class="animate-slide-in">
+            <div class="max-w-3xl mx-auto space-y-5">
+                <!-- 히어로 카드 -->
+                <div class="glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+                    <div class="absolute -top-12 -right-12 w-44 h-44 bg-indigo-100/70 rounded-full blur-2xl pointer-events-none"></div>
+                    <div class="absolute -bottom-12 -left-12 w-44 h-44 bg-sky-100/70 rounded-full blur-2xl pointer-events-none"></div>
+
+                    <div class="relative z-10">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold mb-3">
+                            <i class="fas fa-school"></i>
+                            <span>이의초등학교 6학년 영어</span>
+                        </div>
+                        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-2">
+                            6학년 영어 총괄평가
+                        </h1>
+                        <p class="text-sm sm:text-base text-slate-600 leading-relaxed mb-5">
+                            6학년 영어 핵심 어휘, 읽기 이해, 문장 쓰기 및 어법을 종합적으로 확인하는 <strong>총 30문항</strong> 온라인 평가입니다.
+                            차분하게 문제를 읽고 끝까지 최선을 다해 풀어 보세요!
+                        </p>
+
+                        <!-- 평가 정보 칩 -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6">
+                            <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-center">
+                                <div class="text-[11px] font-bold text-slate-500">문항 수</div>
+                                <div class="text-base font-black text-indigo-700 mt-0.5">총 30문항</div>
+                            </div>
+                            <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-center">
+                                <div class="text-[11px] font-bold text-slate-500">제한 시간</div>
+                                <div id="home-timelimit-text" class="text-base font-black text-slate-800 mt-0.5">제한 없음</div>
+                            </div>
+                            <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-center">
+                                <div class="text-[11px] font-bold text-slate-500">자동 저장</div>
+                                <div class="text-base font-black text-emerald-700 mt-0.5">실시간 저장</div>
+                            </div>
+                            <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-center">
+                                <div class="text-[11px] font-bold text-slate-500">평가 상태</div>
+                                <div id="home-status-text" class="text-base font-black text-emerald-600 mt-0.5">응시 가능</div>
+                            </div>
+                        </div>
+
+                        <!-- 평가 잠금 안내 배너 -->
+                        <div id="home-locked-banner" class="hidden mb-5 rounded-2xl bg-rose-50 border border-rose-200 p-4 flex items-start gap-3">
+                            <i class="fas fa-lock text-rose-500 text-lg mt-0.5"></i>
+                            <div>
+                                <div class="font-extrabold text-rose-800 text-sm">현재 평가 응시가 마감(잠금)되어 있습니다.</div>
+                                <div class="text-xs text-rose-700 mt-0.5">선생님께서 평가를 열어 주시면 바로 시작할 수 있습니다. 이미 제출한 학생은 상단의 [결과 조회]를 이용해 주세요.</div>
+                            </div>
+                        </div>
+
+                        <!-- 이어서 풀기 배너 -->
+                        <div id="home-resume-banner" class="hidden mb-5 rounded-2xl bg-amber-50 border border-amber-300 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-start gap-3">
+                                <i class="fas fa-rotate-right text-amber-600 text-lg mt-0.5"></i>
+                                <div>
+                                    <div class="font-extrabold text-amber-900 text-sm">작성 중인 답안지가 있습니다!</div>
+                                    <div id="home-resume-detail" class="text-xs text-amber-800 mt-0.5"></div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button onclick="App.resumeDraft()"
+                                        class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition">
+                                    이어서 풀기
+                                </button>
+                                <button onclick="App.discardDraft()"
+                                        class="px-3 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold transition">
+                                    초기화
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 학생 정보 입력 폼 -->
+                        <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-4">
+                            <div class="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+                                <i class="fas fa-user-graduate text-indigo-600"></i>
+                                <span>응시자 정보 입력</span>
+                            </div>
+
+                            <!-- 반 선택 -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1.5">학년 / 반</label>
+                                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2" id="class-picker">
+                                    <!-- JS 렌더링 -->
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label for="input-student-num" class="block text-xs font-bold text-slate-600 mb-1.5">출석 번호</label>
+                                    <input id="input-student-num" type="number" min="1" max="40" placeholder="예: 12"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-bold text-slate-800 transition">
+                                </div>
+                                <div>
+                                    <label for="input-student-name" class="block text-xs font-bold text-slate-600 mb-1.5">이름</label>
+                                    <input id="input-student-name" type="text" maxlength="15" placeholder="예: 김민준"
+                                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-bold text-slate-800 transition">
+                                </div>
+                            </div>
+
+                            <button id="btn-start-exam" onclick="App.startExam()"
+                                    class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-black text-base shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2">
+                                <span>평가 시작하기</span>
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 응시 유의사항 -->
+                <div class="glass-card rounded-2xl p-5">
+                    <h2 class="font-extrabold text-slate-800 text-sm mb-2.5 flex items-center gap-2">
+                        <i class="fas fa-circle-info text-blue-500"></i>
+                        <span>응시 전 안내사항</span>
+                    </h2>
+                    <ul class="text-xs sm:text-sm text-slate-600 space-y-1.5 list-disc pl-5 leading-relaxed">
+                        <li><strong>철자 배열 / 단어 배열</strong> 문항은 블록을 클릭해서 순서대로 조립하거나, 입력 칸에 직접 타자로 써도 됩니다.</li>
+                        <li><strong>문항 5번</strong>처럼 <strong>"모두 고르세요"</strong>라고 적힌 문제는 정답을 여러 개 선택해야 합니다.</li>
+                        <li>확신이 없는 문제는 <strong>[다시 보기]</strong>를 눌러 표시해 두고, 오른쪽(또는 아래쪽) 답안지 번호표를 눌러 언제든 돌아올 수 있습니다.</li>
+                        <li>30번까지 모두 푼 뒤 <strong>[최종 제출하기]</strong> 버튼을 눌러야 선생님께 답안지가 제출됩니다.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- ────────────────────────────────────────────────────────── -->
+        <!-- 2. 시험 응시 뷰 -->
+        <!-- ────────────────────────────────────────────────────────── -->
+        <section id="view-exam" class="hidden animate-slide-in">
+            <!-- 상단 진행 바 -->
+            <div class="glass-card rounded-2xl p-3.5 sm:p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-extrabold" id="exam-student-badge">
+                        6학년 1반 1번 홍길동
+                    </span>
+                    <span class="text-xs sm:text-sm font-extrabold text-slate-700">
+                        완료 <span id="exam-answered-count" class="text-indigo-600">0</span> / 30
+                    </span>
+                </div>
+
+                <div class="flex-1 min-w-[140px] max-w-xs hidden md:block">
+                    <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="exam-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-blue-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <div id="exam-timer-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold">
+                        <i class="fas fa-clock text-indigo-500"></i>
+                        <span id="exam-timer-text">00:00</span>
+                    </div>
+                    <button onclick="App.openSubmitModal()"
+                            class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
+                        <i class="fas fa-paper-plane"></i>
+                        <span>제출하기</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 본문 2컬럼 (좌: 문항 카드, 우: OMR 네비게이터) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- 좌측 문항 카드 -->
+                <div class="lg:col-span-8 space-y-4">
+                    <div id="question-card" class="glass-card rounded-3xl p-5 sm:p-7 min-h-[420px] flex flex-col justify-between">
+                        <!-- JS 렌더링 -->
+                    </div>
+
+                    <!-- 이전 / 다시 보기 / 다음 버튼 -->
+                    <div class="flex items-center justify-between gap-2">
+                        <button id="btn-prev-q" onclick="App.prevQuestion()"
+                                class="px-4 sm:px-5 py-3 rounded-2xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-extrabold text-sm shadow-sm transition flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                            <i class="fas fa-chevron-left"></i>
+                            <span>이전 문항</span>
+                        </button>
+
+                        <button id="btn-flag-q" onclick="App.toggleFlagCurrent()"
+                                class="px-4 py-3 rounded-2xl bg-white hover:bg-amber-50 text-slate-600 border border-slate-200 font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+                            <i class="far fa-bookmark"></i>
+                            <span>다시 보기</span>
+                        </button>
+
+                        <button id="btn-next-q" onclick="App.nextQuestion()"
+                                class="px-4 sm:px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-500/20 transition flex items-center gap-2">
+                            <span id="btn-next-label">다음 문항</span>
+                            <i class="fas fa-chevron-right" id="btn-next-icon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 우측 OMR 답안지 패널 -->
+                <aside class="lg:col-span-4 glass-card rounded-3xl p-5 lg:sticky lg:top-20">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fas fa-table-cells text-indigo-600"></i>
+                            <span>OMR 답안지 (30문항)</span>
+                        </h3>
+                        <span class="text-[11px] font-bold text-slate-500" id="omr-summary-text">0/30 작성</span>
+                    </div>
+
+                    <div id="omr-grid" class="grid grid-cols-6 sm:grid-cols-10 lg:grid-cols-5 gap-2 mb-4">
+                        <!-- JS 렌더링 -->
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 font-semibold border-t border-slate-200 pt-3 mb-4">
+                        <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> 작성 완료</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-white border border-slate-300 inline-block"></span> 미작성</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> 다시 보기</span>
+                    </div>
+
+                    <button onclick="App.openSubmitModal()"
+                            class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2">
+                        <i class="fas fa-check-double"></i>
+                        <span>답안지 최종 제출하기</span>
+                    </button>
+                </aside>
+            </div>
+        </section>
+
+        <!-- ────────────────────────────────────────────────────────── -->
+        <!-- 3. 제출 완료 & 결과/해설 뷰 -->
+        <!-- ────────────────────────────────────────────────────────── -->
+        <section id="view-result" class="hidden animate-slide-in">
+            <div id="result-container" class="max-w-4xl mx-auto space-y-5">
+                <!-- JS 렌더링 -->
+            </div>
+        </section>
+
+        <!-- ────────────────────────────────────────────────────────── -->
+        <!-- 4. 학생 결과 조회 뷰 -->
+        <!-- ────────────────────────────────────────────────────────── -->
+        <section id="view-lookup" class="hidden animate-slide-in">
+            <div class="max-w-xl mx-auto glass-card rounded-3xl p-6 sm:p-8 space-y-5">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-black text-slate-900">내 평가 결과 조회</h2>
+                        <p class="text-xs text-slate-500 mt-1">제출할 때 입력한 반, 번호, 이름을 정확히 입력해 주세요.</p>
+                    </div>
+                    <button onclick="App.goHome()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                        홈으로
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">반</label>
+                        <select id="lookup-class" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 outline-none focus:border-indigo-500">
+                            <option value="1">6학년 1반</option>
+                            <option value="2">6학년 2반</option>
+                            <option value="3">6학년 3반</option>
+                            <option value="4">6학년 4반</option>
+                            <option value="5">6학년 5반</option>
+                            <option value="6">6학년 6반</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">번호</label>
+                        <input id="lookup-num" type="number" min="1" max="40" placeholder="예: 12"
+                               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">이름</label>
+                        <input id="lookup-name" type="text" placeholder="예: 김민준"
+                               onkeydown="if(event.key==='Enter') App.lookupResult()"
+                               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <button onclick="App.lookupResult()"
+                        class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fas fa-search"></i>
+                    <span>결과 찾기</span>
+                </button>
+
+                <div id="lookup-message" class="hidden text-center text-sm font-bold rounded-xl p-3"></div>
+            </div>
+        </section>
+
+        <!-- ────────────────────────────────────────────────────────── -->
+        <!-- 5. 교사 대시보드 뷰 -->
+        <!-- ────────────────────────────────────────────────────────── -->
+        <section id="view-teacher" class="hidden animate-slide-in space-y-5">
+            <!-- 상단 헤더 & 방 제어 -->
+            <div class="glass-card rounded-3xl p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold mb-1">
+                            <i class="fas fa-chalkboard-user"></i>
+                            <span>교사 전용 대시보드</span>
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-black text-slate-900">6학년 총괄평가 실시간 관리</h2>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="App.copyInviteLink()"
+                                class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold transition flex items-center gap-1.5">
+                            <i class="fas fa-link"></i>
+                            <span>학생 링크 복사</span>
+                        </button>
+                        <button onclick="App.openQrModal()"
+                                class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-extrabold transition flex items-center gap-1.5">
+                            <i class="fas fa-qrcode"></i>
+                            <span>QR 코드</span>
+                        </button>
+                        <button onclick="App.openPwChangeModal()"
+                                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+                            <i class="fas fa-key"></i>
+                            <span>비번 변경</span>
+                        </button>
+                        <button onclick="App.logoutTeacher()"
+                                class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+                            잠금
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 실시간 시험 제어 패널 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50 rounded-2xl p-4 border border-slate-200/80">
+                    <label class="flex items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-2.5 border border-slate-200 cursor-pointer">
+                        <div>
+                            <div class="text-xs font-extrabold text-slate-800">응시 열림</div>
+                            <div class="text-[10px] text-slate-500">끄면 새 응시 차단</div>
+                        </div>
+                        <input type="checkbox" id="cfg-exam-open" onchange="App.saveRoomConfigFromUI()" class="w-5 h-5 accent-indigo-600 cursor-pointer">
+                    </label>
+
+                    <label class="flex items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-2.5 border border-slate-200 cursor-pointer">
+                        <div>
+                            <div class="text-xs font-extrabold text-slate-800">즉시 점수 공개</div>
+                            <div class="text-[10px] text-slate-500">제출 후 점수 표시</div>
+                        </div>
+                        <input type="checkbox" id="cfg-show-score" onchange="App.saveRoomConfigFromUI()" class="w-5 h-5 accent-indigo-600 cursor-pointer">
+                    </label>
+
+                    <label class="flex items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-2.5 border border-slate-200 cursor-pointer">
+                        <div>
+                            <div class="text-xs font-extrabold text-slate-800">정답·해설 공개</div>
+                            <div class="text-[10px] text-slate-500">문항별 O/X·해설</div>
+                        </div>
+                        <input type="checkbox" id="cfg-show-answers" onchange="App.saveRoomConfigFromUI()" class="w-5 h-5 accent-indigo-600 cursor-pointer">
+                    </label>
+
+                    <label class="flex items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-2.5 border border-slate-200 cursor-pointer">
+                        <div>
+                            <div class="text-xs font-extrabold text-slate-800">재응시 허용</div>
+                            <div class="text-[10px] text-slate-500">끄면 1인 1회 제한</div>
+                        </div>
+                        <input type="checkbox" id="cfg-allow-retake" onchange="App.saveRoomConfigFromUI()" class="w-5 h-5 accent-indigo-600 cursor-pointer">
+                    </label>
+
+                    <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-2.5 border border-slate-200">
+                        <div class="text-xs font-extrabold text-slate-800">제한 시간</div>
+                        <select id="cfg-time-limit" onchange="App.saveRoomConfigFromUI()"
+                                class="text-xs font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-2 py-1 outline-none">
+                            <option value="0">제한 없음</option>
+                            <option value="20">20분</option>
+                            <option value="30">30분</option>
+                            <option value="40">40분</option>
+                            <option value="45">45분</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPI 통계 카드 -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="teacher-kpi-cards">
+                <!-- JS 렌더링 -->
+            </div>
+
+            <!-- 교사 탭 네비게이션 -->
+            <div class="glass-card rounded-3xl p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 mb-5">
+                    <div class="flex items-center gap-2">
+                        <button onclick="App.setTeacherTab('students')" id="tab-btn-students"
+                                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition">
+                            <i class="fas fa-users mr-1"></i> 학생별 성적표
+                        </button>
+                        <button onclick="App.setTeacherTab('items')" id="tab-btn-items"
+                                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition">
+                            <i class="fas fa-chart-bar mr-1"></i> 문항별 정답률 분석
+                        </button>
+                        <button onclick="App.setTeacherTab('preview')" id="tab-btn-preview"
+                                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition">
+                            <i class="fas fa-book-open mr-1"></i> 시험지 · 정답표
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="App.exportCSV()"
+                                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
+                            <i class="fas fa-file-excel"></i>
+                            <span>성적표 CSV</span>
+                        </button>
+                        <button onclick="App.exportItemStatsCSV()"
+                                class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5">
+                            <i class="fas fa-chart-pie"></i>
+                            <span>문항분석 CSV</span>
+                        </button>
+                        <button onclick="App.clearRoomRecords()"
+                                class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+                            <i class="fas fa-trash-alt mr-1"></i>전체 초기화
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 탭 1: 학생별 성적표 -->
+                <div id="teacher-tab-students" class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-1.5" id="teacher-class-filters">
+                            <!-- JS 렌더링 -->
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input id="teacher-search" type="text" placeholder="이름 검색..." oninput="App.renderTeacherStudents()"
+                                   class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold outline-none focus:border-indigo-500 w-32 sm:w-40">
+                            <select id="teacher-sort" onchange="App.renderTeacherStudents()"
+                                    class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 outline-none">
+                                <option value="class_num">반·번호순</option>
+                                <option value="score_desc">점수 높은순</option>
+                                <option value="score_asc">점수 낮은순</option>
+                                <option value="recent">최근 제출순</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead class="bg-slate-100 text-slate-600 font-extrabold">
+                                <tr>
+                                    <th class="py-3 px-3">반</th>
+                                    <th class="py-3 px-3">번호</th>
+                                    <th class="py-3 px-3">이름</th>
+                                    <th class="py-3 px-3">정답 수</th>
+                                    <th class="py-3 px-3">환산 점수</th>
+                                    <th class="py-3 px-3">소요 시간</th>
+                                    <th class="py-3 px-3">제출 시각</th>
+                                    <th class="py-3 px-3 text-right">관리</th>
+                                </tr>
+                            </thead>
+                            <tbody id="teacher-students-tbody" class="divide-y divide-slate-100 bg-white">
+                                <!-- JS 렌더링 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 탭 2: 문항별 정답률 분석 -->
+                <div id="teacher-tab-items" class="hidden space-y-5">
+                    <div id="teacher-items-content"></div>
+                </div>
+
+                <!-- 탭 3: 시험지 · 정답표 미리보기 -->
+                <div id="teacher-tab-preview" class="hidden space-y-4">
+                    <div class="flex justify-end no-print">
+                        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold flex items-center gap-1.5">
+                            <i class="fas fa-print"></i> 정답표 인쇄
+                        </button>
+                    </div>
+                    <div id="teacher-preview-content" class="space-y-3"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="py-5 text-center text-xs text-slate-400 font-medium no-print">
+        이의초등학교 6학년 영어 총괄평가 온라인 평가 시스템 · Waurimal EdTech
+    </footer>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- 모달 모음 -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+
+    <!-- 제출 확인 모달 -->
+    <div id="submit-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-slide-in space-y-4">
+            <div class="flex items-center gap-3">
+                <span class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl">
+                    <i class="fas fa-paper-plane"></i>
+                </span>
+                <div>
+                    <h3 class="font-black text-slate-900 text-lg">답안지를 제출할까요?</h3>
+                    <p class="text-xs text-slate-500">제출 후에는 답안을 수정할 수 없습니다.</p>
+                </div>
+            </div>
+
+            <div id="submit-modal-summary" class="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-sm space-y-2">
+                <!-- JS 렌더링 -->
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="App.closeModal('submit-modal')"
+                        class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">
+                    더 검토하기
+                </button>
+                <button id="btn-confirm-submit" onclick="App.submitExam()"
+                        class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-md">
+                    최종 제출하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 교사 인증 모달 -->
+    <div id="teacher-auth-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-slide-in space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-black text-slate-900 text-lg flex items-center gap-2">
+                    <i class="fas fa-lock text-amber-500"></i> 교사 모드 인증
+                </h3>
+                <button onclick="App.closeModal('teacher-auth-modal')" class="text-slate-400 hover:text-slate-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500">와우리말 통합 교사 비밀번호를 입력해 주세요.</p>
+            <input id="teacher-pw-input" type="password" placeholder="비밀번호 입력"
+                   onkeydown="if(event.key==='Enter') App.submitTeacherAuth()"
+                   class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm font-bold">
+            <div class="flex justify-end gap-2">
+                <button onclick="App.closeModal('teacher-auth-modal')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">취소</button>
+                <button onclick="App.submitTeacherAuth()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 비밀번호 변경 모달 -->
+    <div id="pw-change-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-slide-in space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="font-black text-slate-900 text-base">교사 비밀번호 변경</h3>
+                <button onclick="App.closeModal('pw-change-modal')" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            <input id="pw-cur" type="password" placeholder="현재 비밀번호" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none">
+            <input id="pw-new1" type="password" placeholder="새 비밀번호 (4자리 이상)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none">
+            <input id="pw-new2" type="password" placeholder="새 비밀번호 확인" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none">
+            <div class="flex justify-end gap-2 pt-1">
+                <button onclick="App.closeModal('pw-change-modal')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">취소</button>
+                <button onclick="App.changeTeacherPw()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">변경 저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 방 코드 변경 모달 -->
+    <div id="room-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-slide-in space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-black text-slate-900 text-base">평가 방 코드 설정</h3>
+                <button onclick="App.closeModal('room-modal')" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed">
+                같은 방 코드를 사용하는 학생들의 답안지가 한곳에 모입니다. (기본값: <code>2026-6G</code>)
+            </p>
+            <input id="room-input" type="text" maxlength="24" placeholder="예: 2026-6G"
+                   onkeydown="if(event.key==='Enter') App.applyRoomCode()"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold outline-none focus:border-indigo-500">
+            <div class="flex justify-end gap-2">
+                <button onclick="App.closeModal('room-modal')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">취소</button>
+                <button onclick="App.applyRoomCode()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">적용</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR 코드 모달 -->
+    <div id="qr-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-slide-in text-center space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-black text-slate-900 text-base">학생 접속용 QR 코드</h3>
+                <button onclick="App.closeModal('qr-modal')" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 inline-block">
+                <img id="qr-img" src="" alt="QR Code" class="w-56 h-56 mx-auto rounded-lg">
+            </div>
+            <div id="qr-url-text" class="text-[11px] font-mono text-slate-500 break-all bg-slate-100 rounded-xl p-2.5"></div>
+            <button onclick="App.copyInviteLink()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">
+                <i class="fas fa-copy mr-1"></i> 접속 링크 복사
+            </button>
+        </div>
+    </div>
+
+    <!-- 교사용 학생 상세 답안지 & 수동 채점 보정 모달 -->
+    <div id="student-detail-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-slide-in overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 id="detail-modal-title" class="font-black text-slate-900 text-base sm:text-lg">학생 답안지 상세</h3>
+                    <p id="detail-modal-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
+                </div>
+                <button onclick="App.closeModal('student-detail-modal')"
+                        class="w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="detail-modal-body" class="p-5 overflow-y-auto space-y-3 flex-1">
+                <!-- JS 렌더링 -->
+            </div>
+            <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+                <span class="text-xs text-slate-500 font-semibold">
+                    <i class="fas fa-wand-magic-sparkles text-indigo-500 mr-1"></i>
+                    각 문항의 [O/X 전환] 버튼을 누르면 서술형·단답형 채점을 수동 보정할 수 있습니다.
+                </span>
+                <button onclick="App.closeModal('student-detail-modal')"
+                        class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 이미지 확대 모달 -->
+    <div id="img-zoom-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="App.closeModal('img-zoom-modal')">
+        <img id="img-zoom-target" src="" alt="확대 그림" class="max-w-full max-h-[85vh] rounded-2xl bg-white p-2 shadow-2xl">
+    </div>
+
+    <!-- 토스트 알림 -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!-- 애플리케이션 스크립트 -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <script>
+    (function () {
+        'use strict';
+
+        // ────────────────────────────────────────────────────────────
+        // 1. 6학년 영어 총괄평가 30문항 데이터베이스 (HWP 원본 100% 반영)
+        // ────────────────────────────────────────────────────────────
+        const QUESTIONS = [
+            {
+                id: 1,
+                type: 'letter_scramble',
+                category: '어휘·철자',
+                prompt: '주어진 철자를 배열하여 그림에 알맞은 단어를 완성하세요.',
+                image: './images/q01.png',
+                letters: ['o', 'n', 's', 'g'],
+                answer: 'song',
+                ttsText: 'song',
+                explanation: 'song은 ‘노래’를 뜻하는 단어입니다.'
+            },
+            {
+                id: 2,
+                type: 'word_input',
+                category: '어휘·철자',
+                prompt: '다음 그림에 알맞은 단어를 쓰세요.',
+                image: './images/q02.png',
+                answer: 'fifth',
+                ttsText: 'fifth',
+                explanation: 'fifth는 ‘다섯 번째의’를 뜻하는 단어입니다.'
+            },
+            {
+                id: 3,
+                type: 'single',
+                category: '어휘·철자',
+                prompt: '다음 빈칸에 알맞은 단어를 고르세요.',
+                passage: [
+                    { text: 'I like winter. It’s ______ and snowy.' }
+                ],
+                choices: ['hot', 'warm', 'sunny', 'cool', 'cold'],
+                answer: 4,
+                ttsText: "I like winter. It's cold and snowy.",
+                explanation: '빈칸에 알맞은 단어는 ‘추운’을 뜻하는 ⑤ cold입니다.'
+            },
+            {
+                id: 4,
+                type: 'letter_scramble',
+                category: '어휘·철자',
+                prompt: '주어진 철자를 배열하여 우리말 뜻에 알맞은 단어를 완성하세요.',
+                koreanHint: '계절',
+                letters: ['o', 's', 'a', 's', 'e', 'n'],
+                answer: 'season',
+                ttsText: 'season',
+                explanation: '‘계절’을 뜻하는 단어는 season입니다.'
+            },
+            {
+                id: 5,
+                type: 'multi',
+                category: '읽기·이해',
+                prompt: '다음 글을 읽고, 지구를 지키기 위해 우리가 할 일을 <span class="text-indigo-700 underline decoration-2 underline-offset-4">모두</span> 고르세요.',
+                passage: [
+                    { text: 'When is Earth Day?' },
+                    { text: 'It’s on April 22nd.' },
+                    { text: 'Let’s turn off the TV and clean the parks.' },
+                    { text: 'We can save the Earth.' }
+                ],
+                choices: ['TV 끄기', '나무 심기', '정원 가꾸기', '공원 청소하기', '물 재사용하기'],
+                answer: [0, 3],
+                ttsText: "When is Earth Day? It's on April 22nd. Let's turn off the TV and clean the parks. We can save the Earth.",
+                explanation: '지구의 날은 4월 22일이며, 글에서 "텔레비전을 끄고 공원을 청소해요(turn off the TV and clean the parks)."라고 했으므로 정답은 ① TV 끄기, ④ 공원 청소하기입니다.'
+            },
+            {
+                id: 6,
+                type: 'single',
+                category: '어휘·철자',
+                prompt: '다음 그림에 알맞은 단어를 고르세요.',
+                image: './images/q06.png',
+                choices: ['skirt', 'shirt'],
+                answer: 1,
+                ttsText: 'shirt',
+                explanation: '그림은 셔츠이므로 정답은 ② shirt입니다. (skirt: 치마, shirt: 셔츠)'
+            },
+            {
+                id: 7,
+                type: 'word_input',
+                category: '어휘·철자',
+                prompt: '다음 그림을 보고, 빈칸에 알맞은 단어를 쓰세요.',
+                image: './images/q07.png',
+                passage: [
+                    { speaker: 'A', text: 'When is your birthday?' },
+                    { speaker: 'B', text: 'It’s on ______ 1st.' }
+                ],
+                answer: 'November',
+                ttsText: "When is your birthday? It's on November 1st.",
+                explanation: '달력이 11월 1일을 가리키고 있으므로 빈칸에 알맞은 단어는 ‘11월’을 뜻하는 November입니다.'
+            },
+            {
+                id: 8,
+                type: 'word_input',
+                category: '어휘·철자',
+                prompt: '다음 그림에 알맞은 단어를 쓰세요.',
+                image: './images/q08.png',
+                answer: 'October',
+                ttsText: 'October',
+                explanation: '‘10월’을 뜻하는 단어는 October입니다.'
+            },
+            {
+                id: 9,
+                type: 'single',
+                category: '읽기·이해',
+                prompt: '다음 글을 읽고, 빈칸에 알맞은 단어를 고르세요.',
+                passage: [
+                    { speaker: 'A', text: 'Why are you ______?' },
+                    { speaker: 'B', text: 'Because I got a black belt.' }
+                ],
+                choices: ['sad', 'sick', 'angry', 'happy', 'worried'],
+                answer: 3,
+                ttsText: 'Why are you happy? Because I got a black belt.',
+                explanation: 'B가 “검은 띠를 땄기 때문이야.”라고 답했으므로 빈칸에 알맞은 단어는 ‘행복한’을 뜻하는 ④ happy입니다.'
+            },
+            {
+                id: 10,
+                type: 'single',
+                category: '읽기·이해',
+                prompt: '다음 글을 읽고, 글의 내용과 <span class="text-rose-600 underline decoration-2 underline-offset-4">일치하지 않는</span> 것을 고르세요.',
+                passage: [
+                    { speaker: 'A', text: 'Why are you sad?' },
+                    { speaker: 'B', text: 'Because I can’t find my bike.' },
+                    { speaker: 'A', text: 'Don’t worry. I’ll help you. Where are you now?' },
+                    { speaker: 'B', text: 'I’m at the library.' },
+                    { speaker: 'A', text: 'Okay, I’ll be there. Let’s find it together.' },
+                    { speaker: 'B', text: 'Thank you, Mom.' }
+                ],
+                choices: [
+                    'B는 슬퍼하고 있다.',
+                    'B는 자전거를 찾지 못하고 있다.',
+                    'B는 지금 도서관에 있다.',
+                    'A는 B를 도울 것이다.',
+                    'A와 B는 친구이다.'
+                ],
+                answer: 4,
+                ttsText: "Why are you sad? Because I can't find my bike. Don't worry. I'll help you. Where are you now? I'm at the library. Okay, I'll be there. Let's find it together. Thank you, Mom.",
+                explanation: '마지막에 B가 “Thank you, Mom.”이라고 했으므로 A는 B의 엄마입니다. 따라서 일치하지 않는 것은 ⑤ A와 B는 친구이다.입니다.'
+            },
+            {
+                id: 11,
+                type: 'single',
+                category: '어휘·철자',
+                prompt: '다음 그림에 알맞은 단어를 고르세요.',
+                image: './images/q11.png',
+                choices: ['belt', 'house'],
+                answer: 0,
+                ttsText: 'belt',
+                explanation: '그림은 띠(벨트)이므로 정답은 ① belt입니다.'
+            },
+            {
+                id: 12,
+                type: 'letter_scramble',
+                category: '어휘·철자',
+                prompt: '주어진 철자를 배열하여 그림에 알맞은 단어를 완성하세요.',
+                image: './images/q12.png',
+                letters: ['s', 't', 't', 'e'],
+                answer: 'test',
+                ttsText: 'test',
+                explanation: '‘시험’을 뜻하는 단어는 test입니다.'
+            },
+            {
+                id: 13,
+                type: 'sentence_write',
+                category: '문장·어법',
+                prompt: '다음 글을 읽고, 밑줄 친 부분에 알맞은 영어 문장을 <span class="text-indigo-700 underline decoration-2 underline-offset-4">열 단어</span>로 쓰세요.',
+                passage: [
+                    { speaker: 'A', text: 'Where is the bank?' },
+                    { speaker: 'B', text: '두 블록 직진해서 도서관에서 오른쪽으로 도세요.', underlineKorean: true }
+                ],
+                wordTarget: 10,
+                answer: 'Go straight two blocks and turn right at the library.',
+                ttsText: 'Go straight two blocks and turn right at the library.',
+                explanation: '‘두 블록 직진해서 도서관에서 오른쪽으로 도세요.’를 뜻하는 열 단어 문장은 Go straight two blocks and turn right at the library.입니다.'
+            },
+            {
+                id: 14,
+                type: 'word_scramble',
+                category: '문장·어법',
+                prompt: '주어진 단어를 배열하여 우리말 뜻에 알맞은 문장을 완성하세요.',
+                koreanHint: '화장실이 어디에 있니?',
+                words: ['is', 'Where', 'restroom', 'the', '?'],
+                answer: 'Where is the restroom?',
+                ttsText: 'Where is the restroom?',
+                explanation: '‘화장실이 어디에 있니?’를 뜻하는 문장은 Where is the restroom?입니다.'
+            },
+            {
+                id: 15,
+                type: 'sentence_write',
+                category: '문장·어법',
+                prompt: '다음 글을 읽고, 밑줄 친 부분에 알맞은 영어 문장을 <span class="text-indigo-700 underline decoration-2 underline-offset-4">다섯 단어</span>로 쓰세요.',
+                passage: [
+                    { text: 'This is my uncle, Brad.' },
+                    { text: 'He has green eyes and long brown hair.' },
+                    { text: '그는 노란색 안경을 쓰고 있어요.', underlineKorean: true }
+                ],
+                wordTarget: 5,
+                answer: 'He is wearing yellow glasses.',
+                ttsText: 'He is wearing yellow glasses.',
+                explanation: '‘그는 노란색 안경을 쓰고 있어요.’를 뜻하는 다섯 단어 문장은 He is wearing yellow glasses.입니다.'
+            },
+            {
+                id: 16,
+                type: 'word_input',
+                category: '어휘·철자',
+                prompt: '다음 그림에 알맞은 단어를 쓰세요.',
+                image: './images/q16.png',
+                answer: 'eye',
+                ttsText: 'eye',
+                explanation: '‘눈’을 뜻하는 단어는 eye입니다.'
+            },
+            {
+                id: 17,
+                type: 'word_scramble',
+                category: '문장·어법',
+                prompt: '다음 글을 읽고, 주어진 단어를 배열하여 빈칸에 알맞은 문장을 완성하세요.',
+                passage: [
+                    { text: 'Can you come to the Free Drinks Party?' },
+                    { text: 'We will make many soft drinks.' },
+                    { text: 'You can have free drinks.' },
+                    { text: '____________________________' }
+                ],
+                words: ['to', 'sports park', '3', 'Come', 'the', 'at', '.'],
+                answer: 'Come to the sports park at 3.',
+                ttsText: 'Come to the sports park at 3.',
+                explanation: '‘3시에 스포츠 공원으로 오세요.’를 뜻하는 문장은 Come to the sports park at 3.입니다.'
+            },
+            {
+                id: 18,
+                type: 'letter_scramble',
+                category: '어휘·철자',
+                prompt: '주어진 철자를 배열하여 그림에 알맞은 단어를 완성하세요.',
+                image: './images/q18.png',
+                letters: ['m', 'e', 'b', 'n', 'r', 'u'],
+                answer: 'number',
+                ttsText: 'number',
+                explanation: '‘숫자’를 뜻하는 단어는 number입니다.'
+            },
+            {
+                id: 19,
+                type: 'word_scramble',
+                category: '문장·어법',
+                prompt: '주어진 단어를 배열하여 그림에 알맞은 문장을 완성하세요.',
+                image: './images/q19.png',
+                words: ['Eric', 'taller', 'is', 'Jack', 'than', '.'],
+                answer: 'Jack is taller than Eric.',
+                ttsText: 'Jack is taller than Eric.',
+                explanation: '그림에서 Jack이 Eric보다 키가 더 크므로 ‘Jack은 Eric보다 키가 더 커.’를 뜻하는 Jack is taller than Eric.입니다.'
+            },
+            {
+                id: 20,
+                type: 'ox',
+                category: '읽기·이해',
+                prompt: '다음 그림과 문장이 일치하면 <strong>○표</strong>, 일치하지 않으면 <strong>×표</strong>를 고르세요.',
+                image: './images/q20.png',
+                passage: [
+                    { text: 'I’m going to stay home.' }
+                ],
+                choices: ['○', '×'],
+                answer: 0,
+                ttsText: "I'm going to stay home.",
+                explanation: 'I’m going to stay home.은 ‘나는 집에 머물 거야.’를 뜻하는 문장이므로 그림과 일치합니다. (정답: ○)'
+            },
+            {
+                id: 21,
+                type: 'single',
+                category: '읽기·이해',
+                prompt: '다음 글을 읽고, 글의 제목으로 알맞은 것을 고르세요.',
+                passage: [
+                    { text: 'I like hiking in the forest.' },
+                    { text: 'I’m going to go camping with my dad this weekend.' },
+                    { text: 'We’re going to cook hamburgers.' },
+                    { text: 'We’re going to sleep in a tent.' },
+                    { text: 'Oh, I can’t wait!' }
+                ],
+                choices: [
+                    'My Favorite Food',
+                    'Our Camping Trip',
+                    'A Busy Weekend at School',
+                    'How to Make Hamburgers',
+                    'Making Hamburgers with Friends'
+                ],
+                answer: 1,
+                ttsText: "I like hiking in the forest. I'm going to go camping with my dad this weekend. We're going to cook hamburgers. We're going to sleep in a tent. Oh, I can't wait!",
+                explanation: '이번 주말 아빠와 캠핑을 가서 햄버거를 요리하고 텐트에서 잘 것이라는 내용이므로 글의 제목은 ‘우리의 캠핑 여행’을 뜻하는 ② Our Camping Trip입니다.'
+            },
+            {
+                id: 22,
+                type: 'single',
+                category: '읽기·이해',
+                prompt: '다음 글을 읽고, 글의 내용과 <span class="text-rose-600 underline decoration-2 underline-offset-4">일치하지 않는</span> 것을 고르세요.',
+                passage: [
+                    { text: 'My family loves basketball.' },
+                    { text: 'Our favorite basketball team is the Blue Birds.' },
+                    { text: 'We’re going to watch the basketball game this Saturday.' },
+                    { text: 'We’re going to wear the Blue Birds T-shirts.' },
+                    { text: 'Go, Blue Birds!' }
+                ],
+                choices: [
+                    '글쓴이의 가족은 농구를 좋아한다.',
+                    '글쓴이의 가족이 가장 좋아하는 팀은 Blue Birds이다.',
+                    '지난 주 토요일에 농구 경기를 보고 왔다.',
+                    '이번 주말에 농구 경기를 보러 갈 것이다.',
+                    '경기장에 갈 때 Blue Birds 팀의 티셔츠를 입을 것이다.'
+                ],
+                answer: 2,
+                ttsText: "My family loves basketball. Our favorite basketball team is the Blue Birds. We're going to watch the basketball game this Saturday. We're going to wear the Blue Birds T-shirts. Go, Blue Birds!",
+                explanation: '“We’re going to watch the basketball game this Saturday.”는 이번 주 토요일에 농구 경기를 볼 예정이라는 뜻이므로, 지난 주에 보고 왔다는 ③이 일치하지 않습니다.'
+            },
+            {
+                id: 23,
+                type: 'error_fix',
+                category: '문장·어법',
+                prompt: '다음 문장에서 <span class="text-rose-600 underline decoration-2 underline-offset-4">틀린 부분</span>을 찾아 바르게 고쳐 쓰세요.',
+                sentence: 'My grandpa is going to visiting us this Sunday.',
+                answer: { wrong: 'visiting', fixed: 'visit' },
+                ttsText: 'My grandpa is going to visit us this Sunday.',
+                explanation: '‘~할 것이다’를 뜻하는 be going to 뒤에는 동사의 원래 형태를 써야 하므로, visiting을 visit으로 고쳐 써야 합니다.'
+            },
+            {
+                id: 24,
+                type: 'letter_scramble',
+                category: '어휘·철자',
+                prompt: '주어진 철자를 배열하여 우리말 뜻에 알맞은 단어를 완성하세요.',
+                koreanHint: '텐트',
+                letters: ['e', 't', 't', 'n'],
+                answer: 'tent',
+                ttsText: 'tent',
+                explanation: '‘텐트’를 뜻하는 단어는 tent입니다.'
+            },
+            {
+                id: 25,
+                type: 'letter_scramble',
+                category: '어휘·철자',
+                prompt: '주어진 철자를 배열하여 우리말 뜻에 알맞은 단어를 완성하세요.',
+                koreanHint: '동물원',
+                letters: ['o', 'o', 'z'],
+                answer: 'zoo',
+                ttsText: 'zoo',
+                explanation: '‘동물원’을 뜻하는 단어는 zoo입니다.'
+            },
+            {
+                id: 26,
+                type: 'single',
+                category: '문장·어법',
+                prompt: '다음 대화를 읽고, 밑줄 친 ⓐ~ⓔ 중 <span class="text-rose-600 underline decoration-2 underline-offset-4">틀린 것</span>을 고르세요.',
+                passageHtml: [
+                    '<div class="flex gap-2"><span class="font-black text-indigo-700 shrink-0">A:</span><span>Do you <span class="text-indigo-700 font-bold">ⓐ</span><span class="underlined-word">know</span> anything <span class="text-indigo-700 font-bold">ⓑ</span><span class="underlined-word">about</span> yakgwa?</span></div>',
+                    '<div class="flex gap-2"><span class="font-black text-indigo-700 shrink-0">B:</span><span>I have <span class="text-indigo-700 font-bold">ⓒ</span><span class="underlined-word">no</span> idea.</span></div>',
+                    '<div class="flex gap-2"><span class="font-black text-indigo-700 shrink-0">A:</span><span>It’s a <span class="text-indigo-700 font-bold">ⓓ</span><span class="underlined-word">Korea</span> <span class="text-indigo-700 font-bold">ⓔ</span><span class="underlined-word">cookie</span>.</span></div>'
+                ],
+                choices: ['ⓐ (know)', 'ⓑ (about)', 'ⓒ (no)', 'ⓓ (Korea)', 'ⓔ (cookie)'],
+                answer: 3,
+                ttsText: "Do you know anything about yakgwa? I have no idea. It's a Korean cookie.",
+                explanation: '‘한국’을 뜻하는 ⓓ Korea를 ‘한국의’를 뜻하는 Korean으로 바꿔 써야 합니다. 따라서 틀린 것은 ④ ⓓ입니다.'
+            },
+            {
+                id: 27,
+                type: 'word_scramble',
+                category: '문장·어법',
+                prompt: '주어진 단어를 배열하여 그림에 알맞은 문장을 완성하세요.',
+                image: './images/q27.jpg',
+                words: ['people', 'water', 'bring', 'Helper robots', 'sick', 'to', '.'],
+                answer: 'Helper robots bring water to sick people.',
+                ttsText: 'Helper robots bring water to sick people.',
+                explanation: '그림에 알맞은 문장은 ‘도우미 로봇은 아픈 사람들에게 물을 가져다 줘요.’를 뜻하는 Helper robots bring water to sick people.입니다.'
+            },
+            {
+                id: 28,
+                type: 'error_fix',
+                category: '문장·어법',
+                prompt: '다음 문장에서 <span class="text-rose-600 underline decoration-2 underline-offset-4">틀린 부분</span>을 찾아 바르게 고쳐 쓰세요.',
+                sentence: 'They’re Australia toys.',
+                answer: { wrong: 'Australia', fixed: 'Australian' },
+                ttsText: "They're Australian toys.",
+                explanation: '‘호주’를 뜻하는 Australia를 ‘호주의’를 뜻하는 Australian으로 고쳐 써야 합니다.'
+            },
+            {
+                id: 29,
+                type: 'ox',
+                category: '읽기·이해',
+                prompt: '다음 글을 읽고, 주어진 문장이 내용과 일치하면 <strong>○표</strong>, 일치하지 않으면 <strong>×표</strong>를 고르세요.',
+                passage: [
+                    { text: 'Hana won the car race.' },
+                    { text: 'Amy made this nice birdhouse.' },
+                    { text: 'Uju cleaned the park at the Earth Festival.' },
+                    { text: 'Mohan and Tom took these great pictures.' }
+                ],
+                subStatement: '우주는 멋진 새집을 만들었다.',
+                choices: ['○', '×'],
+                answer: 1,
+                ttsText: 'Hana won the car race. Amy made this nice birdhouse. Uju cleaned the park at the Earth Festival. Mohan and Tom took these great pictures.',
+                explanation: '멋진 새집을 만든 사람은 Amy이고, 우주(Uju)는 지구 축제에서 공원을 청소했습니다. 따라서 주어진 문장은 내용과 일치하지 않습니다. (정답: ×)'
+            },
+            {
+                id: 30,
+                type: 'dual_blank',
+                category: '문장·어법',
+                prompt: '다음 빈칸에 알맞은 단어를 각각 쓰세요.',
+                passage: [
+                    { speaker: 'A', text: 'Hana, ⓐ ______ you win the quiz?' },
+                    { speaker: 'B', text: 'No, I didn’t. Jesse ⓑ ______ the quiz.' }
+                ],
+                answer: { a: 'did', b: 'won' },
+                ttsText: "Hana, did you win the quiz? No, I didn't. Jesse won the quiz.",
+                explanation: '과거에 한 일을 물을 때에는 Did you 뒤에 동사원형을 쓰므로 ⓐ에는 did(Did)가 알맞고, 과거에 우승했다는 뜻의 win 과거형은 won이므로 ⓑ에는 won이 알맞습니다.'
+            }
+        ];
+
+        const CIRCLED = ['①', '②', '③', '④', '⑤'];
+        const TYPE_LABELS = {
+            letter_scramble: '철자 배열',
+            word_input: '단답형 쓰기',
+            single: '객관식',
+            multi: '복수 선택',
+            sentence_write: '문장 쓰기',
+            word_scramble: '단어 배열',
+            ox: 'OX 선택',
+            error_fix: '고쳐 쓰기',
+            dual_blank: '빈칸 채우기'
+        };
+
+        const DEFAULT_ROOM = '2026-6G';
+        const DEFAULT_CONFIG = {
+            examOpen: true,
+            showScore: true,
+            showAnswers: true,
+            allowRetake: true,
+            timeLimitMin: 0
+        };
+
+        const STORAGE_RESULTS_KEY = 'waurimal_g6_exam_results_v1';
+        const STORAGE_DRAFT_PREFIX = 'waurimal_g6_exam_draft_v1_';
+        const STORAGE_CONFIG_PREFIX = 'waurimal_g6_exam_cfg_v1_';
+
+        // ────────────────────────────────────────────────────────────
+        // 2. 유틸리티 & 공정 채점 엔진
+        // ────────────────────────────────────────────────────────────
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function normalizeWord(str) {
+            return String(str || '')
+                .trim()
+                .replace(/[’‘]/g, "'")
+                .replace(/[.?!,]+$/g, '')
+                .replace(/\s+/g, ' ')
+                .toLowerCase();
+        }
+
+        function normalizeSentence(str) {
+            return String(str || '')
+                .trim()
+                .replace(/[’‘]/g, "'")
+                .replace(/\s+([.?!,])/g, '$1')
+                .replace(/[.?!]+$/g, '')
+                .replace(/\s+/g, ' ')
+                .toLowerCase();
+        }
+
+        function countWords(str) {
+            const cleaned = String(str || '').trim();
+            if (!cleaned) return 0;
+            return cleaned.split(/\s+/).filter(Boolean).length;
+        }
+
+        function formatDuration(sec) {
+            const s = Math.max(0, Math.floor(sec || 0));
+            const m = Math.floor(s / 60);
+            const r = s % 60;
+            return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        }
+
+        function formatDateTime(ms) {
+            if (!ms) return '-';
+            const d = new Date(ms);
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mi = String(d.getMinutes()).padStart(2, '0');
+            return `${mm}/${dd} ${hh}:${mi}`;
+        }
+
+        function isAnswered(q, ans) {
+            if (ans === null || ans === undefined) return false;
+            switch (q.type) {
+                case 'single':
+                case 'ox':
+                    return typeof ans === 'number' && ans >= 0;
+                case 'multi':
+                    return Array.isArray(ans) && ans.length > 0;
+                case 'letter_scramble':
+                case 'word_input':
+                case 'sentence_write':
+                case 'word_scramble':
+                    return typeof ans === 'string' && ans.trim().length > 0;
+                case 'error_fix':
+                    return typeof ans === 'object' &&
+                        String(ans.wrong || '').trim().length > 0 &&
+                        String(ans.fixed || '').trim().length > 0;
+                case 'dual_blank':
+                    return typeof ans === 'object' &&
+                        String(ans.a || '').trim().length > 0 &&
+                        String(ans.b || '').trim().length > 0;
+                default:
+                    return false;
+            }
+        }
+
+        function gradeSingleQuestion(q, ans) {
+            if (!isAnswered(q, ans)) return false;
+            switch (q.type) {
+                case 'single':
+                case 'ox':
+                    return ans === q.answer;
+                case 'multi': {
+                    const a = [...ans].sort((x, y) => x - y);
+                    const b = [...q.answer].sort((x, y) => x - y);
+                    return a.length === b.length && a.every((v, i) => v === b[i]);
+                }
+                case 'letter_scramble':
+                case 'word_input':
+                    return normalizeWord(ans) === normalizeWord(q.answer);
+                case 'sentence_write':
+                case 'word_scramble':
+                    return normalizeSentence(ans) === normalizeSentence(q.answer);
+                case 'error_fix':
+                    return normalizeWord(ans.wrong) === normalizeWord(q.answer.wrong) &&
+                        normalizeWord(ans.fixed) === normalizeWord(q.answer.fixed);
+                case 'dual_blank':
+                    return normalizeWord(ans.a) === normalizeWord(q.answer.a) &&
+                        normalizeWord(ans.b) === normalizeWord(q.answer.b);
+                default:
+                    return false;
+            }
+        }
+
+        function formatStudentAnswer(q, ans) {
+            if (!isAnswered(q, ans)) return '(미작성)';
+            switch (q.type) {
+                case 'single':
+                case 'ox':
+                    return `${CIRCLED[ans] || ''} ${q.choices[ans] || ''}`.trim();
+                case 'multi':
+                    return [...ans].sort((a, b) => a - b)
+                        .map(i => `${CIRCLED[i] || ''} ${q.choices[i] || ''}`.trim())
+                        .join(', ');
+                case 'error_fix':
+                    return `${ans.wrong || ''} → ${ans.fixed || ''}`;
+                case 'dual_blank':
+                    return `ⓐ ${ans.a || ''} / ⓑ ${ans.b || ''}`;
+                default:
+                    return String(ans).trim();
+            }
+        }
+
+        function formatCorrectAnswer(q) {
+            switch (q.type) {
+                case 'single':
+                case 'ox':
+                    return `${CIRCLED[q.answer]} ${q.choices[q.answer]}`;
+                case 'multi':
+                    return q.answer.map(i => `${CIRCLED[i]} ${q.choices[i]}`).join(', ');
+                case 'error_fix':
+                    return `${q.answer.wrong} → ${q.answer.fixed}`;
+                case 'dual_blank':
+                    return `ⓐ ${q.answer.a} / ⓑ ${q.answer.b}`;
+                default:
+                    return String(q.answer);
+            }
+        }
+
+        function evaluateSubmission(answers, overrides = {}) {
+            const perQuestion = {};
+            const catStats = {
+                '어휘·철자': { correct: 0, total: 0 },
+                '읽기·이해': { correct: 0, total: 0 },
+                '문장·어법': { correct: 0, total: 0 }
+            };
+            let correctCount = 0;
+
+            for (const q of QUESTIONS) {
+                const autoOk = gradeSingleQuestion(q, answers[q.id]);
+                const hasOverride = overrides && typeof overrides[q.id] === 'boolean';
+                const finalOk = hasOverride ? overrides[q.id] : autoOk;
+                perQuestion[q.id] = finalOk;
+                if (finalOk) correctCount++;
+                if (catStats[q.category]) {
+                    catStats[q.category].total++;
+                    if (finalOk) catStats[q.category].correct++;
+                }
+            }
+
+            const score100 = Math.round((correctCount / QUESTIONS.length) * 100);
+            return { correctCount, total: QUESTIONS.length, score100, perQuestion, catStats };
+        }
+
+        function buildWordSentence(tokens) {
+            let out = '';
+            for (const tok of tokens) {
+                if (!out) {
+                    out = tok;
+                } else if (/^[.?!,;:]+$/.test(tok)) {
+                    out += tok;
+                } else {
+                    out += ' ' + tok;
+                }
+            }
+            return out;
+        }
+
+        function speakEnglish(text) {
+            if (!('speechSynthesis' in window) || !text) return;
+            try {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'en-US';
+                u.rate = 0.92;
+                window.speechSynthesis.speak(u);
+            } catch (e) {}
+        }
+
+        // ────────────────────────────────────────────────────────────
+        // 3. Firebase 클라우드 & 로컬 폴백 엔진
+        // ────────────────────────────────────────────────────────────
+        const Cloud = {
+            db: null,
+            auth: null,
+            connected: false,
+            records: [],
+            roomConfig: { ...DEFAULT_CONFIG },
+            unsubRecords: null,
+            unsubConfig: null,
+
+            getRoom() {
+                const params = new URLSearchParams(window.location.search);
+                const qRoom = params.get('room');
+                if (qRoom && qRoom.trim()) {
+                    const clean = qRoom.trim().slice(0, 24);
+                    try { localStorage.setItem('waurimal_g6_exam_room', clean); } catch (e) {}
+                    return clean;
+                }
+                try {
+                    return localStorage.getItem('waurimal_g6_exam_room') || DEFAULT_ROOM;
+                } catch (e) {
+                    return DEFAULT_ROOM;
+                }
+            },
+
+            setRoom(newRoom) {
+                const clean = (newRoom || DEFAULT_ROOM).trim().slice(0, 24) || DEFAULT_ROOM;
+                try { localStorage.setItem('waurimal_g6_exam_room', clean); } catch (e) {}
+                const url = new URL(window.location.href);
+                url.searchParams.set('room', clean);
+                window.history.replaceState({}, '', url.toString());
+                this.roomConfig = this.getLocalConfig(clean);
+                this.subscribeRoom();
+                App.onRoomChanged();
+            },
+
+            getSafeRoomId() {
+                return encodeURIComponent(this.getRoom()).replace(/\./g, '_');
+            },
+
+            getRoomDocRef() {
+                if (!this.db) return null;
+                return this.db.collection('artifacts').doc('g6_exam').collection('rooms').doc(this.getSafeRoomId());
+            },
+
+            getCollectionRef() {
+                const roomDoc = this.getRoomDocRef();
+                return roomDoc ? roomDoc.collection('results') : null;
+            },
+
+            getLocalConfig(room) {
+                try {
+                    const raw = localStorage.getItem(STORAGE_CONFIG_PREFIX + (room || this.getRoom()));
+                    if (raw) return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
+                } catch (e) {}
+                return { ...DEFAULT_CONFIG };
+            },
+
+            saveLocalConfig(cfg) {
+                try {
+                    localStorage.setItem(STORAGE_CONFIG_PREFIX + this.getRoom(), JSON.stringify(cfg));
+                } catch (e) {}
+            },
+
+            async init() {
+                this.roomConfig = this.getLocalConfig();
+                const dot = document.getElementById('cloud-dot');
+                try {
+                    if (!window.firebase) {
+                        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                        return;
+                    }
+                    const fbConfig = (window.WaurimalFirebase && window.WaurimalFirebase.getConfig)
+                        ? window.WaurimalFirebase.getConfig('g6_exam')
+                        : {
+                            apiKey: "AIzaSyDHCnRrVE2dVuJpf77P-1oftGpczR5WDd4",
+                            authDomain: "eng-activity.firebaseapp.com",
+                            projectId: "eng-activity",
+                            storageBucket: "eng-activity.firebasestorage.app",
+                            messagingSenderId: "528859753713",
+                            appId: "1:528859753713:web:a1ed4a054380d181c10d50"
+                        };
+
+                    if (!firebase.apps || !firebase.apps.length) {
+                        firebase.initializeApp(fbConfig);
+                    }
+                    this.auth = firebase.auth();
+                    this.db = firebase.firestore();
+                    try { await this.auth.signInAnonymously(); } catch (e) {}
+
+                    this.connected = true;
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                    this.subscribeRoom();
+                } catch (e) {
+                    console.warn('[G6Exam Cloud] Offline fallback:', e);
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                }
+            },
+
+            subscribeRoom() {
+                if (this.unsubRecords) { try { this.unsubRecords(); } catch (e) {} this.unsubRecords = null; }
+                if (this.unsubConfig) { try { this.unsubConfig(); } catch (e) {} this.unsubConfig = null; }
+
+                const roomDoc = this.getRoomDocRef();
+                const colRef = this.getCollectionRef();
+                if (!roomDoc || !colRef) return;
+
+                this.unsubConfig = roomDoc.onSnapshot((doc) => {
+                    if (doc.exists && doc.data()) {
+                        this.roomConfig = { ...DEFAULT_CONFIG, ...doc.data() };
+                        this.saveLocalConfig(this.roomConfig);
+                    } else {
+                        this.roomConfig = this.getLocalConfig();
+                    }
+                    App.onConfigUpdated();
+                }, (err) => {
+                    console.warn('[G6Exam Cloud] Config snapshot error:', err);
+                });
+
+                this.unsubRecords = colRef.orderBy('createdAtMs', 'desc').limit(400).onSnapshot((snap) => {
+                    const list = [];
+                    snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+                    this.records = list;
+                    App.onRecordsUpdated();
+                }, (err) => {
+                    console.warn('[G6Exam Cloud] Records snapshot error:', err);
+                });
+            },
+
+            async saveRoomConfig(cfg) {
+                const merged = { ...DEFAULT_CONFIG, ...cfg };
+                this.roomConfig = merged;
+                this.saveLocalConfig(merged);
+                const roomDoc = this.getRoomDocRef();
+                if (this.connected && roomDoc) {
+                    try {
+                        await roomDoc.set({
+                            ...merged,
+                            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        }, { merge: true });
+                        return true;
+                    } catch (e) {
+                        console.warn('[G6Exam Cloud] Config save failed:', e);
+                    }
+                }
+                return false;
+            },
+
+            getLocalResults() {
+                try { return JSON.parse(localStorage.getItem(STORAGE_RESULTS_KEY) || '[]'); } catch (e) { return []; }
+            },
+
+            async saveResult(record) {
+                const localList = this.getLocalResults();
+                const updated = [record, ...localList.filter(r => r.id !== record.id)].slice(0, 400);
+                try { localStorage.setItem(STORAGE_RESULTS_KEY, JSON.stringify(updated)); } catch (e) {}
+
+                const colRef = this.getCollectionRef();
+                if (this.connected && colRef) {
+                    try {
+                        await colRef.doc(record.id).set({
+                            ...record,
+                            serverUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                        return true;
+                    } catch (e) {
+                        console.warn('[G6Exam Cloud] Save failed, stored locally:', e);
+                    }
+                }
+                return false;
+            },
+
+            async deleteResult(id) {
+                const localList = this.getLocalResults().filter(r => r.id !== id);
+                try { localStorage.setItem(STORAGE_RESULTS_KEY, JSON.stringify(localList)); } catch (e) {}
+
+                const colRef = this.getCollectionRef();
+                if (this.connected && colRef) {
+                    try { await colRef.doc(id).delete(); } catch (e) {}
+                }
+                this.records = this.records.filter(r => r.id !== id);
+                App.onRecordsUpdated();
+            },
+
+            async clearRoom() {
+                const room = this.getRoom();
+                const localList = this.getLocalResults().filter(r => (r.room || DEFAULT_ROOM) !== room);
+                try { localStorage.setItem(STORAGE_RESULTS_KEY, JSON.stringify(localList)); } catch (e) {}
+
+                const colRef = this.getCollectionRef();
+                if (this.connected && colRef) {
+                    try {
+                        const snap = await colRef.get();
+                        const docs = snap.docs;
+                        for (let i = 0; i < docs.length; i += 400) {
+                            const batch = this.db.batch();
+                            docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+                            await batch.commit();
+                        }
+                    } catch (e) {
+                        console.warn('[G6Exam Cloud] Clear error:', e);
+                    }
+                }
+                this.records = [];
+                App.onRecordsUpdated();
+            },
+
+            getMergedRecords() {
+                const room = this.getRoom();
+                const map = new Map();
+                for (const r of this.getLocalResults()) {
+                    if ((r.room || DEFAULT_ROOM) === room) map.set(r.id, r);
+                }
+                for (const r of this.records) {
+                    map.set(r.id, r);
+                }
+                return Array.from(map.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            }
+        };
+
+        // ────────────────────────────────────────────────────────────
+        // 4. 메인 애플리케이션 컨트롤러
+        // ────────────────────────────────────────────────────────────
+        const App = {
+            currentView: 'home',
+            selectedClass: 1,
+            student: null,          // { classNum, studentNum, name }
+            currentQIndex: 0,       // 0..29
+            answers: {},            // { [qId]: value }
+            flags: {},              // { [qId]: true }
+            wordChipOrder: {},      // { [qId]: number[] } (selected chip indices for word_scramble)
+            letterTileOrder: {},    // { [qId]: number[] } (selected tile indices for letter_scramble)
+            startedAtMs: 0,
+            timerHandle: null,
+            activeRecord: null,
+            resultFilter: 'all',
+            teacherAuthed: false,
+            teacherTab: 'students',
+            teacherClassFilter: 'all',
+            activeDetailRecordId: null,
+            isSubmitting: false,
+
+            init() {
+                this.renderClassPicker();
+                this.updateRoomBadge();
+                this.checkDraftBanner();
+                Cloud.init();
+                this.applyConfigToUI();
+                this.bindKeyboardShortcuts();
+            },
+
+            bindKeyboardShortcuts() {
+                document.addEventListener('keydown', (e) => {
+                    if (this.currentView !== 'exam') return;
+                    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+                    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+                    const q = QUESTIONS[this.currentQIndex];
+                    if (!q) return;
+
+                    if (q.type === 'single' || q.type === 'ox') {
+                        const num = parseInt(e.key, 10);
+                        if (num >= 1 && num <= q.choices.length) {
+                            this.selectSingle(q.id, num - 1);
+                        }
+                    } else if (q.type === 'multi') {
+                        const num = parseInt(e.key, 10);
+                        if (num >= 1 && num <= q.choices.length) {
+                            this.toggleMulti(q.id, num - 1);
+                        }
+                    }
+                    if (e.key === 'ArrowRight') {
+                        if (this.currentQIndex < QUESTIONS.length - 1) this.nextQuestion();
+                    } else if (e.key === 'ArrowLeft') {
+                        if (this.currentQIndex > 0) this.prevQuestion();
+                    }
+                });
+            },
+
+            // ── 뷰 전환 ──
+            showView(name) {
+                const views = ['home', 'exam', 'result', 'lookup', 'teacher'];
+                for (const v of views) {
+                    const el = document.getElementById('view-' + v);
+                    if (el) el.classList.toggle('hidden', v !== name);
+                }
+                this.currentView = name;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                if (name !== 'exam') {
+                    this.stopTimer();
+                }
+                if (name === 'home') {
+                    this.checkDraftBanner();
+                    this.applyConfigToUI();
+                } else if (name === 'teacher') {
+                    this.syncTeacherConfigUI();
+                    this.renderTeacherDashboard();
+                }
+            },
+
+            goHome() {
+                if (this.currentView === 'exam') {
+                    if (!confirm('시험 화면을 나가시겠습니까? 작성 중인 답안은 자동 저장되어 이어서 풀 수 있습니다.')) {
+                        return;
+                    }
+                    this.saveDraft();
+                }
+                this.showView('home');
+            },
+
+            // ── 토스트 & 모달 ──
+            toast(msg, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const colors = {
+                    info: 'bg-slate-800 text-white',
+                    success: 'bg-emerald-600 text-white',
+                    warn: 'bg-amber-500 text-white',
+                    error: 'bg-rose-600 text-white'
+                };
+                const el = document.createElement('div');
+                el.className = `px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold shadow-lg animate-slide-in pointer-events-auto ${colors[type] || colors.info}`;
+                el.textContent = msg;
+                container.appendChild(el);
+                setTimeout(() => {
+                    el.style.opacity = '0';
+                    el.style.transition = 'opacity 0.25s';
+                    setTimeout(() => el.remove(), 260);
+                }, 2800);
+            },
+
+            openModal(id) {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('hidden');
+            },
+            closeModal(id) {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            },
+
+            zoomImage(src) {
+                document.getElementById('img-zoom-target').src = src;
+                this.openModal('img-zoom-modal');
+            },
+
+            // ── 방 코드 & 설정 연동 ──
+            updateRoomBadge() {
+                document.getElementById('room-badge-text').textContent = Cloud.getRoom();
+            },
+
+            openRoomModal() {
+                document.getElementById('room-input').value = Cloud.getRoom();
+                this.openModal('room-modal');
+                setTimeout(() => document.getElementById('room-input').focus(), 80);
+            },
+
+            applyRoomCode() {
+                const val = document.getElementById('room-input').value.trim();
+                if (!val) return this.toast('방 코드를 입력해 주세요.', 'warn');
+                Cloud.setRoom(val);
+                this.closeModal('room-modal');
+                this.toast(`평가 방이 [${Cloud.getRoom()}](으)로 변경되었습니다.`, 'success');
+            },
+
+            onRoomChanged() {
+                this.updateRoomBadge();
+                this.checkDraftBanner();
+                this.applyConfigToUI();
+                if (this.currentView === 'teacher') {
+                    this.syncTeacherConfigUI();
+                    this.renderTeacherDashboard();
+                }
+            },
+
+            onConfigUpdated() {
+                this.applyConfigToUI();
+                if (this.currentView === 'teacher') {
+                    this.syncTeacherConfigUI();
+                } else if (this.currentView === 'result' && this.activeRecord) {
+                    this.renderResultView(this.activeRecord);
+                }
+            },
+
+            onRecordsUpdated() {
+                if (this.currentView === 'teacher') {
+                    this.renderTeacherDashboard();
+                    if (this.activeDetailRecordId) {
+                        const rec = Cloud.getMergedRecords().find(r => r.id === this.activeDetailRecordId);
+                        if (rec) this.renderStudentDetailModal(rec);
+                    }
+                } else if (this.currentView === 'result' && this.activeRecord) {
+                    const updated = Cloud.getMergedRecords().find(r => r.id === this.activeRecord.id);
+                    if (updated) {
+                        this.activeRecord = updated;
+                        this.renderResultView(updated);
+                    }
+                }
+            },
+
+            applyConfigToUI() {
+                const cfg = Cloud.roomConfig || DEFAULT_CONFIG;
+                const tlEl = document.getElementById('home-timelimit-text');
+                if (tlEl) tlEl.textContent = cfg.timeLimitMin > 0 ? `${cfg.timeLimitMin}분` : '제한 없음';
+
+                const stEl = document.getElementById('home-status-text');
+                const lockedBanner = document.getElementById('home-locked-banner');
+                const startBtn = document.getElementById('btn-start-exam');
+                if (cfg.examOpen) {
+                    if (stEl) { stEl.textContent = '응시 가능'; stEl.className = 'text-base font-black text-emerald-600 mt-0.5'; }
+                    if (lockedBanner) lockedBanner.classList.add('hidden');
+                    if (startBtn) { startBtn.disabled = false; startBtn.classList.remove('opacity-50', 'cursor-not-allowed'); }
+                } else {
+                    if (stEl) { stEl.textContent = '응시 마감'; stEl.className = 'text-base font-black text-rose-600 mt-0.5'; }
+                    if (lockedBanner) lockedBanner.classList.remove('hidden');
+                    if (startBtn) { startBtn.disabled = true; startBtn.classList.add('opacity-50', 'cursor-not-allowed'); }
+                }
+            },
+
+            // ── 홈: 반 선택 & 임시저장 복구 ──
+            renderClassPicker() {
+                const wrap = document.getElementById('class-picker');
+                if (!wrap) return;
+                wrap.innerHTML = [1, 2, 3, 4, 5, 6].map(c => {
+                    const active = this.selectedClass === c;
+                    return `<button type="button" onclick="App.pickClass(${c})"
+                        class="py-2 rounded-xl text-xs sm:text-sm font-extrabold border transition ${
+                            active
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                                : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200'
+                        }">6-${c}반</button>`;
+                }).join('');
+            },
+
+            pickClass(c) {
+                this.selectedClass = c;
+                this.renderClassPicker();
+            },
+
+            getDraftKey() {
+                return STORAGE_DRAFT_PREFIX + Cloud.getRoom();
+            },
+
+            loadDraft() {
+                try {
+                    const raw = localStorage.getItem(this.getDraftKey());
+                    return raw ? JSON.parse(raw) : null;
+                } catch (e) {
+                    return null;
+                }
+            },
+
+            saveDraft() {
+                if (!this.student) return;
+                try {
+                    localStorage.setItem(this.getDraftKey(), JSON.stringify({
+                        student: this.student,
+                        answers: this.answers,
+                        flags: this.flags,
+                        wordChipOrder: this.wordChipOrder,
+                        letterTileOrder: this.letterTileOrder,
+                        currentQIndex: this.currentQIndex,
+                        startedAtMs: this.startedAtMs,
+                        savedAtMs: Date.now()
+                    }));
+                } catch (e) {}
+            },
+
+            clearDraft() {
+                try { localStorage.removeItem(this.getDraftKey()); } catch (e) {}
+            },
+
+            checkDraftBanner() {
+                const draft = this.loadDraft();
+                const banner = document.getElementById('home-resume-banner');
+                if (!banner) return;
+                if (draft && draft.student && draft.student.name) {
+                    const done = QUESTIONS.filter(q => isAnswered(q, (draft.answers || {})[q.id])).length;
+                    document.getElementById('home-resume-detail').textContent =
+                        `6학년 ${draft.student.classNum}반 ${draft.student.studentNum}번 ${draft.student.name} · ${done}/30문항 작성됨`;
+                    banner.classList.remove('hidden');
+                } else {
+                    banner.classList.add('hidden');
+                }
+            },
+
+            resumeDraft() {
+                const cfg = Cloud.roomConfig || DEFAULT_CONFIG;
+                if (!cfg.examOpen) {
+                    return this.toast('현재 평가가 마감되어 이어서 풀 수 없습니다.', 'error');
+                }
+                const draft = this.loadDraft();
+                if (!draft || !draft.student) return;
+                this.student = draft.student;
+                this.answers = draft.answers || {};
+                this.flags = draft.flags || {};
+                this.wordChipOrder = draft.wordChipOrder || {};
+                this.letterTileOrder = draft.letterTileOrder || {};
+                this.currentQIndex = Math.min(Math.max(0, draft.currentQIndex || 0), QUESTIONS.length - 1);
+                this.startedAtMs = draft.startedAtMs || Date.now();
+                this.enterExamView();
+            },
+
+            discardDraft() {
+                if (!confirm('저장된 임시 답안지를 삭제하고 처음부터 새로 시작할까요?')) return;
+                this.clearDraft();
+                this.checkDraftBanner();
+                this.toast('임시 답안지를 초기화했습니다.', 'info');
+            },
+
+            // ── 시험 시작 ──
+            startExam() {
+                const cfg = Cloud.roomConfig || DEFAULT_CONFIG;
+                if (!cfg.examOpen) {
+                    return this.toast('현재 평가가 마감(잠금)되어 있습니다.', 'error');
+                }
+
+                const numVal = parseInt(document.getElementById('input-student-num').value, 10);
+                const nameVal = document.getElementById('input-student-name').value.trim();
+
+                if (!numVal || numVal < 1 || numVal > 40) {
+                    this.toast('출석 번호(1~40)를 정확히 입력해 주세요.', 'warn');
+                    document.getElementById('input-student-num').focus();
+                    return;
+                }
+                if (!nameVal || nameVal.length < 2) {
+                    this.toast('이름을 정확히 입력해 주세요.', 'warn');
+                    document.getElementById('input-student-name').focus();
+                    return;
+                }
+
+                // 1회 제한 체크
+                if (!cfg.allowRetake) {
+                    const existing = Cloud.getMergedRecords().find(r =>
+                        Number(r.classNum) === Number(this.selectedClass) &&
+                        Number(r.studentNum) === numVal &&
+                        String(r.name || '').trim() === nameVal
+                    );
+                    if (existing) {
+                        this.toast('이미 평가를 제출했습니다! [결과 조회]에서 확인할 수 있습니다.', 'warn');
+                        this.activeRecord = existing;
+                        this.renderResultView(existing);
+                        this.showView('result');
+                        return;
+                    }
+                }
+
+                this.student = {
+                    classNum: this.selectedClass,
+                    studentNum: numVal,
+                    name: nameVal
+                };
+                this.answers = {};
+                this.flags = {};
+                this.wordChipOrder = {};
+                this.letterTileOrder = {};
+                this.currentQIndex = 0;
+                this.startedAtMs = Date.now();
+                this.saveDraft();
+                this.enterExamView();
+            },
+
+            enterExamView() {
+                document.getElementById('exam-student-badge').textContent =
+                    `6학년 ${this.student.classNum}반 ${this.student.studentNum}번 ${this.student.name}`;
+                this.showView('exam');
+                this.renderCurrentQuestion();
+                this.renderOMR();
+                this.startTimer();
+            },
+
+            // ── 타이머 ──
+            startTimer() {
+                this.stopTimer();
+                const tick = () => {
+                    const cfg = Cloud.roomConfig || DEFAULT_CONFIG;
+                    const elapsedSec = Math.floor((Date.now() - this.startedAtMs) / 1000);
+                    const pill = document.getElementById('exam-timer-pill');
+                    const txt = document.getElementById('exam-timer-text');
+                    if (!txt) return;
+
+                    if (cfg.timeLimitMin > 0) {
+                        const remain = cfg.timeLimitMin * 60 - elapsedSec;
+                        if (remain <= 0) {
+                            txt.textContent = '00:00';
+                            this.stopTimer();
+                            this.toast('제한 시간이 종료되어 답안지가 자동 제출됩니다.', 'warn');
+                            this.submitExam(true);
+                            return;
+                        }
+                        txt.textContent = '남은 시간 ' + formatDuration(remain);
+                        if (remain <= 180) {
+                            pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-extrabold animate-pulse';
+                        } else {
+                            pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold';
+                        }
+                    } else {
+                        txt.textContent = formatDuration(elapsedSec);
+                        pill.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold';
+                    }
+                };
+                tick();
+                this.timerHandle = setInterval(tick, 1000);
+            },
+
+            stopTimer() {
+                if (this.timerHandle) {
+                    clearInterval(this.timerHandle);
+                    this.timerHandle = null;
+                }
+            },
+
+            // ── 문항 렌더링 ──
+            renderPassageBox(q) {
+                if (q.passageHtml) {
+                    return `<div class="rounded-2xl bg-slate-50 border border-slate-200/90 p-4 sm:p-5 eng-passage text-base sm:text-lg text-slate-800 space-y-1.5">
+                        ${q.passageHtml.join('')}
+                    </div>`;
+                }
+                if (q.passage && q.passage.length) {
+                    const rows = q.passage.map(line => {
+                        let content = escapeHtml(line.text)
+                            .replace(/_{3,}/g, '<span class="inline-block min-w-[78px] border-b-2 border-indigo-500 text-indigo-600 font-bold text-center px-1 mx-0.5">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>');
+                        if (line.underlineKorean) {
+                            content = `<span class="underline decoration-indigo-500 decoration-2 underline-offset-4 font-bold text-indigo-950">${content}</span>`;
+                        }
+                        if (line.speaker) {
+                            return `<div class="flex gap-2"><span class="font-black text-indigo-700 shrink-0">${escapeHtml(line.speaker)}:</span><span>${content}</span></div>`;
+                        }
+                        return `<div>${content}</div>`;
+                    }).join('');
+                    return `<div class="rounded-2xl bg-slate-50 border border-slate-200/90 p-4 sm:p-5 eng-passage text-base sm:text-lg text-slate-800 space-y-1.5">${rows}</div>`;
+                }
+                return '';
+            },
+
+            renderCurrentQuestion() {
+                const q = QUESTIONS[this.currentQIndex];
+                const card = document.getElementById('question-card');
+                const flagged = !!this.flags[q.id];
+
+                let html = `
+                    <div class="space-y-5">
+                        <!-- 문항 헤더 -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <span class="px-3 py-1 rounded-xl bg-indigo-600 text-white font-black text-sm shadow-sm">
+                                    문항 ${q.id}
+                                </span>
+                                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-extrabold border border-indigo-100">
+                                    ${TYPE_LABELS[q.type] || ''}
+                                </span>
+                                <span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-bold">
+                                    ${q.category}
+                                </span>
+                            </div>
+                            ${flagged ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold"><i class="fas fa-bookmark"></i> 다시 보기 표시됨</span>' : ''}
+                        </div>
+
+                        <!-- 발문 -->
+                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+                            <span class="text-indigo-600 mr-1">${q.id}.</span> ${q.prompt}
+                        </h2>
+                `;
+
+                // 그림
+                if (q.image) {
+                    html += `
+                        <div class="flex justify-center">
+                            <button type="button" onclick="App.zoomImage('${q.image}')"
+                                    class="group relative rounded-2xl border border-slate-200 bg-white p-3 shadow-sm hover:border-indigo-300 transition"
+                                    title="클릭하여 그림 크게 보기">
+                                <img src="${q.image}" alt="문항 ${q.id} 그림"
+                                     class="max-h-56 sm:max-h-64 w-auto object-contain rounded-xl mx-auto">
+                                <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg bg-slate-900/65 text-white text-[10px] font-bold opacity-0 group-hover:opacity-100 transition">
+                                    <i class="fas fa-magnifying-glass-plus mr-0.5"></i> 크게 보기
+                                </span>
+                            </button>
+                        </div>
+                    `;
+                }
+
+                // 우리말 뜻 힌트 (Q4, Q14, Q24, Q25)
+                if (q.koreanHint) {
+                    html += `
+                        <div class="rounded-2xl bg-indigo-50/70 border border-indigo-200 px-5 py-3.5 text-center">
+                            <span class="text-xs font-bold text-indigo-500 block mb-0.5">우리말 뜻</span>
+                            <span class="text-lg sm:text-xl font-black text-indigo-950">${escapeHtml(q.koreanHint)}</span>
+                        </div>
+                    `;
+                }
+
+                // 지문/대화문
+                html += this.renderPassageBox(q);
+
+                // 추가 비교 진술문 (Q29)
+                if (q.subStatement) {
+                    html += `
+                        <div class="rounded-2xl bg-amber-50 border-2 border-amber-200 px-5 py-3.5 text-center">
+                            <span class="text-[11px] font-extrabold text-amber-700 block mb-1">내용 일치 확인 문장</span>
+                            <span class="text-base sm:text-lg font-black text-slate-900">“${escapeHtml(q.subStatement)}”</span>
+                        </div>
+                    `;
+                }
+
+                // 유형별 응답 위젯
+                html += `<div class="pt-1">${this.renderAnswerWidget(q)}</div>`;
+                html += `</div>`;
+
+                card.innerHTML = html;
+
+                // 하단 네비게이션 버튼 업데이트
+                document.getElementById('btn-prev-q').disabled = this.currentQIndex === 0;
+                const flagBtn = document.getElementById('btn-flag-q');
+                if (flagged) {
+                    flagBtn.className = 'px-4 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 font-extrabold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5';
+                    flagBtn.innerHTML = '<i class="fas fa-bookmark"></i><span>다시 보기 해제</span>';
+                } else {
+                    flagBtn.className = 'px-4 py-3 rounded-2xl bg-white hover:bg-amber-50 text-slate-600 border border-slate-200 font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5';
+                    flagBtn.innerHTML = '<i class="far fa-bookmark"></i><span>다시 보기</span>';
+                }
+
+                const nextBtn = document.getElementById('btn-next-q');
+                const nextLabel = document.getElementById('btn-next-label');
+                const nextIcon = document.getElementById('btn-next-icon');
+                if (this.currentQIndex === QUESTIONS.length - 1) {
+                    nextBtn.className = 'px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-md shadow-emerald-500/25 transition flex items-center gap-2';
+                    nextLabel.textContent = '최종 제출하기';
+                    nextIcon.className = 'fas fa-check-double';
+                } else {
+                    nextBtn.className = 'px-4 sm:px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-500/20 transition flex items-center gap-2';
+                    nextLabel.textContent = '다음 문항';
+                    nextIcon.className = 'fas fa-chevron-right';
+                }
+            },
+
+            renderAnswerWidget(q) {
+                const ans = this.answers[q.id];
+
+                // 1. 단일 객관식
+                if (q.type === 'single') {
+                    return `<div class="space-y-2.5">
+                        ${q.choices.map((ch, idx) => {
+                            const selected = ans === idx;
+                            return `<button type="button" onclick="App.selectSingle(${q.id}, ${idx})"
+                                class="choice-btn w-full text-left px-4 py-3.5 rounded-2xl border-2 flex items-center gap-3.5 ${
+                                    selected ? 'selected' : 'bg-white border-slate-200 text-slate-800'
+                                }">
+                                <span class="choice-circle w-8 h-8 rounded-full border border-slate-300 bg-slate-50 text-slate-700 font-black text-sm flex items-center justify-center shrink-0">
+                                    ${idx + 1}
+                                </span>
+                                <span class="text-sm sm:text-base font-bold leading-snug">${escapeHtml(ch)}</span>
+                            </button>`;
+                        }).join('')}
+                    </div>`;
+                }
+
+                // 2. OX 선택
+                if (q.type === 'ox') {
+                    const labels = [
+                        { sym: '○', sub: '일치해요 (맞아요)', color: 'text-blue-600' },
+                        { sym: '×', sub: '일치하지 않아요 (틀려요)', color: 'text-rose-500' }
+                    ];
+                    return `<div class="grid grid-cols-2 gap-3.5">
+                        ${labels.map((item, idx) => {
+                            const selected = ans === idx;
+                            return `<button type="button" onclick="App.selectSingle(${q.id}, ${idx})"
+                                class="choice-btn py-6 px-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-1.5 ${
+                                    selected ? 'selected' : 'bg-white border-slate-200 text-slate-800'
+                                }">
+                                <span class="text-4xl sm:text-5xl font-black leading-none ${selected ? 'text-white' : item.color}">${item.sym}</span>
+                                <span class="text-xs sm:text-sm font-bold ${selected ? 'text-indigo-100' : 'text-slate-500'}">${item.sub}</span>
+                            </button>`;
+                        }).join('')}
+                    </div>`;
+                }
+
+                // 3. 복수 선택 (Q5)
+                if (q.type === 'multi') {
+                    const picked = Array.isArray(ans) ? ans : [];
+                    return `
+                        <div class="mb-3 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-extrabold text-amber-800 flex items-center justify-between">
+                            <span><i class="fas fa-check-square mr-1"></i> 알맞은 보기를 모두 선택하세요!</span>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">${picked.length}개 선택됨</span>
+                        </div>
+                        <div class="space-y-2.5">
+                            ${q.choices.map((ch, idx) => {
+                                const selected = picked.includes(idx);
+                                return `<button type="button" onclick="App.toggleMulti(${q.id}, ${idx})"
+                                    class="choice-btn w-full text-left px-4 py-3.5 rounded-2xl border-2 flex items-center gap-3.5 ${
+                                        selected ? 'selected' : 'bg-white border-slate-200 text-slate-800'
+                                    }">
+                                    <span class="choice-circle w-8 h-8 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 font-black text-sm flex items-center justify-center shrink-0">
+                                        ${selected ? '<i class="fas fa-check"></i>' : (idx + 1)}
+                                    </span>
+                                    <span class="text-sm sm:text-base font-bold leading-snug">${escapeHtml(ch)}</span>
+                                </button>`;
+                            }).join('')}
+                        </div>
+                    `;
+                }
+
+                // 4. 철자 배열 (Q1, 4, 12, 18, 24, 25)
+                if (q.type === 'letter_scramble') {
+                    const currentVal = typeof ans === 'string' ? ans : '';
+                    const usedIndices = this.computeUsedLetterIndices(q.id, q.letters, currentVal);
+                    return `
+                        <div class="space-y-4">
+                            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4">
+                                <div class="text-xs font-bold text-slate-500 mb-2.5 text-center">주어진 철자 (클릭하여 순서대로 배열하거나 아래 칸에 직접 입력하세요)</div>
+                                <div class="flex flex-wrap items-center justify-center gap-2.5">
+                                    ${q.letters.map((ch, idx) => {
+                                        const isUsed = usedIndices.has(idx);
+                                        return `<button type="button" ${isUsed ? 'disabled' : ''}
+                                            onclick="App.pickLetterTile(${q.id}, ${idx})"
+                                            class="tile-btn w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white border-2 border-indigo-200 text-indigo-900 font-black text-xl sm:text-2xl shadow-sm flex items-center justify-center">
+                                            ${escapeHtml(ch)}
+                                        </button>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <input id="q-input-${q.id}" type="text" value="${escapeHtml(currentVal)}"
+                                       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                                       placeholder="여기에 영어 단어를 입력하세요"
+                                       oninput="App.onTextAnswer(${q.id}, this.value, true)"
+                                       class="flex-1 px-4 py-3.5 rounded-2xl border-2 border-indigo-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200 outline-none text-lg sm:text-xl font-black tracking-wider text-center text-slate-900 bg-white">
+                                <button type="button" onclick="App.backspaceLetter(${q.id})"
+                                        class="px-3.5 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition" title="한 글자 지우기">
+                                    <i class="fas fa-delete-left"></i>
+                                </button>
+                                <button type="button" onclick="App.clearTextAnswer(${q.id})"
+                                        class="px-3.5 py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition" title="모두 지우기">
+                                    초기화
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // 5. 단어 배열 문장 완성 (Q14, 17, 19, 27)
+                if (q.type === 'word_scramble') {
+                    const currentVal = typeof ans === 'string' ? ans : '';
+                    const order = Array.isArray(this.wordChipOrder[q.id]) ? this.wordChipOrder[q.id] : [];
+                    const usedSet = new Set(order);
+                    return `
+                        <div class="space-y-4">
+                            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4">
+                                <div class="text-xs font-bold text-slate-500 mb-2.5 text-center">주어진 단어 블록을 순서대로 클릭해 문장을 완성하세요</div>
+                                <div class="flex flex-wrap items-center justify-center gap-2">
+                                    ${q.words.map((w, idx) => {
+                                        const isUsed = usedSet.has(idx);
+                                        return `<button type="button" ${isUsed ? 'disabled' : ''}
+                                            onclick="App.pickWordChip(${q.id}, ${idx})"
+                                            class="tile-btn px-3.5 py-2.5 rounded-xl bg-white border-2 border-indigo-200 text-indigo-900 font-extrabold text-sm sm:text-base shadow-sm">
+                                            ${escapeHtml(w)}
+                                        </button>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+
+                            ${order.length ? `
+                                <div class="rounded-2xl bg-indigo-50/70 border border-indigo-200 p-3 flex flex-wrap items-center gap-1.5">
+                                    <span class="text-[11px] font-extrabold text-indigo-500 mr-1">배열한 단어 (클릭하면 취소):</span>
+                                    ${order.map((wordIdx, pos) => `
+                                        <button type="button" onclick="App.removeWordChipAt(${q.id}, ${pos})"
+                                                class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold transition">
+                                            ${escapeHtml(q.words[wordIdx])}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+
+                            <div class="flex items-center gap-2">
+                                <input id="q-input-${q.id}" type="text" value="${escapeHtml(currentVal)}"
+                                       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                                       placeholder="완성된 영어 문장이 여기에 입력됩니다 (직접 수정 가능)"
+                                       oninput="App.onWordScrambleManualInput(${q.id}, this.value)"
+                                       class="flex-1 px-4 py-3.5 rounded-2xl border-2 border-indigo-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200 outline-none text-base sm:text-lg font-bold text-slate-900 bg-white">
+                                <button type="button" onclick="App.clearWordScramble(${q.id})"
+                                        class="px-3.5 py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition shrink-0">
+                                    초기화
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // 6. 단답형 영어 단어 쓰기 (Q2, 7, 8, 16)
+                if (q.type === 'word_input') {
+                    const currentVal = typeof ans === 'string' ? ans : '';
+                    return `
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold text-slate-500">알맞은 영어 단어를 입력하세요</label>
+                            <input id="q-input-${q.id}" type="text" value="${escapeHtml(currentVal)}"
+                                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                                   placeholder="영어 단어 입력"
+                                   oninput="App.onTextAnswer(${q.id}, this.value, false)"
+                                   class="w-full px-4 py-3.5 rounded-2xl border-2 border-indigo-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200 outline-none text-lg sm:text-xl font-black text-center text-slate-900 bg-white">
+                        </div>
+                    `;
+                }
+
+                // 7. 문장 쓰기 (Q13, 15)
+                if (q.type === 'sentence_write') {
+                    const currentVal = typeof ans === 'string' ? ans : '';
+                    const wc = countWords(currentVal);
+                    const matched = wc === q.wordTarget;
+                    return `
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold text-slate-500">영어 문장을 바르게 쓰세요 (마침표 포함 권장)</label>
+                                <span id="wc-badge-${q.id}" class="px-2.5 py-1 rounded-full text-xs font-extrabold ${
+                                    matched ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-50 text-indigo-700'
+                                }">
+                                    현재 ${wc}단어 / 목표 ${q.wordTarget}단어
+                                </span>
+                            </div>
+                            <input id="q-input-${q.id}" type="text" value="${escapeHtml(currentVal)}"
+                                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                                   placeholder="영어 문장을 입력하세요..."
+                                   oninput="App.onSentenceWriteInput(${q.id}, this.value, ${q.wordTarget})"
+                                   class="w-full px-4 py-3.5 rounded-2xl border-2 border-indigo-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200 outline-none text-base sm:text-lg font-bold text-slate-900 bg-white">
+                        </div>
+                    `;
+                }
+
+                // 8. 틀린 부분 고쳐 쓰기 (Q23, 28)
+                if (q.type === 'error_fix') {
+                    const cur = (ans && typeof ans === 'object') ? ans : { wrong: '', fixed: '' };
+                    const tokens = q.sentence.split(' ');
+                    return `
+                        <div class="space-y-4">
+                            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-5 text-center">
+                                <div class="text-[11px] font-bold text-slate-400 mb-2">문장에서 틀린 단어를 클릭하면 아래 '틀린 부분' 칸에 자동으로 들어갑니다</div>
+                                <div class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed flex flex-wrap justify-center gap-1">
+                                    ${tokens.map((tok) => {
+                                        const cleanTok = tok.replace(/[.?!,]+$/g, '');
+                                        const isPicked = normalizeWord(cur.wrong) && normalizeWord(cur.wrong) === normalizeWord(cleanTok);
+                                        return `<span onclick="App.pickErrorWord(${q.id}, '${escapeHtml(cleanTok)}')"
+                                            class="clickable-err-word ${isPicked ? 'picked' : ''}">${escapeHtml(tok)}</span>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-11 gap-2.5 items-center">
+                                <div class="sm:col-span-5">
+                                    <label class="block text-xs font-extrabold text-rose-600 mb-1">틀린 부분</label>
+                                    <input id="err-wrong-${q.id}" type="text" value="${escapeHtml(cur.wrong || '')}"
+                                           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                                           placeholder="틀린 단어 입력"
+                                           oninput="App.onErrorFixInput(${q.id}, 'wrong', this.value)"
+                                           class="w-full px-3.5 py-3 rounded-xl border-2 border-rose-200 focus:border-rose-500 outline-none text-base font-extrabold text-center text-rose-700 bg-white">
+                                </div>
+                                <div class="sm:col-span-1 text-center text-2xl font-black text-slate-400">→</div>
+                                <div class="sm:col-span-5">
+                                    <label class="block text-xs font-extrabold text-emerald-600 mb-1">바르게 고친 말</label>
+                                    <input id="err-fixed-${q.id}" type="text" value="${escapeHtml(cur.fixed || '')}"
+                                           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                                           placeholder="고친 단어 입력"
+                                           oninput="App.onErrorFixInput(${q.id}, 'fixed', this.value)"
+                                           class="w-full px-3.5 py-3 rounded-xl border-2 border-emerald-200 focus:border-emerald-500 outline-none text-base font-extrabold text-center text-emerald-700 bg-white">
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // 9. 복수 빈칸 채우기 (Q30)
+                if (q.type === 'dual_blank') {
+                    const cur = (ans && typeof ans === 'object') ? ans : { a: '', b: '' };
+                    return `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div class="rounded-2xl bg-white border-2 border-indigo-200 p-4">
+                                <label class="block text-sm font-black text-indigo-700 mb-2">ⓐ 빈칸에 알맞은 단어</label>
+                                <input id="dual-a-${q.id}" type="text" value="${escapeHtml(cur.a || '')}"
+                                       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                                       placeholder="ⓐ 단어 입력"
+                                       oninput="App.onDualBlankInput(${q.id}, 'a', this.value)"
+                                       class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-lg font-black text-center text-slate-900">
+                            </div>
+                            <div class="rounded-2xl bg-white border-2 border-indigo-200 p-4">
+                                <label class="block text-sm font-black text-indigo-700 mb-2">ⓑ 빈칸에 알맞은 단어</label>
+                                <input id="dual-b-${q.id}" type="text" value="${escapeHtml(cur.b || '')}"
+                                       autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+                                       placeholder="ⓑ 단어 입력"
+                                       oninput="App.onDualBlankInput(${q.id}, 'b', this.value)"
+                                       class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-lg font-black text-center text-slate-900">
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return '';
+            },
+
+            // ── 응답 핸들러 ──
+            selectSingle(qId, choiceIdx) {
+                this.answers[qId] = choiceIdx;
+                this.saveDraft();
+                this.renderCurrentQuestion();
+                this.renderOMR();
+            },
+
+            toggleMulti(qId, choiceIdx) {
+                const cur = Array.isArray(this.answers[qId]) ? [...this.answers[qId]] : [];
+                const pos = cur.indexOf(choiceIdx);
+                if (pos >= 0) cur.splice(pos, 1);
+                else cur.push(choiceIdx);
+                this.answers[qId] = cur.sort((a, b) => a - b);
+                this.saveDraft();
+                this.renderCurrentQuestion();
+                this.renderOMR();
+            },
+
+            computeUsedLetterIndices(qId, letters, val) {
+                const used = new Set();
+                const lower = String(val || '').toLowerCase();
+                for (const ch of lower) {
+                    for (let i = 0; i < letters.length; i++) {
+                        if (!used.has(i) && letters[i].toLowerCase() === ch) {
+                            used.add(i);
+                            break;
+                        }
+                    }
+                }
+                return used;
+            },
+
+            pickLetterTile(qId, tileIdx) {
+                const q = QUESTIONS.find(x => x.id === qId);
+                if (!q) return;
+                const cur = typeof this.answers[qId] === 'string' ? this.answers[qId] : '';
+                this.answers[qId] = cur + q.letters[tileIdx];
+                this.saveDraft();
+                this.renderCurrentQuestion();
+                this.renderOMR();
+            },
+
+            backspaceLetter(qId) {
+                const cur = typeof this.answers[qId] === 'string' ? this.answers[qId] : '';
+                if (!cur) return;
+                this.answers[qId] = cur.slice(0, -1);
+                this.saveDraft();
+                this.renderCurrentQuestion();
+                this.renderOMR();
+            },
+
+            clearTextAnswer(qId) {
+                this.answers[qId] = '';
+                this.saveDraft();
+                this.renderCurrentQuestion();
+                this.renderOMR();
+            },
+
+            onTextAnswer(qId, val, refreshTiles) {
+                this.answers[qId] = val;
+                this.saveDraft();
+                this.renderOMR();
+                if (refreshTiles) {
+                    const q = QUESTIONS.find(x => x.id === qId);
+                    if (q && q.type === 'letter_scramble') {
+                        const used = this.computeUsedLetterIndices(qId, q.letters, val);
+                        const btns = document.querySelectorAll('#question-card .tile-btn');
+                        btns.forEach((b, i) => { b.disabled = used.has(i); });
+                    }
+                }
+            },
+
+            onSentenceWriteInput(qId, val, target) {
+                this.answers[qId] = val;
+                this.saveDraft();
+                this.renderOMR();
+                const badge = document.getElementById('wc-badge-' + qId);
+                if (badge) {
+                    const wc = countWords(val);
+                    badge.textContent = `현재 ${wc}단어 / 목표 ${target}단어`;
+                    badge.className = `px-2.5 py-1 rounded-full text-xs font-extrabold ${
+                        wc === target ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-50 text-indigo-700'
+                    }`;
+                }
+            },
+
+            pickWordChip(qId, wordIdx) {
+                const q = QUESTIONS.find(x => x.id === qId);
+                if (!q) return;
+                const order = Array.isArray(this.wordChipOrder[qId]) ? [...this.wordChipOrder[qId]] : [];
+                if (order.includes(wordIdx)) return;
+                order.push(wordIdx);
+                this.wordChipOrder[qId] = order;
+                this.answers[qId] = buildWordSentence(order.map(i => q.words[i]));
+                this.saveDraft();
+                this.renderCurrentQuestion();
+                this.renderOMR();
+            },
+
+            removeWordChipAt(qId, pos) {
+                const q = QUESTIONS.find(x => x.id === qId);
+                if (!q) return;
+                const order = Array.isArray(this.wordChipOrder[qId]) ? [...this.wordChipOrder[qId]] : [];
+                order.splice(pos, 1);
+                this.wordChipOrder[qId] = order;
+                this.answers[qId] = buildWordSentence(order.map(i => q.words[i]));
+                this.saveDraft();
+                this.renderCurrentQuestion();
+                this.renderOMR();
+            },
+
+            onWordScrambleManualInput(qId, val) {
+                this.answers[qId] = val;
+                if (!val.trim()) this.wordChipOrder[qId] = [];
+                this.saveDraft();
+                this.renderOMR();
+            },
+
+            clearWordScramble(qId) {
+                this.wordChipOrder[qId] = [];
+                this.answers[qId] = '';
+                this.saveDraft();
+                this.renderCurrentQuestion();
+                this.renderOMR();
+            },
+
+            pickErrorWord(qId, word) {
+                const cur = (this.answers[qId] && typeof this.answers[qId] === 'object')
+                    ? { ...this.answers[qId] } : { wrong: '', fixed: '' };
+                cur.wrong = word;
+                this.answers[qId] = cur;
+                this.saveDraft();
+                this.renderCurrentQuestion();
+                this.renderOMR();
+                const fixInput = document.getElementById('err-fixed-' + qId);
+                if (fixInput) fixInput.focus();
+            },
+
+            onErrorFixInput(qId, field, val) {
+                const cur = (this.answers[qId] && typeof this.answers[qId] === 'object')
+                    ? { ...this.answers[qId] } : { wrong: '', fixed: '' };
+                cur[field] = val;
+                this.answers[qId] = cur;
+                this.saveDraft();
+                this.renderOMR();
+            },
+
+            onDualBlankInput(qId, field, val) {
+                const cur = (this.answers[qId] && typeof this.answers[qId] === 'object')
+                    ? { ...this.answers[qId] } : { a: '', b: '' };
+                cur[field] = val;
+                this.answers[qId] = cur;
+                this.saveDraft();
+                this.renderOMR();
+            },
+
+            // ── OMR & 문항 이동 ──
+            renderOMR() {
+                const grid = document.getElementById('omr-grid');
+                if (!grid) return;
+                let answeredCount = 0;
+
+                grid.innerHTML = QUESTIONS.map((q, idx) => {
+                    const done = isAnswered(q, this.answers[q.id]);
+                    if (done) answeredCount++;
+                    const flagged = !!this.flags[q.id];
+                    const isCur = idx === this.currentQIndex;
+
+                    let cls = 'bg-white border-slate-200 text-slate-600 hover:border-indigo-400';
+                    if (done) cls = 'bg-emerald-500 border-emerald-500 text-white';
+                    if (flagged && !done) cls = 'bg-amber-100 border-amber-400 text-amber-900';
+                    if (flagged && done) cls = 'bg-emerald-500 border-amber-400 text-white';
+                    if (isCur) cls += ' ring-2 ring-indigo-600 ring-offset-2 font-black';
+
+                    return `<button type="button" onclick="App.jumpToQuestion(${idx})"
+                        class="omr-btn relative h-9 rounded-xl border text-xs font-extrabold flex items-center justify-center ${cls}">
+                        ${q.id}
+                        ${flagged ? '<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border border-white"></span>' : ''}
+                    </button>`;
+                }).join('');
+
+                document.getElementById('exam-answered-count').textContent = answeredCount;
+                document.getElementById('omr-summary-text').textContent = `${answeredCount}/30 작성`;
+                const bar = document.getElementById('exam-progress-bar');
+                if (bar) bar.style.width = `${Math.round((answeredCount / QUESTIONS.length) * 100)}%`;
+            },
+
+            jumpToQuestion(idx) {
+                this.currentQIndex = idx;
+                this.saveDraft();
+                this.renderCurrentQuestion();
+                this.renderOMR();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+
+            prevQuestion() {
+                if (this.currentQIndex > 0) this.jumpToQuestion(this.currentQIndex - 1);
+            },
+
+            nextQuestion() {
+                if (this.currentQIndex < QUESTIONS.length - 1) {
+                    this.jumpToQuestion(this.currentQIndex + 1);
+                } else {
+                    this.openSubmitModal();
+                }
+            },
+
+            toggleFlagCurrent() {
+                const q = QUESTIONS[this.currentQIndex];
+                if (this.flags[q.id]) delete this.flags[q.id];
+                else this.flags[q.id] = true;
+                this.saveDraft();
+                this.renderCurrentQuestion();
+                this.renderOMR();
+            },
+
+            // ── 제출 모달 & 최종 제출 ──
+            openSubmitModal() {
+                const unanswered = [];
+                const flaggedList = [];
+                for (let i = 0; i < QUESTIONS.length; i++) {
+                    const q = QUESTIONS[i];
+                    if (!isAnswered(q, this.answers[q.id])) unanswered.push({ idx: i, id: q.id });
+                    if (this.flags[q.id]) flaggedList.push({ idx: i, id: q.id });
+                }
+
+                const done = QUESTIONS.length - unanswered.length;
+                let html = `
+                    <div class="flex items-center justify-between font-bold text-slate-700">
+                        <span>작성 완료 문항</span>
+                        <span class="text-indigo-700 font-black">${done} / ${QUESTIONS.length} 문항</span>
+                    </div>
+                `;
+
+                if (unanswered.length > 0) {
+                    html += `
+                        <div class="pt-2 border-t border-slate-200">
+                            <div class="text-xs font-extrabold text-rose-600 mb-1.5">
+                                <i class="fas fa-triangle-exclamation mr-1"></i> 아직 풀지 않은 문항 (${unanswered.length}개) — 클릭하면 이동합니다:
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${unanswered.map(u => `
+                                    <button type="button" onclick="App.closeModal('submit-modal'); App.jumpToQuestion(${u.idx});"
+                                            class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-black">
+                                        ${u.id}번
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html += `<div class="text-xs font-extrabold text-emerald-600 pt-1"><i class="fas fa-circle-check mr-1"></i> 30문항을 모두 작성했습니다!</div>`;
+                }
+
+                if (flaggedList.length > 0) {
+                    html += `
+                        <div class="pt-2 border-t border-slate-200">
+                            <div class="text-xs font-extrabold text-amber-700 mb-1.5">
+                                <i class="fas fa-bookmark mr-1"></i> 다시 보기 표시한 문항 (${flaggedList.length}개):
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${flaggedList.map(f => `
+                                    <button type="button" onclick="App.closeModal('submit-modal'); App.jumpToQuestion(${f.idx});"
+                                            class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-black">
+                                        ${f.id}번
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                document.getElementById('submit-modal-summary').innerHTML = html;
+                this.openModal('submit-modal');
+            },
+
+            async submitExam(isAuto = false) {
+                if (this.isSubmitting) return;
+                this.isSubmitting = true;
+                const btn = document.getElementById('btn-confirm-submit');
+                if (btn) { btn.disabled = true; btn.textContent = '제출 중...'; }
+
+                try {
+                    this.stopTimer();
+                    this.closeModal('submit-modal');
+
+                    const elapsedSec = Math.max(1, Math.floor((Date.now() - this.startedAtMs) / 1000));
+                    const evalRes = evaluateSubmission(this.answers, {});
+                    const now = Date.now();
+                    const recId = `g6_${this.student.classNum}_${this.student.studentNum}_${now}_${Math.random().toString(36).slice(2, 6)}`;
+
+                    const record = {
+                        id: recId,
+                        room: Cloud.getRoom(),
+                        classNum: Number(this.student.classNum),
+                        studentNum: Number(this.student.studentNum),
+                        name: this.student.name,
+                        answers: JSON.parse(JSON.stringify(this.answers)),
+                        overrides: {},
+                        correctCount: evalRes.correctCount,
+                        total: evalRes.total,
+                        score100: evalRes.score100,
+                        perQuestion: evalRes.perQuestion,
+                        catStats: evalRes.catStats,
+                        elapsedSec,
+                        autoSubmitted: !!isAuto,
+                        createdAtMs: now
+                    };
+
+                    const synced = await Cloud.saveResult(record);
+                    this.clearDraft();
+                    this.activeRecord = record;
+                    this.resultFilter = 'all';
+                    this.renderResultView(record);
+                    this.showView('result');
+
+                    if (synced) {
+                        this.toast('답안지가 선생님께 성공적으로 제출되었습니다!', 'success');
+                    } else {
+                        this.toast('답안지가 이 기기에 저장되었습니다. (오프라인 상태)', 'warn');
+                    }
+
+                    if ((Cloud.roomConfig || DEFAULT_CONFIG).showScore && record.score100 >= 80 && typeof confetti === 'function') {
+                        confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 } });
+                    }
+                } finally {
+                    this.isSubmitting = false;
+                    if (btn) { btn.disabled = false; btn.textContent = '최종 제출하기'; }
+                }
+            },
+
+            // ── 결과 및 해설 뷰 렌더링 ──
+            renderResultView(rec) {
+                const container = document.getElementById('result-container');
+                const cfg = Cloud.roomConfig || DEFAULT_CONFIG;
+                const evalRes = evaluateSubmission(rec.answers || {}, rec.overrides || {});
+
+                // 1) 점수 비공개 모드 (엄격 시험 모드)
+                if (!cfg.showScore) {
+                    container.innerHTML = `
+                        <div class="glass-card rounded-3xl p-8 sm:p-10 text-center space-y-5">
+                            <div class="w-20 h-20 rounded-3xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-4xl mx-auto shadow-inner">
+                                <i class="fas fa-circle-check"></i>
+                            </div>
+                            <h2 class="text-2xl sm:text-3xl font-black text-slate-900">평가가 성공적으로 제출되었습니다!</h2>
+                            <p class="text-sm sm:text-base text-slate-600 max-w-md mx-auto leading-relaxed">
+                                <strong>6학년 ${rec.classNum}반 ${rec.studentNum}번 ${escapeHtml(rec.name)}</strong> 학생, 수고 많았습니다!<br>
+                                선생님께서 결과를 공개하면 상단의 <strong>[결과 조회]</strong>에서 점수와 해설을 확인할 수 있습니다.
+                            </p>
+                            <div class="inline-flex items-center gap-4 px-5 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-600">
+                                <span>소요 시간: ${formatDuration(rec.elapsedSec)}</span>
+                                <span>·</span>
+                                <span>제출 시각: ${formatDateTime(rec.createdAtMs)}</span>
+                            </div>
+                            <div class="pt-2">
+                                <button onclick="App.goHome()"
+                                        class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md">
+                                    처음 화면으로
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // 등급 배지
+                let gradeBadge = { label: '노력 요함', cls: 'bg-rose-100 text-rose-700', msg: '틀린 문항의 해설을 꼭 읽어 보며 복습해 보아요!' };
+                if (evalRes.score100 >= 90) gradeBadge = { label: '최우수 🏆', cls: 'bg-emerald-100 text-emerald-800', msg: '정말 훌륭해요! 6학년 영어 실력이 탄탄하네요!' };
+                else if (evalRes.score100 >= 80) gradeBadge = { label: '우수 ⭐', cls: 'bg-blue-100 text-blue-800', msg: '아주 잘했어요! 아쉽게 틀린 문항만 한 번 더 확인해 보세요.' };
+                else if (evalRes.score100 >= 65) gradeBadge = { label: '양호 👍', cls: 'bg-amber-100 text-amber-800', msg: '잘 해냈어요! 틀린 문항을 복습하면 훨씬 더 잘할 수 있어요.' };
+
+                const wrongCount = evalRes.total - evalRes.correctCount;
+
+                let html = `
+                    <!-- 결과 요약 카드 -->
+                    <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+                        <div class="flex flex-wrap items-start justify-between gap-4">
+                            <div>
+                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full ${gradeBadge.cls} text-xs font-extrabold mb-2">
+                                    <span>${gradeBadge.label}</span>
+                                </div>
+                                <h2 class="text-2xl sm:text-3xl font-black text-slate-900">
+                                    6학년 ${rec.classNum}반 ${rec.studentNum}번 ${escapeHtml(rec.name)}
+                                </h2>
+                                <p class="text-sm text-slate-600 mt-1">${gradeBadge.msg}</p>
+                            </div>
+                            <div class="flex items-center gap-2 no-print">
+                                <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">
+                                    <i class="fas fa-print mr-1"></i> 인쇄
+                                </button>
+                                <button onclick="App.goHome()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">
+                                    처음으로
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            <div class="rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white p-4 text-center shadow-md">
+                                <div class="text-xs font-bold text-indigo-100">100점 환산</div>
+                                <div class="text-3xl font-black mt-1">${evalRes.score100}<span class="text-base font-bold">점</span></div>
+                            </div>
+                            <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-center">
+                                <div class="text-xs font-bold text-emerald-700">맞힌 문항</div>
+                                <div class="text-3xl font-black text-emerald-700 mt-1">${evalRes.correctCount}<span class="text-base font-bold"> / 30</span></div>
+                            </div>
+                            <div class="rounded-2xl bg-rose-50 border border-rose-200 p-4 text-center">
+                                <div class="text-xs font-bold text-rose-700">틀린 문항</div>
+                                <div class="text-3xl font-black text-rose-600 mt-1">${wrongCount}<span class="text-base font-bold">개</span></div>
+                            </div>
+                            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-center">
+                                <div class="text-xs font-bold text-slate-500">소요 시간</div>
+                                <div class="text-2xl font-black text-slate-800 mt-2">${formatDuration(rec.elapsedSec)}</div>
+                            </div>
+                        </div>
+
+                        <!-- 영역별 성취도 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            ${Object.entries(evalRes.catStats).map(([cat, st]) => {
+                                const pct = st.total ? Math.round((st.correct / st.total) * 100) : 0;
+                                return `<div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5">
+                                    <div class="flex items-center justify-between text-xs font-extrabold text-slate-700 mb-1.5">
+                                        <span>${cat}</span>
+                                        <span class="text-indigo-700">${st.correct} / ${st.total} (${pct}%)</span>
+                                    </div>
+                                    <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                                        <div class="h-full bg-indigo-500 rounded-full" style="width:${pct}%"></div>
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+
+                // 2) 정답 및 해설 섹션
+                if (!cfg.showAnswers) {
+                    html += `
+                        <div class="glass-card rounded-3xl p-6 text-center text-sm text-slate-600">
+                            <i class="fas fa-lock text-amber-500 text-xl mb-2 block"></i>
+                            <strong>정답 및 상세 해설은 현재 비공개 상태입니다.</strong><br>
+                            선생님께서 해설 공개를 켜시면 [결과 조회]에서 문항별 해설을 확인할 수 있습니다.
+                        </div>
+                    `;
+                } else {
+                    const filtered = QUESTIONS.filter(q => {
+                        const ok = evalRes.perQuestion[q.id];
+                        if (this.resultFilter === 'wrong') return !ok;
+                        if (this.resultFilter === 'correct') return ok;
+                        return true;
+                    });
+
+                    html += `
+                        <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+                                <h3 class="font-black text-slate-900 text-base sm:text-lg flex items-center gap-2">
+                                    <i class="fas fa-list-check text-indigo-600"></i>
+                                    <span>문항별 채점 결과 및 해설</span>
+                                </h3>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="App.setResultFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${this.resultFilter === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">전체 (30)</button>
+                                    <button onclick="App.setResultFilter('wrong')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${this.resultFilter === 'wrong' ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600'}">틀린 문항 (${wrongCount})</button>
+                                    <button onclick="App.setResultFilter('correct')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${this.resultFilter === 'correct' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}">맞힌 문항 (${evalRes.correctCount})</button>
+                                </div>
+                            </div>
+
+                            ${filtered.length === 0 ? '<div class="py-10 text-center text-sm font-bold text-slate-500">해당 조건의 문항이 없습니다!</div>' : ''}
+
+                            <div class="space-y-3">
+                                ${filtered.map(q => {
+                                    const ok = evalRes.perQuestion[q.id];
+                                    const overridden = rec.overrides && typeof rec.overrides[q.id] === 'boolean';
+                                    const myAnsStr = formatStudentAnswer(q, (rec.answers || {})[q.id]);
+                                    const corAnsStr = formatCorrectAnswer(q);
+                                    return `
+                                        <div class="rounded-2xl border-2 p-4 sm:p-5 ${ok ? 'border-emerald-200 bg-emerald-50/30' : 'border-rose-200 bg-rose-50/30'}">
+                                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-black text-white ${ok ? 'bg-emerald-500' : 'bg-rose-500'}">
+                                                        ${ok ? 'O' : 'X'}
+                                                    </span>
+                                                    <span class="font-black text-slate-900 text-sm sm:text-base">${q.id}번</span>
+                                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-500">${TYPE_LABELS[q.type]}</span>
+                                                    ${overridden ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-800">교사 채점 보정</span>' : ''}
+                                                </div>
+                                                ${q.ttsText ? `
+                                                    <button type="button" onclick="App.speakQuestion(${q.id})" class="no-print px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-50 text-indigo-600 border border-indigo-200 text-xs font-bold">
+                                                        <i class="fas fa-volume-high mr-1"></i>영어 듣기
+                                                    </button>
+                                                ` : ''}
+                                            </div>
+
+                                            <div class="text-sm font-bold text-slate-800 mb-2">${q.prompt}</div>
+                                            ${q.image ? `<img src="${q.image}" alt="q${q.id}" class="max-h-28 rounded-xl border border-slate-200 bg-white p-1.5 mb-2.5">` : ''}
+
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm mb-2.5">
+                                                <div class="rounded-xl bg-white px-3.5 py-2.5 border ${ok ? 'border-emerald-200' : 'border-rose-200'}">
+                                                    <span class="text-[11px] font-bold text-slate-400 block">내가 쓴 답</span>
+                                                    <span class="font-extrabold ${ok ? 'text-emerald-700' : 'text-rose-600'}">${escapeHtml(myAnsStr)}</span>
+                                                </div>
+                                                <div class="rounded-xl bg-white px-3.5 py-2.5 border border-indigo-200">
+                                                    <span class="text-[11px] font-bold text-slate-400 block">정답</span>
+                                                    <span class="font-extrabold text-indigo-700">${escapeHtml(corAnsStr)}</span>
+                                                </div>
+                                            </div>
+
+                                            <div class="text-xs text-slate-600 bg-white/80 rounded-xl px-3.5 py-2.5 border border-slate-200/80 leading-relaxed">
+                                                <strong class="text-indigo-700 mr-1">[해설]</strong>${escapeHtml(q.explanation)}
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                container.innerHTML = html;
+            },
+
+            setResultFilter(mode) {
+                this.resultFilter = mode;
+                if (this.activeRecord) this.renderResultView(this.activeRecord);
+            },
+
+            speakQuestion(qId) {
+                const q = QUESTIONS.find(x => x.id === qId);
+                if (q && q.ttsText) speakEnglish(q.ttsText);
+            },
+
+            // ── 학생 결과 조회 ──
+            lookupResult() {
+                const cls = parseInt(document.getElementById('lookup-class').value, 10);
+                const num = parseInt(document.getElementById('lookup-num').value, 10);
+                const name = document.getElementById('lookup-name').value.trim();
+                const msgEl = document.getElementById('lookup-message');
+
+                if (!num || !name) {
+                    msgEl.className = 'text-center text-xs font-bold rounded-xl p-3 bg-amber-50 text-amber-800 border border-amber-200';
+                    msgEl.textContent = '반, 번호, 이름을 모두 정확히 입력해 주세요.';
+                    return;
+                }
+
+                const found = Cloud.getMergedRecords().find(r =>
+                    Number(r.classNum) === cls &&
+                    Number(r.studentNum) === num &&
+                    String(r.name || '').trim() === name
+                );
+
+                if (!found) {
+                    msgEl.className = 'text-center text-xs font-bold rounded-xl p-3 bg-rose-50 text-rose-700 border border-rose-200';
+                    msgEl.textContent = `방 [${Cloud.getRoom()}]에서 6학년 ${cls}반 ${num}번 ${name} 학생의 제출 기록을 찾지 못했습니다.`;
+                    return;
+                }
+
+                msgEl.classList.add('hidden');
+                this.activeRecord = found;
+                this.resultFilter = 'all';
+                this.renderResultView(found);
+                this.showView('result');
+            },
+
+            // ── 교사 인증 & 비밀번호 (waurimal_admin_pw 통합 연동) ──
+            getTeacherPw() {
+                const stored = localStorage.getItem('waurimal_admin_pw');
+                if (stored && stored.trim() && !['1234', '0000', 'admin'].includes(stored.trim())) {
+                    return stored.trim();
+                }
+                return '4657';
+            },
+
+            openTeacherAuth() {
+                if (this.teacherAuthed) {
+                    this.showView('teacher');
+                    return;
+                }
+                document.getElementById('teacher-pw-input').value = '';
+                this.openModal('teacher-auth-modal');
+                setTimeout(() => document.getElementById('teacher-pw-input').focus(), 80);
+            },
+
+            submitTeacherAuth() {
+                const input = document.getElementById('teacher-pw-input').value.trim();
+                if (input === this.getTeacherPw()) {
+                    this.teacherAuthed = true;
+                    document.getElementById('teacher-lock-icon').className = 'fas fa-lock-open text-[11px] text-emerald-600';
+                    this.closeModal('teacher-auth-modal');
+                    this.showView('teacher');
+                    this.toast('교사 모드로 로그인되었습니다.', 'success');
+                } else {
+                    this.toast('비밀번호가 일치하지 않습니다.', 'error');
+                }
+            },
+
+            logoutTeacher() {
+                this.teacherAuthed = false;
+                document.getElementById('teacher-lock-icon').className = 'fas fa-lock text-[11px]';
+                this.showView('home');
+                this.toast('교사 모드가 잠금 처리되었습니다.', 'info');
+            },
+
+            openPwChangeModal() {
+                ['pw-cur', 'pw-new1', 'pw-new2'].forEach(id => { document.getElementById(id).value = ''; });
+                this.openModal('pw-change-modal');
+            },
+
+            changeTeacherPw() {
+                const cur = document.getElementById('pw-cur').value.trim();
+                const p1 = document.getElementById('pw-new1').value.trim();
+                const p2 = document.getElementById('pw-new2').value.trim();
+                if (cur !== this.getTeacherPw()) return this.toast('현재 비밀번호가 틀렸습니다.', 'error');
+                if (p1.length < 4) return this.toast('새 비밀번호는 4자리 이상이어야 합니다.', 'warn');
+                if (['1234', '0000', 'admin'].includes(p1)) return this.toast('보안상 사용할 수 없는 비밀번호입니다.', 'warn');
+                if (p1 !== p2) return this.toast('새 비밀번호가 서로 일치하지 않습니다.', 'warn');
+
+                localStorage.setItem('waurimal_admin_pw', p1);
+                this.closeModal('pw-change-modal');
+                this.toast('와우리말 통합 교사 비밀번호가 변경되었습니다!', 'success');
+            },
+
+            // ── 교사 설정 제어 ──
+            syncTeacherConfigUI() {
+                const cfg = Cloud.roomConfig || DEFAULT_CONFIG;
+                document.getElementById('cfg-exam-open').checked = !!cfg.examOpen;
+                document.getElementById('cfg-show-score').checked = !!cfg.showScore;
+                document.getElementById('cfg-show-answers').checked = !!cfg.showAnswers;
+                document.getElementById('cfg-allow-retake').checked = !!cfg.allowRetake;
+                document.getElementById('cfg-time-limit').value = String(cfg.timeLimitMin || 0);
+            },
+
+            async saveRoomConfigFromUI() {
+                const cfg = {
+                    examOpen: document.getElementById('cfg-exam-open').checked,
+                    showScore: document.getElementById('cfg-show-score').checked,
+                    showAnswers: document.getElementById('cfg-show-answers').checked,
+                    allowRetake: document.getElementById('cfg-allow-retake').checked,
+                    timeLimitMin: parseInt(document.getElementById('cfg-time-limit').value, 10) || 0
+                };
+                await Cloud.saveRoomConfig(cfg);
+                this.applyConfigToUI();
+                this.toast('평가 설정이 실시간 반영되었습니다.', 'success');
+            },
+
+            getInviteUrl() {
+                const base = window.location.href.split('?')[0];
+                return `${base}?room=${encodeURIComponent(Cloud.getRoom())}`;
+            },
+
+            copyInviteLink() {
+                const url = this.getInviteUrl();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(url).then(() => {
+                        this.toast('학생 접속 링크가 복사되었습니다!', 'success');
+                    }).catch(() => prompt('아래 링크를 복사하세요:', url));
+                } else {
+                    prompt('아래 링크를 복사하세요:', url);
+                }
+            },
+
+            openQrModal() {
+                const url = this.getInviteUrl();
+                document.getElementById('qr-img').src =
+                    `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(url)}`;
+                document.getElementById('qr-url-text').textContent = url;
+                this.openModal('qr-modal');
+            },
+
+            // ── 교사 대시보드 렌더링 ──
+            setTeacherTab(tab) {
+                this.teacherTab = tab;
+                ['students', 'items', 'preview'].forEach(t => {
+                    const btn = document.getElementById('tab-btn-' + t);
+                    const pane = document.getElementById('teacher-tab-' + t);
+                    const active = t === tab;
+                    if (btn) {
+                        btn.className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition ${
+                            active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
+                        }`;
+                    }
+                    if (pane) pane.classList.toggle('hidden', !active);
+                });
+                if (tab === 'students') this.renderTeacherStudents();
+                else if (tab === 'items') this.renderTeacherItemAnalysis();
+                else if (tab === 'preview') this.renderTeacherPreview();
+            },
+
+            renderTeacherDashboard() {
+                const records = Cloud.getMergedRecords();
+                const count = records.length;
+                const avgScore = count ? Math.round(records.reduce((s, r) => s + (r.score100 || 0), 0) / count) : 0;
+                const avgCorrect = count ? (records.reduce((s, r) => s + (r.correctCount || 0), 0) / count).toFixed(1) : '0.0';
+                const maxScore = count ? Math.max(...records.map(r => r.score100 || 0)) : 0;
+                const avgSec = count ? Math.round(records.reduce((s, r) => s + (r.elapsedSec || 0), 0) / count) : 0;
+
+                document.getElementById('teacher-kpi-cards').innerHTML = `
+                    <div class="glass-card rounded-2xl p-4">
+                        <div class="text-xs font-bold text-slate-500">총 제출 인원</div>
+                        <div class="text-2xl sm:text-3xl font-black text-indigo-700 mt-1">${count}<span class="text-sm font-bold text-slate-500 ml-1">명</span></div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-4">
+                        <div class="text-xs font-bold text-slate-500">전체 평균 점수</div>
+                        <div class="text-2xl sm:text-3xl font-black text-emerald-700 mt-1">${avgScore}<span class="text-sm font-bold text-slate-500 ml-0.5">점</span>
+                            <span class="text-xs font-bold text-slate-400">(${avgCorrect}/30)</span>
+                        </div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-4">
+                        <div class="text-xs font-bold text-slate-500">최고 점수</div>
+                        <div class="text-2xl sm:text-3xl font-black text-blue-700 mt-1">${maxScore}<span class="text-sm font-bold text-slate-500 ml-0.5">점</span></div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-4">
+                        <div class="text-xs font-bold text-slate-500">평균 소요 시간</div>
+                        <div class="text-2xl sm:text-3xl font-black text-slate-800 mt-1">${formatDuration(avgSec)}</div>
+                    </div>
+                `;
+
+                this.setTeacherTab(this.teacherTab);
+            },
+
+            setTeacherClassFilter(cls) {
+                this.teacherClassFilter = cls;
+                this.renderTeacherStudents();
+            },
+
+            renderTeacherStudents() {
+                const all = Cloud.getMergedRecords();
+
+                // 반 필터 버튼
+                const filterWrap = document.getElementById('teacher-class-filters');
+                const opts = ['all', 1, 2, 3, 4, 5, 6];
+                filterWrap.innerHTML = opts.map(c => {
+                    const cnt = c === 'all' ? all.length : all.filter(r => Number(r.classNum) === c).length;
+                    const active = String(this.teacherClassFilter) === String(c);
+                    return `<button type="button" onclick="App.setTeacherClassFilter('${c}')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+                            active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'
+                        }">${c === 'all' ? '전체' : `${c}반`} (${cnt})</button>`;
+                }).join('');
+
+                const q = (document.getElementById('teacher-search').value || '').trim().toLowerCase();
+                const sort = document.getElementById('teacher-sort').value;
+
+                let list = all.filter(r => {
+                    if (this.teacherClassFilter !== 'all' && String(r.classNum) !== String(this.teacherClassFilter)) return false;
+                    if (q && !String(r.name || '').toLowerCase().includes(q)) return false;
+                    return true;
+                });
+
+                list.sort((a, b) => {
+                    if (sort === 'class_num') {
+                        return (a.classNum - b.classNum) || (a.studentNum - b.studentNum) || (b.createdAtMs - a.createdAtMs);
+                    }
+                    if (sort === 'score_desc') return (b.score100 - a.score100) || (a.elapsedSec - b.elapsedSec);
+                    if (sort === 'score_asc') return (a.score100 - b.score100) || (a.elapsedSec - b.elapsedSec);
+                    return (b.createdAtMs || 0) - (a.createdAtMs || 0);
+                });
+
+                const tbody = document.getElementById('teacher-students-tbody');
+                if (list.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="8" class="py-12 text-center text-slate-400 font-bold">제출된 평가 기록이 아직 없습니다.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = list.map(r => {
+                    const scoreCls = r.score100 >= 80 ? 'text-emerald-700 bg-emerald-50' : (r.score100 >= 60 ? 'text-amber-700 bg-amber-50' : 'text-rose-700 bg-rose-50');
+                    const hasManual = r.overrides && Object.keys(r.overrides).length > 0;
+                    return `<tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3 px-3 font-bold text-slate-700">${r.classNum}반</td>
+                        <td class="py-3 px-3 font-bold text-slate-600">${r.studentNum}번</td>
+                        <td class="py-3 px-3 font-extrabold text-slate-900">
+                            ${escapeHtml(r.name)}
+                            ${hasManual ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">보정</span>' : ''}
+                        </td>
+                        <td class="py-3 px-3 font-bold text-slate-700">${r.correctCount} / 30</td>
+                        <td class="py-3 px-3"><span class="px-2.5 py-1 rounded-lg font-black text-xs ${scoreCls}">${r.score100}점</span></td>
+                        <td class="py-3 px-3 text-slate-500 font-semibold">${formatDuration(r.elapsedSec)}</td>
+                        <td class="py-3 px-3 text-slate-500 text-xs">${formatDateTime(r.createdAtMs)}</td>
+                        <td class="py-3 px-3 text-right space-x-1 whitespace-nowrap">
+                            <button onclick="App.openStudentDetail('${r.id}')"
+                                    class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold">
+                                답안지·채점
+                            </button>
+                            <button onclick="App.deleteStudentRecord('${r.id}', '${escapeHtml(r.name)}')"
+                                    class="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">
+                                삭제
+                            </button>
+                        </td>
+                    </tr>`;
+                }).join('');
+            },
+
+            // ── 학생 상세 답안지 & 수동 채점 보정 ──
+            openStudentDetail(recId) {
+                const rec = Cloud.getMergedRecords().find(r => r.id === recId);
+                if (!rec) return;
+                this.activeDetailRecordId = recId;
+                this.renderStudentDetailModal(rec);
+                this.openModal('student-detail-modal');
+            },
+
+            renderStudentDetailModal(rec) {
+                const evalRes = evaluateSubmission(rec.answers || {}, rec.overrides || {});
+                document.getElementById('detail-modal-title').textContent =
+                    `6학년 ${rec.classNum}반 ${rec.studentNum}번 ${rec.name} — ${evalRes.correctCount}/30문항 (${evalRes.score100}점)`;
+                document.getElementById('detail-modal-subtitle').textContent =
+                    `소요 시간 ${formatDuration(rec.elapsedSec)} · 제출 시각 ${formatDateTime(rec.createdAtMs)}`;
+
+                const body = document.getElementById('detail-modal-body');
+                body.innerHTML = QUESTIONS.map(q => {
+                    const ok = evalRes.perQuestion[q.id];
+                    const hasOv = rec.overrides && typeof rec.overrides[q.id] === 'boolean';
+                    const stuAns = formatStudentAnswer(q, (rec.answers || {})[q.id]);
+                    const corAns = formatCorrectAnswer(q);
+                    return `
+                        <div class="rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${ok ? 'border-emerald-200 bg-emerald-50/35' : 'border-rose-200 bg-rose-50/40'}">
+                            <div class="space-y-1 flex-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="w-6 h-6 rounded-full text-xs font-black text-white flex items-center justify-center ${ok ? 'bg-emerald-500' : 'bg-rose-500'}">${ok ? 'O' : 'X'}</span>
+                                    <span class="font-extrabold text-slate-900 text-sm">${q.id}번 (${TYPE_LABELS[q.type]})</span>
+                                    ${hasOv ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">수동 보정됨</span>' : ''}
+                                </div>
+                                <div class="text-xs text-slate-700">
+                                    <span class="font-bold text-slate-500">학생 답안:</span>
+                                    <span class="font-extrabold ${ok ? 'text-emerald-700' : 'text-rose-700'}">${escapeHtml(stuAns)}</span>
+                                    <span class="mx-2 text-slate-300">|</span>
+                                    <span class="font-bold text-slate-500">정답:</span>
+                                    <span class="font-extrabold text-indigo-700">${escapeHtml(corAns)}</span>
+                                </div>
+                            </div>
+                            <button onclick="App.toggleManualOverride('${rec.id}', ${q.id})"
+                                    class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+                                        ok
+                                            ? 'bg-white hover:bg-rose-50 text-rose-600 border-rose-200'
+                                            : 'bg-white hover:bg-emerald-50 text-emerald-700 border-emerald-300'
+                                    }">
+                                ${ok ? '오답(X)으로 변경' : '정답(O) 인정'}
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            async toggleManualOverride(recId, qId) {
+                const rec = Cloud.getMergedRecords().find(r => r.id === recId);
+                if (!rec) return;
+                const overrides = { ...(rec.overrides || {}) };
+                const currentEval = evaluateSubmission(rec.answers || {}, overrides);
+                const nextOk = !currentEval.perQuestion[qId];
+                const autoOk = gradeSingleQuestion(QUESTIONS.find(x => x.id === qId), (rec.answers || {})[qId]);
+
+                if (nextOk === autoOk) {
+                    delete overrides[qId];
+                } else {
+                    overrides[qId] = nextOk;
+                }
+
+                const newEval = evaluateSubmission(rec.answers || {}, overrides);
+                const updated = {
+                    ...rec,
+                    overrides,
+                    correctCount: newEval.correctCount,
+                    score100: newEval.score100,
+                    perQuestion: newEval.perQuestion,
+                    catStats: newEval.catStats
+                };
+
+                await Cloud.saveResult(updated);
+                this.renderStudentDetailModal(updated);
+                this.renderTeacherDashboard();
+                this.toast(`${qId}번 문항 채점이 ${nextOk ? '정답(O)' : '오답(X)'}으로 보정되었습니다.`, 'success');
+            },
+
+            async deleteStudentRecord(recId, name) {
+                if (!confirm(`${name} 학생의 평가 제출 기록을 삭제하시겠습니까?`)) return;
+                await Cloud.deleteResult(recId);
+                this.toast('제출 기록을 삭제했습니다.', 'info');
+            },
+
+            async clearRoomRecords() {
+                if (!confirm(`현재 방 [${Cloud.getRoom()}]의 모든 학생 제출 기록을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.`)) return;
+                if (!confirm('정말로 전체 성적 데이터를 초기화할까요?')) return;
+                await Cloud.clearRoom();
+                this.toast('현재 방의 모든 제출 기록을 초기화했습니다.', 'warn');
+            },
+
+            // ── 탭 2: 문항별 정답률 분석 ──
+            computeItemStats() {
+                const records = Cloud.getMergedRecords();
+                const n = records.length;
+                return QUESTIONS.map(q => {
+                    let correct = 0;
+                    const wrongMap = {};
+                    for (const r of records) {
+                        const evalRes = evaluateSubmission(r.answers || {}, r.overrides || {});
+                        if (evalRes.perQuestion[q.id]) {
+                            correct++;
+                        } else {
+                            const ansStr = formatStudentAnswer(q, (r.answers || {})[q.id]);
+                            wrongMap[ansStr] = (wrongMap[ansStr] || 0) + 1;
+                        }
+                    }
+                    const rate = n ? Math.round((correct / n) * 100) : 0;
+                    const topWrongs = Object.entries(wrongMap)
+                        .sort((a, b) => b[1] - a[1])
+                        .slice(0, 3)
+                        .map(([val, cnt]) => `${val} (${cnt}명)`);
+                    return { q, correct, total: n, rate, topWrongs };
+                });
+            },
+
+            renderTeacherItemAnalysis() {
+                const container = document.getElementById('teacher-items-content');
+                const stats = this.computeItemStats();
+                const totalN = stats[0] ? stats[0].total : 0;
+
+                if (totalN === 0) {
+                    container.innerHTML = `<div class="py-12 text-center text-slate-400 font-bold text-sm">학생들이 답안을 제출하면 문항별 정답률과 주요 오답이 자동 분석됩니다.</div>`;
+                    return;
+                }
+
+                const hardest = [...stats].sort((a, b) => a.rate - b.rate).slice(0, 5);
+
+                container.innerHTML = `
+                    <div class="rounded-2xl bg-rose-50 border border-rose-200 p-4 space-y-2.5">
+                        <div class="font-extrabold text-rose-800 text-sm flex items-center gap-2">
+                            <i class="fas fa-fire"></i>
+                            <span>오답률 TOP 5 취약 문항 (수업 피드백 추천)</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                            ${hardest.map(s => `
+                                <div class="rounded-xl bg-white border border-rose-200 p-3">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-black text-rose-700 text-sm">${s.q.id}번</span>
+                                        <span class="text-xs font-extrabold text-rose-600">정답률 ${s.rate}%</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 mt-1 truncate">${TYPE_LABELS[s.q.type]} · ${escapeHtml(formatCorrectAnswer(s.q))}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        ${stats.map(s => {
+                            const barColor = s.rate >= 80 ? 'bg-emerald-500' : (s.rate >= 50 ? 'bg-amber-400' : 'bg-rose-500');
+                            const textColor = s.rate >= 80 ? 'text-emerald-700' : (s.rate >= 50 ? 'text-amber-700' : 'text-rose-600');
+                            return `
+                                <div class="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 space-y-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2">
+                                            <span class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-white text-xs font-black">${s.q.id}번</span>
+                                            <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${TYPE_LABELS[s.q.type]}</span>
+                                            <span class="text-xs font-bold text-slate-500">${s.q.category}</span>
+                                            <span class="text-xs font-extrabold text-slate-800">정답: ${escapeHtml(formatCorrectAnswer(s.q))}</span>
+                                        </div>
+                                        <span class="text-sm font-black ${textColor}">${s.rate}% (${s.correct}/${s.total}명)</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                        <div class="h-full ${barColor} rounded-full transition-all" style="width:${s.rate}%"></div>
+                                    </div>
+                                    ${s.topWrongs.length ? `
+                                        <div class="text-[11px] text-slate-500">
+                                            <strong class="text-rose-600">주요 오답:</strong> ${escapeHtml(s.topWrongs.join(' / '))}
+                                        </div>
+                                    ` : '<div class="text-[11px] text-emerald-600 font-bold">전원 정답!</div>'}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            },
+
+            // ── 탭 3: 시험지·정답표 미리보기 ──
+            renderTeacherPreview() {
+                const container = document.getElementById('teacher-preview-content');
+                container.innerHTML = QUESTIONS.map(q => `
+                    <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="font-black text-slate-900 text-sm">
+                                <span class="text-indigo-600 mr-1">${q.id}.</span> ${q.prompt}
+                            </div>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${TYPE_LABELS[q.type]}</span>
+                        </div>
+                        ${q.image ? `<img src="${q.image}" alt="q${q.id}" class="max-h-28 rounded-lg border border-slate-200 p-1">` : ''}
+                        ${q.koreanHint ? `<div class="text-xs font-bold text-indigo-700">우리말: ${escapeHtml(q.koreanHint)}</div>` : ''}
+                        ${q.letters ? `<div class="text-xs font-mono text-slate-600">철자: ${q.letters.join(' ')}</div>` : ''}
+                        ${q.words ? `<div class="text-xs font-mono text-slate-600">단어: ${q.words.join(' / ')}</div>` : ''}
+                        ${q.sentence ? `<div class="text-xs font-bold text-slate-800 bg-slate-50 px-3 py-2 rounded-lg">${escapeHtml(q.sentence)}</div>` : ''}
+                        ${q.passageHtml ? `<div class="text-xs text-slate-700 bg-slate-50 px-3 py-2 rounded-lg space-y-0.5">${q.passageHtml.join('')}</div>` : ''}
+                        ${q.passage ? `<div class="text-xs text-slate-700 bg-slate-50 px-3 py-2 rounded-lg space-y-0.5">${q.passage.map(l => `<div>${l.speaker ? `<strong>${l.speaker}:</strong> ` : ''}${escapeHtml(l.text)}</div>`).join('')}</div>` : ''}
+                        ${q.subStatement ? `<div class="text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">확인 문장: “${escapeHtml(q.subStatement)}”</div>` : ''}
+                        ${q.choices ? `<div class="text-xs text-slate-600">${q.choices.map((c, i) => `${CIRCLED[i]} ${escapeHtml(c)}`).join('  ')}</div>` : ''}
+                        <div class="text-xs bg-indigo-50 border border-indigo-100 rounded-xl px-3 py-2">
+                            <strong class="text-indigo-800">정답: ${escapeHtml(formatCorrectAnswer(q))}</strong>
+                            <span class="text-slate-600 ml-2">— ${escapeHtml(q.explanation)}</span>
+                        </div>
+                    </div>
+                `).join('');
+            },
+
+            // ── 엑셀(CSV) 내보내기 ──
+            downloadCsv(filename, rows) {
+                const csvContent = '\uFEFF' + rows.map(row =>
+                    row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
+                ).join('\r\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = filename;
+                a.click();
+                URL.revokeObjectURL(a.href);
+            },
+
+            exportCSV() {
+                const records = Cloud.getMergedRecords().sort((a, b) =>
+                    (a.classNum - b.classNum) || (a.studentNum - b.studentNum)
+                );
+                if (!records.length) return this.toast('내보낼 성적 데이터가 없습니다.', 'warn');
+
+                const header = [
+                    '반', '번호', '이름', '맞힌문항(30)', '100점환산', '소요시간', '제출시각',
+                    ...QUESTIONS.map(q => `${q.id}번(O/X)`),
+                    ...QUESTIONS.map(q => `${q.id}번(학생답안)`)
+                ];
+
+                const rows = [header];
+                for (const r of records) {
+                    const ev = evaluateSubmission(r.answers || {}, r.overrides || {});
+                    rows.push([
+                        `${r.classNum}반`,
+                        r.studentNum,
+                        r.name,
+                        ev.correctCount,
+                        ev.score100,
+                        formatDuration(r.elapsedSec),
+                        formatDateTime(r.createdAtMs),
+                        ...QUESTIONS.map(q => ev.perQuestion[q.id] ? 'O' : 'X'),
+                        ...QUESTIONS.map(q => formatStudentAnswer(q, (r.answers || {})[q.id]))
+                    ]);
+                }
+
+                this.downloadCsv(`6학년_영어총괄평가_성적표_${Cloud.getRoom()}.csv`, rows);
+                this.toast('성적표 CSV 파일이 다운로드되었습니다.', 'success');
+            },
+
+            exportItemStatsCSV() {
+                const stats = this.computeItemStats();
+                if (!stats[0] || stats[0].total === 0) return this.toast('내보낼 분석 데이터가 없습니다.', 'warn');
+
+                const rows = [
+                    ['문항번호', '유형', '영역', '정답', '응시인원', '정답인원', '정답률(%)', '주요오답']
+                ];
+                for (const s of stats) {
+                    rows.push([
+                        s.q.id,
+                        TYPE_LABELS[s.q.type],
+                        s.q.category,
+                        formatCorrectAnswer(s.q),
+                        s.total,
+                        s.correct,
+                        s.rate,
+                        s.topWrongs.join(' / ')
+                    ]);
+                }
+                this.downloadCsv(`6학년_영어총괄평가_문항분석_${Cloud.getRoom()}.csv`, rows);
+                this.toast('문항별 정답률 분석 CSV가 다운로드되었습니다.', 'success');
+            }
+        };
+
+        window.App = App;
+        window.addEventListener('DOMContentLoaded', () => App.init());
+    })();
+    </script>
+</body>
+</html>
