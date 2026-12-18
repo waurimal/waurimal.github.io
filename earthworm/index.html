@@ -583,15 +583,20 @@
                         </ul>
                     </div>
 
-                    <!-- 새 단원 추가 -->
+                    <!-- 새 단원 추가 / 수정 -->
                     <div class="bg-emerald-50/60 p-4 rounded-xl border border-emerald-100 flex flex-col gap-3">
-                        <h3 class="text-sm font-extrabold text-emerald-800 flex items-center gap-1.5">
-                            <i class="fa-solid fa-plus-circle"></i> 새 단원 추가 / 수정
-                        </h3>
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 id="adminUnitFormTitle" class="text-sm font-extrabold text-emerald-800 flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus-circle"></i> 새 단원 추가 / 수정
+                            </h3>
+                            <button type="button" id="btnResetUnitForm" onclick="resetUnitForm()" class="hidden px-2.5 py-1 bg-white border border-emerald-200 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold rounded-lg transition">
+                                + 새 단원 입력
+                            </button>
+                        </div>
                         <input type="text" id="adminUnitName" placeholder="단원명 (예: 1단원 과일)" class="w-full p-2.5 bg-white border border-emerald-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-emerald-400">
                         <p class="text-[11px] text-emerald-700 font-semibold">형식: 영어:한글 (줄바꿈으로 구분, 최소 3단어 이상)</p>
                         <textarea id="adminUnitWords" placeholder="apple:사과&#10;banana:바나나&#10;cat:고양이" class="w-full p-2.5 bg-white border border-emerald-200 rounded-xl h-36 focus:outline-none focus:ring-2 focus:ring-emerald-400 text-xs font-mono resize-none"></textarea>
-                        <button type="button" onclick="saveUnit()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow transition">
+                        <button type="button" id="btnSaveUnit" onclick="saveUnit()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow transition">
                             저장하기
                         </button>
                     </div>
@@ -827,14 +832,17 @@
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'eng-word-snake-v2';
 
-        const firebaseConfig = {
-            apiKey: "AIzaSyDHCnRrVE2dVuJpf77P-1oftGpczR5WDd4",
-            authDomain: "eng-activity.firebaseapp.com",
-            projectId: "eng-activity",
-            storageBucket: "eng-activity.firebasestorage.app",
-            messagingSenderId: "528859753713",
-            appId: "1:528859753713:web:6246944b52e40213c10d50"
-        };
+        // 문장 타이핑 프로젝트 (sentence-typing-race) 통합 샤딩 연동 (429 할당량 초과 방지)
+        const firebaseConfig = (window.WaurimalFirebase && typeof window.WaurimalFirebase.getConfig === 'function')
+            ? window.WaurimalFirebase.getConfig('earthworm')
+            : {
+                apiKey: "AIzaSyCer92ve-QWjTVKaoYbUJaoqqoTJJCz7yI",
+                authDomain: "sentence-typing-race.firebaseapp.com",
+                projectId: "sentence-typing-race",
+                storageBucket: "sentence-typing-race.firebasestorage.app",
+                messagingSenderId: "28750171446",
+                appId: "1:28750171446:web:8686d2c698bd5536cb3797"
+            };
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
@@ -848,6 +856,8 @@
 
         let isAuthReady = false;
         let userId = null;
+        let isLocalTeacherAuthed = false;
+        let editingUnitOriginalName = null;
 
         // 학생 프로필
         let studentProfile = { grade: '3', classNum: '1', studentNum: '1', name: '' };
@@ -855,8 +865,40 @@
         let wordUnits = {};
         let currentUnit = '전체 단원';
 
-        // 명예의 전당 로컬 캐시 (Firebase 쿼터 초과 대응)
+        // 단원 목록 & 명예의 전당 로컬 캐시 (오프라인/쿼터 초과 대응)
         const HOF_CACHE_KEY = 'waurimal_earthworm_scores_cache';
+        const UNITS_CACHE_KEY = 'waurimal_earthworm_units_cache';
+
+        function getUnitDocId(unitName) {
+            return String(unitName || '').trim().replace(/\//g, '｜');
+        }
+
+        function getLocalUnitsCache() {
+            try {
+                const raw = localStorage.getItem(UNITS_CACHE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length > 0) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function saveLocalUnitsCache(unitsObj) {
+            try {
+                localStorage.setItem(UNITS_CACHE_KEY, JSON.stringify(unitsObj || {}));
+            } catch (e) {}
+        }
+
+        function sanitizeWordList(words) {
+            if (!Array.isArray(words)) return [];
+            return words
+                .filter(w => w && typeof w.en === 'string' && typeof w.kr === 'string')
+                .map(w => ({ en: w.en.trim(), kr: w.kr.trim() }))
+                .filter(w => w.en.length > 0 && w.kr.length > 0);
+        }
 
         function getLocalHofCache() {
             try {
@@ -1217,16 +1259,21 @@
             if (typeof initMobileControls === 'function') initMobileControls();
             if (typeof initCanvasSwipe === 'function') initCanvasSwipe();
 
+            window.addEventListener('waurimal_student_updated', () => {
+                loadStudentProfile();
+            });
+
             try {
                 const cred = await signInAnonymously(auth);
                 userId = cred.user.uid;
-                isAuthReady = true;
-                await loadUnits();
-                loadAdminSettings();
-                loadHallOfFame();
             } catch (e) {
-                console.error("Auth Error", e);
+                console.warn("Anonymous auth unavailable, using fallback client ID:", e);
+                userId = 'user_' + Math.random().toString(36).substring(2, 10);
             }
+            isAuthReady = true;
+            await loadUnits();
+            loadAdminSettings();
+            loadHallOfFame();
         });
 
         async function loadAdminSettings() {
@@ -1234,7 +1281,10 @@
             try {
                 const snap = await getDoc(doc(db, SETTINGS_PATH, 'adminAuth'));
                 if (snap.exists() && snap.data().password) {
-                    adminPassword = snap.data().password;
+                    const dbPw = String(snap.data().password).trim();
+                    if (dbPw && !['1234', '0000', 'admin'].includes(dbPw)) {
+                        adminPassword = dbPw;
+                    }
                 }
             } catch(e) {}
         }
@@ -1256,23 +1306,37 @@
             };
 
             if (Object.keys(wordUnits).length === 0) {
-                wordUnits = { ...defaultUnits };
+                const localCached = getLocalUnitsCache();
+                wordUnits = localCached ? { ...localCached } : { ...defaultUnits };
             }
 
             if (isAuthReady) {
                 try {
                     const snap = await getDocs(collection(db, UNITS_PATH));
                     if (snap.empty) {
-                        for(let u in defaultUnits) {
-                            try {
-                                await setDoc(doc(db, UNITS_PATH, u), { words: defaultUnits[u] });
-                            } catch(e) {}
+                        const seedUnits = Object.keys(wordUnits).length > 0 ? wordUnits : defaultUnits;
+                        for (let u in seedUnits) {
+                            const cleanWords = sanitizeWordList(seedUnits[u]);
+                            if (cleanWords.length > 0) {
+                                try {
+                                    await setDoc(doc(db, UNITS_PATH, getUnitDocId(u)), { name: u, words: cleanWords });
+                                } catch(e) {}
+                            }
                         }
                     } else {
-                        wordUnits = {};
+                        const loadedUnits = {};
                         snap.forEach(docSnap => {
-                            wordUnits[docSnap.id] = docSnap.data().words;
+                            const data = docSnap.data() || {};
+                            const unitName = (data.name && String(data.name).trim()) || docSnap.id;
+                            const cleanWords = sanitizeWordList(data.words);
+                            if (cleanWords.length > 0) {
+                                loadedUnits[unitName] = cleanWords;
+                            }
                         });
+                        if (Object.keys(loadedUnits).length > 0) {
+                            wordUnits = loadedUnits;
+                            saveLocalUnitsCache(wordUnits);
+                        }
                     }
                 } catch(e) {
                     console.warn("Units fetch failed, using fallback:", e);
@@ -1281,6 +1345,10 @@
             updateUnitSelect();
             if (typeof window.updateHofUnitSelect === 'function') {
                 window.updateHofUnitSelect();
+            }
+            const teacherScreen = document.getElementById('screen-teacher');
+            if (teacherScreen && !teacherScreen.classList.contains('hidden')) {
+                renderAdminUnits();
             }
         }
 
@@ -1296,21 +1364,77 @@
             }
         }
 
+        function normalizeEn(str) {
+            return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        }
+
+        function normalizeKr(str) {
+            return String(str || '').trim().replace(/\s+/g, ' ');
+        }
+
+        function splitKrTokens(str) {
+            return normalizeKr(str)
+                .split(/[,/·;|()]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+        }
+
+        function hasSameMeaning(kr1, kr2) {
+            const a = normalizeKr(kr1);
+            const b = normalizeKr(kr2);
+            if (!a || !b) return false;
+            if (a === b) return true;
+            const tokensA = splitKrTokens(a);
+            const tokensB = splitKrTokens(b);
+            return tokensA.some(t => tokensB.includes(t));
+        }
+
+        function isSingularPluralMatch(en1, en2) {
+            const a = normalizeEn(en1);
+            const b = normalizeEn(en2);
+            if (!a || !b) return false;
+            if (a === b) return true;
+            const [shorter, longer] = a.length <= b.length ? [a, b] : [b, a];
+            if (longer === shorter + 's' || longer === shorter + 'es') return true;
+            if (shorter.endsWith('y') && longer === shorter.slice(0, -1) + 'ies') return true;
+            return false;
+        }
+
+        function isFoodCorrectForTarget(food, targetKr, poolWords) {
+            if (!food) return false;
+            if (food.isCorrect) return true;
+            if (hasSameMeaning(food.kr, targetKr)) return true;
+            const eatenEn = normalizeEn(food.en);
+            if (!eatenEn || !targetKr) return false;
+            return poolWords.some(w =>
+                w && hasSameMeaning(w.kr, targetKr) &&
+                (normalizeEn(w.en) === eatenEn || isSingularPluralMatch(w.en, eatenEn))
+            );
+        }
+
         function getAllWords() {
             let all = [];
+            const seen = new Set();
             for (let u in wordUnits) {
-                all = all.concat(wordUnits[u]);
+                const list = sanitizeWordList(wordUnits[u]);
+                for (let w of list) {
+                    const key = `${normalizeEn(w.en)}|${normalizeKr(w.kr)}`;
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        all.push(w);
+                    }
+                }
             }
             return all;
         }
 
         function getActiveWords() {
             if (gameMode === 'multi' && currentUnit && currentUnit !== '전체 단원' && wordUnits[currentUnit]) {
-                return wordUnits[currentUnit];
+                return sanitizeWordList(wordUnits[currentUnit]);
             }
             const select = document.getElementById('unitSelect');
             const sel = select ? select.value : 'all';
-            if (sel !== 'all' && wordUnits[sel]) return wordUnits[sel];
+            if (sel !== 'all' && wordUnits[sel]) return sanitizeWordList(wordUnits[sel]);
             return getAllWords();
         }
 
@@ -1347,8 +1471,18 @@
             return 300 - ((speed - 1) * 26);
         }
 
+        function isTeacherAuthorized() {
+            if (window.WaurimalAuth && typeof window.WaurimalAuth.isAuthenticated === 'function' && window.WaurimalAuth.isAuthenticated()) {
+                return true;
+            }
+            try {
+                if (sessionStorage.getItem('waurimal_teacher_auth') === 'true') return true;
+            } catch (e) {}
+            return isLocalTeacherAuthed;
+        }
+
         window.showScreen = (screenId) => {
-            if (screenId === 'screen-teacher' && (!window.WaurimalAuth || !window.WaurimalAuth.isAuthenticated())) {
+            if (screenId === 'screen-teacher' && !isTeacherAuthorized()) {
                 if (typeof window.openTeacherAuthModal === 'function') {
                     window.openTeacherAuthModal();
                 } else {
@@ -1432,12 +1566,25 @@
             targetWordKr = correctWord.kr;
             document.getElementById('targetWordKr').innerText = targetWordKr;
 
+            // 같은 한글 뜻(예: 포도 -> grape / grapes)을 가진 모든 영단어는 오답 후보에서 원천 제외
+            const excludedAnswerEns = poolWords
+                .filter(w => w && hasSameMeaning(w.kr, correctWord.kr))
+                .map(w => w.en);
+            excludedAnswerEns.push(correctWord.en);
+
             let dummyWords = [];
             let attempts = 0;
-            while (dummyWords.length < 5 && attempts < 200) {
+            while (dummyWords.length < 5 && attempts < 300) {
                 attempts++;
                 let r = poolWords[Math.floor(Math.random() * poolWords.length)];
-                if (r && r.en !== correctWord.en && !dummyWords.find(d => d.en === r.en)) {
+                if (!r || !r.en || !r.kr) continue;
+                const isSameAsAnswer =
+                    hasSameMeaning(r.kr, correctWord.kr) ||
+                    excludedAnswerEns.some(ex => isSingularPluralMatch(r.en, ex));
+                const isDupDummy = dummyWords.some(d =>
+                    normalizeEn(d.en) === normalizeEn(r.en) || isSingularPluralMatch(d.en, r.en)
+                );
+                if (!isSameAsAnswer && !isDupDummy) {
                     dummyWords.push(r);
                 }
             }
@@ -1506,7 +1653,10 @@
                         }
                     }
 
-                    if (!collision || at >= 250) break;
+                    if (!collision || at >= 250) {
+                        const exactFoodOverlap = foods.some(f => f.x === spot.x && f.y === spot.y);
+                        if (!exactFoodOverlap || at >= 400) break;
+                    }
                 }
                 return spot;
             }
@@ -1584,40 +1734,40 @@
 
             // 2. 단어 먹기 검사 (정답: 득점 및 성장 / 오답: 다른 단어를 먹어 즉시 탈락)
             let ate = false;
-            for (let i = 0; i < foods.length; i++) {
-                if (head.x === foods[i].x && head.y === foods[i].y) {
-                    if (foods[i].isCorrect) {
-                        const earnedPoints = getScorePerFood(gameSpeed);
-                        score += earnedPoints;
-                        const scoreEl = document.getElementById('scoreDisplay');
-                        if (scoreEl) {
-                            scoreEl.innerText = score;
-                            scoreEl.classList.remove('scale-125');
-                            void scoreEl.offsetWidth;
-                            scoreEl.classList.add('scale-125');
-                            setTimeout(() => scoreEl.classList.remove('scale-125'), 150);
-                        }
-                        floatingScores.push({
-                            x: foods[i].x * TILE_SIZE + TILE_SIZE / 2,
-                            y: foods[i].y * TILE_SIZE + TILE_SIZE / 2,
-                            text: `+${earnedPoints}`,
-                            opacity: 1.0,
-                            life: 25
-                        });
-                        ate = true;
-                        playEatSound(0.95);
-                        if (gameMode === 'multi') {
-                            if (isHost) spawnFood(true);
-                        } else {
-                            spawnFood(false);
-                        }
-                    } else {
-                        // 다른 단어(오답 사과)를 먹었을 때에만 사망!
-                        const eatenWord = foods[i].en || '';
-                        handleDeath(`다른 단어("${eatenWord}")를 먹어 탈락했습니다!`);
-                        return;
+            const collidedFoods = foods.filter(f => head.x === f.x && head.y === f.y);
+            if (collidedFoods.length > 0) {
+                const allWordsPool = getAllWords();
+                const matchedCorrect = collidedFoods.find(f => isFoodCorrectForTarget(f, targetWordKr, allWordsPool));
+                if (matchedCorrect) {
+                    const earnedPoints = getScorePerFood(gameSpeed);
+                    score += earnedPoints;
+                    const scoreEl = document.getElementById('scoreDisplay');
+                    if (scoreEl) {
+                        scoreEl.innerText = score;
+                        scoreEl.classList.remove('scale-125');
+                        void scoreEl.offsetWidth;
+                        scoreEl.classList.add('scale-125');
+                        setTimeout(() => scoreEl.classList.remove('scale-125'), 150);
                     }
-                    break;
+                    floatingScores.push({
+                        x: matchedCorrect.x * TILE_SIZE + TILE_SIZE / 2,
+                        y: matchedCorrect.y * TILE_SIZE + TILE_SIZE / 2,
+                        text: `+${earnedPoints}`,
+                        opacity: 1.0,
+                        life: 25
+                    });
+                    ate = true;
+                    playEatSound(0.95);
+                    if (gameMode === 'multi') {
+                        if (isHost) spawnFood(true);
+                    } else {
+                        spawnFood(false);
+                    }
+                } else {
+                    // 다른 단어(오답 사과)를 먹었을 때에만 사망!
+                    const eatenWord = collidedFoods[0].en || '';
+                    handleDeath(`다른 단어("${eatenWord}")를 먹어 탈락했습니다!`);
+                    return;
                 }
             }
 
@@ -2071,7 +2221,14 @@
         }
 
         window.addEventListener('keydown', (e) => {
-            if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].indexOf(e.code) > -1) {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            const isEditable = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT' || (document.activeElement && document.activeElement.isContentEditable);
+            const gameScreen = document.getElementById('screen-game');
+            const isGameActive = gameScreen && !gameScreen.classList.contains('hidden') && !isGameOver;
+
+            if (isEditable || !isGameActive) return;
+
+            if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"," "].indexOf(e.code) > -1) {
                 e.preventDefault();
             }
             let dir = null;
@@ -2517,12 +2674,25 @@
         // ── 교사 전용 관리자 모드 ──
         // ════════════════════════════════════════════════════════════════════
         window.openTeacherAuthModal = () => {
-            if (window.WaurimalAuth && window.WaurimalAuth.isAuthenticated()) {
+            // 게임 중 교사 모드 클릭 시 게임 루프 안전 정지
+            const gameScreen = document.getElementById('screen-game');
+            if (gameScreen && !gameScreen.classList.contains('hidden')) {
+                isGameOver = true;
+                if (gameLoopId) clearTimeout(gameLoopId);
+            }
+            if (isTeacherAuthorized()) {
                 openTeacherScreen();
                 return;
             }
-            document.getElementById('input-teacher-pwd').value = '';
+            const pwdInput = document.getElementById('input-teacher-pwd');
+            if (pwdInput) pwdInput.value = '';
             document.getElementById('modal-pwd').classList.remove('hidden');
+            setTimeout(() => { if (pwdInput) pwdInput.focus(); }, 60);
+        };
+
+        // GNB 상단 바 및 플로팅 교사 모드 버튼 직접 연동
+        window.openCurriculumAdmin = () => {
+            window.openTeacherAuthModal();
         };
 
         window.closeTeacherAuthModal = () => {
@@ -2533,8 +2703,22 @@
             const input = document.getElementById('input-teacher-pwd').value.trim();
             if (!input) return;
 
-            const isValid = window.WaurimalAuth ? window.WaurimalAuth.authenticate(input) : (input === (localStorage.getItem('waurimal_admin_pw') || adminPassword || "4657"));
+            let isValid = false;
+            if (window.WaurimalAuth && typeof window.WaurimalAuth.authenticate === 'function') {
+                isValid = window.WaurimalAuth.authenticate(input);
+            }
+            if (!isValid && !['1234', '0000', 'admin'].includes(input)) {
+                const storedLocal = localStorage.getItem('waurimal_admin_pw');
+                const validLocal = storedLocal && !['1234', '0000', 'admin'].includes(storedLocal.trim()) ? storedLocal.trim() : null;
+                const validDb = adminPassword && !['1234', '0000', 'admin'].includes(adminPassword) ? adminPassword : '4657';
+                if (input === validLocal || input === validDb || (!validLocal && input === '4657')) {
+                    isValid = true;
+                }
+            }
+
             if (isValid) {
+                isLocalTeacherAuthed = true;
+                try { sessionStorage.setItem('waurimal_teacher_auth', 'true'); } catch (e) {}
                 closeTeacherAuthModal();
                 openTeacherScreen();
             } else {
@@ -2543,7 +2727,7 @@
         };
 
         window.openTeacherScreen = () => {
-            if (!window.WaurimalAuth || !window.WaurimalAuth.isAuthenticated()) {
+            if (!isTeacherAuthorized()) {
                 window.openTeacherAuthModal();
                 return;
             }
@@ -2553,6 +2737,7 @@
         };
 
         window.closeTeacherScreen = () => {
+            resetUnitForm();
             window.showScreen('screen-home');
         };
 
@@ -2568,18 +2753,84 @@
                     panel.classList.add('hidden');
                 }
             });
+            if (tab === 'scores') {
+                loadTeacherScores();
+            } else if (tab === 'units') {
+                renderAdminUnits();
+            }
+        };
+
+        window.resetUnitForm = () => {
+            editingUnitOriginalName = null;
+            const nameEl = document.getElementById('adminUnitName');
+            const wordsEl = document.getElementById('adminUnitWords');
+            const titleEl = document.getElementById('adminUnitFormTitle');
+            const resetBtn = document.getElementById('btnResetUnitForm');
+            const saveBtn = document.getElementById('btnSaveUnit');
+            if (nameEl) nameEl.value = '';
+            if (wordsEl) wordsEl.value = '';
+            if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-plus-circle"></i> 새 단원 추가 / 수정';
+            if (resetBtn) resetBtn.classList.add('hidden');
+            if (saveBtn) saveBtn.innerText = '저장하기';
+        };
+
+        window.editUnit = (unitName) => {
+            const words = sanitizeWordList(wordUnits[unitName]);
+            editingUnitOriginalName = unitName;
+            const nameEl = document.getElementById('adminUnitName');
+            const wordsEl = document.getElementById('adminUnitWords');
+            const titleEl = document.getElementById('adminUnitFormTitle');
+            const resetBtn = document.getElementById('btnResetUnitForm');
+            const saveBtn = document.getElementById('btnSaveUnit');
+            if (nameEl) nameEl.value = unitName;
+            if (wordsEl) wordsEl.value = words.map(w => `${w.en}:${w.kr}`).join('\n');
+            if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> 단원 수정 중';
+            if (resetBtn) resetBtn.classList.remove('hidden');
+            if (saveBtn) saveBtn.innerText = '수정 내용 저장';
+            if (wordsEl) wordsEl.focus();
         };
 
         function renderAdminUnits() {
             const list = document.getElementById('adminUnitList');
+            if (!list) return;
             list.innerHTML = '';
-            for (let unitName in wordUnits) {
+            const unitNames = Object.keys(wordUnits);
+            if (unitNames.length === 0) {
+                list.innerHTML = '<li class="text-center text-slate-400 text-xs font-bold py-8">등록된 단원이 없습니다. 오른쪽에서 새 단원을 추가해 주세요.</li>';
+                return;
+            }
+            for (const unitName of unitNames) {
+                const wordsCount = Array.isArray(wordUnits[unitName]) ? wordUnits[unitName].length : 0;
                 const li = document.createElement('li');
-                li.className = 'flex justify-between items-center bg-white p-3 rounded-xl border border-slate-200 shadow-xs text-xs font-bold';
-                li.innerHTML = `
-                    <span class="text-slate-700">${unitName} <span class="text-slate-400 font-normal">(${wordUnits[unitName].length}단어)</span></span>
-                    <button type="button" class="bg-red-50 text-red-600 hover:bg-red-100 px-3 py-1 rounded-lg transition" onclick="deleteUnit('${unitName}')">삭제</button>
-                `;
+                li.className = 'flex justify-between items-center gap-2 bg-white p-3 rounded-xl border border-slate-200 shadow-xs text-xs font-bold';
+
+                const labelSpan = document.createElement('span');
+                labelSpan.className = 'text-slate-700 truncate flex-1';
+                labelSpan.textContent = unitName + ' ';
+                const countSpan = document.createElement('span');
+                countSpan.className = 'text-slate-400 font-normal';
+                countSpan.textContent = `(${wordsCount}단어)`;
+                labelSpan.appendChild(countSpan);
+
+                const btnGroup = document.createElement('div');
+                btnGroup.className = 'flex items-center gap-1.5 flex-shrink-0';
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition';
+                editBtn.textContent = '수정';
+                editBtn.addEventListener('click', () => window.editUnit(unitName));
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'bg-red-50 text-red-600 hover:bg-red-100 px-2.5 py-1 rounded-lg transition';
+                delBtn.textContent = '삭제';
+                delBtn.addEventListener('click', () => window.deleteUnit(unitName));
+
+                btnGroup.appendChild(editBtn);
+                btnGroup.appendChild(delBtn);
+                li.appendChild(labelSpan);
+                li.appendChild(btnGroup);
                 list.appendChild(li);
             }
         }
@@ -2593,44 +2844,81 @@
             const lines = raw.split('\n');
             const newWords = [];
             for (let line of lines) {
-                if (!line.trim()) continue;
-                const parts = line.split(':');
-                if (parts.length >= 2) {
-                    newWords.push({ en: parts[0].trim(), kr: parts[1].trim() });
+                const trimmed = line.trim();
+                if (!trimmed) continue;
+                const sepIdx = trimmed.search(/[:：]/);
+                if (sepIdx > 0) {
+                    const en = trimmed.slice(0, sepIdx).trim();
+                    const kr = trimmed.slice(sepIdx + 1).trim();
+                    if (en && kr) {
+                        newWords.push({ en, kr });
+                    }
                 }
             }
 
             if (newWords.length < 3) return showAlert("최소 3개 이상의 단어를 올바른 형식(영어:한글)으로 입력하세요.", "알림", "⚠️");
 
+            // 단원명이 변경된 경우 기존 단원 정리
+            const prevName = (editingUnitOriginalName && editingUnitOriginalName !== name) ? editingUnitOriginalName : null;
+            if (prevName) {
+                delete wordUnits[prevName];
+            }
+            wordUnits[name] = newWords;
+            saveLocalUnitsCache(wordUnits);
+
+            let cloudSynced = false;
             try {
-                await setDoc(doc(db, UNITS_PATH, name), { words: newWords });
-                wordUnits[name] = newWords;
-                showAlert(`[${name}] 단원이 성공적으로 저장되었습니다.`, "저장 완료", "✅");
-                document.getElementById('adminUnitName').value = '';
-                document.getElementById('adminUnitWords').value = '';
-                renderAdminUnits();
-                updateUnitSelect();
-                if (typeof window.updateHofUnitSelect === 'function') {
-                    window.updateHofUnitSelect();
+                if (prevName) {
+                    try { await deleteDoc(doc(db, UNITS_PATH, getUnitDocId(prevName))); } catch (_) {}
+                    if (getUnitDocId(prevName) !== prevName) {
+                        try { await deleteDoc(doc(db, UNITS_PATH, prevName)); } catch (_) {}
+                    }
                 }
+                await setDoc(doc(db, UNITS_PATH, getUnitDocId(name)), { name: name, words: newWords });
+                cloudSynced = true;
             } catch(e) {
-                showAlert("단원 저장 실패", "오류", "❌");
+                console.warn("Unit cloud save failed (saved locally):", e);
+            }
+
+            resetUnitForm();
+            renderAdminUnits();
+            updateUnitSelect();
+            if (typeof window.updateHofUnitSelect === 'function') {
+                window.updateHofUnitSelect();
+            }
+
+            if (cloudSynced) {
+                showAlert(`[${name}] 단원이 성공적으로 저장되었습니다.`, "저장 완료", "✅");
+            } else {
+                showAlert(`[${name}] 단원이 이 기기에 저장되었습니다.<br><span class="text-xs text-slate-500">(클라우드 연결이 원활하지 않아 로컬에 우선 반영되었습니다.)</span>`, "로컬 저장 완료", "✅");
             }
         };
 
         window.deleteUnit = async (name) => {
             const confirmed = await showConfirm(`정말로 '${name}' 단원을 삭제하시겠습니까?`, "단원 삭제", "⚠️");
             if (!confirmed) return;
+
+            if (editingUnitOriginalName === name) {
+                resetUnitForm();
+            }
+            delete wordUnits[name];
+            saveLocalUnitsCache(wordUnits);
+
             try {
-                await deleteDoc(doc(db, UNITS_PATH, name));
-                delete wordUnits[name];
-                showAlert(`[${name}] 단원이 삭제되었습니다.`, "삭제 완료", "✅");
-                renderAdminUnits();
-                updateUnitSelect();
-                if (typeof window.updateHofUnitSelect === 'function') {
-                    window.updateHofUnitSelect();
+                await deleteDoc(doc(db, UNITS_PATH, getUnitDocId(name)));
+                if (getUnitDocId(name) !== name) {
+                    try { await deleteDoc(doc(db, UNITS_PATH, name)); } catch (_) {}
                 }
-            } catch(e) {}
+            } catch(e) {
+                console.warn("Unit cloud delete failed (deleted locally):", e);
+            }
+
+            renderAdminUnits();
+            updateUnitSelect();
+            if (typeof window.updateHofUnitSelect === 'function') {
+                window.updateHofUnitSelect();
+            }
+            showAlert(`[${name}] 단원이 삭제되었습니다.`, "삭제 완료", "✅");
         };
 
         let teacherScoreRecords = [];
@@ -2750,18 +3038,27 @@
         window.changeAdminPassword = async () => {
             const np = document.getElementById('newAdminPassword').value.trim();
             if (np.length < 4) return showAlert("새 비밀번호를 4자리 이상 입력하세요.", "알림", "⚠️");
+            if (['1234', '0000', 'admin'].includes(np)) {
+                return showAlert("보안상 1234, 0000, admin은 비밀번호로 사용할 수 없습니다.", "알림", "⚠️");
+            }
+            if (window.WaurimalAuth) {
+                window.WaurimalAuth.setPw(np);
+            } else {
+                localStorage.setItem('waurimal_admin_pw', np);
+            }
+            adminPassword = np;
+            let cloudSynced = false;
             try {
-                if (window.WaurimalAuth) {
-                    window.WaurimalAuth.setPw(np);
-                } else {
-                    localStorage.setItem('waurimal_admin_pw', np);
-                }
                 await setDoc(doc(db, SETTINGS_PATH, 'adminAuth'), { password: np });
-                adminPassword = np;
-                showAlert("비밀번호가 성공적으로 변경되었습니다.", "변경 완료", "✅");
-                document.getElementById('newAdminPassword').value = '';
+                cloudSynced = true;
             } catch(e) {
-                showAlert("비밀번호 변경 실패", "오류", "❌");
+                console.warn("Password cloud sync failed (saved locally):", e);
+            }
+            document.getElementById('newAdminPassword').value = '';
+            if (cloudSynced) {
+                showAlert("비밀번호가 성공적으로 변경되었습니다.", "변경 완료", "✅");
+            } else {
+                showAlert("비밀번호가 이 기기에 변경 저장되었습니다.<br><span class='text-xs text-slate-500'>(클라우드 동기화는 네트워크 복구 후 다시 시도해 주세요.)</span>", "변경 완료", "✅");
             }
         };
 

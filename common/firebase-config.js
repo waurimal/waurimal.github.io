@@ -62,6 +62,14 @@
             messagingSenderId: "28750171446",
             appId: "1:28750171446:web:8686d2c698bd5536cb3797"
         },
+        "earthworm": {
+            apiKey: "AIzaSyCer92ve-QWjTVKaoYbUJaoqqoTJJCz7yI",
+            authDomain: "sentence-typing-race.firebaseapp.com",
+            projectId: "sentence-typing-race",
+            storageBucket: "sentence-typing-race.firebasestorage.app",
+            messagingSenderId: "28750171446",
+            appId: "1:28750171446:web:8686d2c698bd5536cb3797"
+        },
 
         // [타이핑] 단어 타이핑 (최근 표준 통합 DB eng-activity 4,020+건 누적 성적 연동), 문장 타이핑
         "wordtyping": {
