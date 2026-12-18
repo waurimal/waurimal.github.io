@@ -574,10 +574,18 @@
                 <!-- 탭 1: 단원 및 단어 관리 -->
                 <div id="teacher-tab-units" class="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <!-- 단원 목록 -->
-                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
-                        <h3 class="text-sm font-extrabold text-slate-700 mb-3 flex items-center gap-1.5">
-                            <i class="fa-solid fa-list-check text-emerald-600"></i> 현재 등록된 단원
-                        </h3>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col gap-3">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <h3 class="text-sm font-extrabold text-slate-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-list-check text-emerald-600"></i> 현재 등록된 단원
+                            </h3>
+                            <button type="button" id="btnRestoreLegacy" onclick="restoreLegacyDataManually()" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg text-[11px] font-bold transition flex items-center gap-1">
+                                <i class="fa-solid fa-cloud-arrow-down"></i> 기존 단어집 복원
+                            </button>
+                        </div>
+                        <div id="legacyMigrationBanner" class="hidden p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-800 font-semibold leading-relaxed">
+                            ⚠️ 기존 서버(eng-activity)의 일일 할당량 초과로 기존 단어집을 아직 불러오지 못했습니다. 기존 데이터는 안전하게 보관 중이며, <strong>오후 5시(할당량 초기화) 이후 새로고침하거나 위 [기존 단어집 복원] 버튼</strong>을 누르면 자동 복원됩니다.
+                        </div>
                         <ul id="adminUnitList" class="space-y-2 max-h-72 overflow-y-auto custom-scrollbar pr-1">
                             <!-- 동적 렌더링 -->
                         </ul>
@@ -847,6 +855,44 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
         const auth = getAuth(app);
+
+        // 기존 eng-activity 서버 자동 복원/마이그레이션용 보조 연결
+        const LEGACY_ENG_ACTIVITY_CONFIG = {
+            apiKey: "AIzaSyDHCnRrVE2dVuJpf77P-1oftGpczR5WDd4",
+            authDomain: "eng-activity.firebaseapp.com",
+            projectId: "eng-activity",
+            storageBucket: "eng-activity.firebasestorage.app",
+            messagingSenderId: "528859753713",
+            appId: "1:528859753713:web:6246944b52e40213c10d50"
+        };
+        let legacyDb = null;
+        let legacyAuth = null;
+        if (firebaseConfig.projectId !== 'eng-activity') {
+            try {
+                const legacyApp = initializeApp(LEGACY_ENG_ACTIVITY_CONFIG, 'legacy-eng-activity');
+                legacyDb = getFirestore(legacyApp);
+                legacyAuth = getAuth(legacyApp);
+            } catch (e) {
+                console.warn("Legacy Firebase init skipped:", e);
+            }
+        }
+
+        const DEFAULT_UNITS = {
+            '과일과 채소': [
+                {en:'apple', kr:'사과'}, {en:'banana', kr:'바나나'}, {en:'orange', kr:'오렌지'},
+                {en:'grape', kr:'포도'}, {en:'carrot', kr:'당근'}, {en:'tomato', kr:'토마토'}
+            ],
+            '귀여운 동물': [
+                {en:'cat', kr:'고양이'}, {en:'dog', kr:'개'}, {en:'bear', kr:'곰'},
+                {en:'lion', kr:'사자'}, {en:'tiger', kr:'호랑이'}, {en:'rabbit', kr:'토끼'}
+            ],
+            '학교와 학용품': [
+                {en:'book', kr:'책'}, {en:'desk', kr:'책상'}, {en:'pencil', kr:'연필'},
+                {en:'eraser', kr:'지우개'}, {en:'school', kr:'학교'}, {en:'friend', kr:'친구'}
+            ]
+        };
+
+        let legacyMigrationPending = false;
 
         const DB_PREFIX = `artifacts/${appId}/public/data`;
         const UNITS_PATH = `${DB_PREFIX}/eng_snake_units`;
@@ -1274,7 +1320,190 @@
             await loadUnits();
             loadAdminSettings();
             loadHallOfFame();
+            // 기존 eng-activity 데이터(단어집·성적) 자동 복원/이전 시도 (백그라운드)
+            migrateLegacyDataFromEngActivity(false);
         });
+
+        function withTimeout(promise, ms = 4000) {
+            return Promise.race([
+                promise,
+                new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+            ]);
+        }
+
+        function updateLegacyBannerUI() {
+            const banner = document.getElementById('legacyMigrationBanner');
+            if (!banner) return;
+            if (legacyMigrationPending) {
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        async function migrateLegacyDataFromEngActivity(interactive = false) {
+            if (!legacyDb) {
+                if (interactive) {
+                    showAlert("이미 기존 서버(eng-activity)에 직접 연결되어 있습니다.", "안내", "ℹ️");
+                }
+                return;
+            }
+
+            try {
+                // 1. 이미 마이그레이션이 완료되었는지 확인
+                let migState = { unitsMigrated: false, scoresMigrated: false };
+                try {
+                    const stSnap = await withTimeout(getDoc(doc(db, SETTINGS_PATH, 'migrationState')), 3000);
+                    if (stSnap.exists()) {
+                        migState = { ...migState, ...stSnap.data() };
+                    }
+                } catch (e) {}
+
+                if (!interactive && migState.unitsMigrated && migState.scoresMigrated) {
+                    legacyMigrationPending = false;
+                    updateLegacyBannerUI();
+                    return;
+                }
+
+                // 2. 기존 eng-activity 인증 시도
+                if (legacyAuth && !legacyAuth.currentUser) {
+                    try {
+                        await withTimeout(signInAnonymously(legacyAuth), 3000);
+                    } catch (e) {}
+                }
+
+                let restoredUnitCount = 0;
+                let restoredScoreCount = 0;
+
+                // 3. 기존 단어집(eng_snake_units) 복원
+                if (interactive || !migState.unitsMigrated) {
+                    const legacyUnitsSnap = await withTimeout(getDocs(collection(legacyDb, UNITS_PATH)), 4500);
+                    if (!legacyUnitsSnap.empty) {
+                        const legacyUnits = {};
+                        legacyUnitsSnap.forEach(docSnap => {
+                            const data = docSnap.data() || {};
+                            const uName = (data.name && String(data.name).trim()) || docSnap.id;
+                            const cleanWords = sanitizeWordList(data.words);
+                            if (cleanWords.length > 0) {
+                                legacyUnits[uName] = cleanWords;
+                            }
+                        });
+
+                        const legacyNames = Object.keys(legacyUnits);
+                        if (legacyNames.length > 0) {
+                            // 미수정 기본 3개 임시 단원이 기존 DB에 없던 경우 정리
+                            for (const defName of Object.keys(DEFAULT_UNITS)) {
+                                if (!legacyUnits[defName] && wordUnits[defName]) {
+                                    const isUntouchedDefault = JSON.stringify(sanitizeWordList(wordUnits[defName])) === JSON.stringify(DEFAULT_UNITS[defName]);
+                                    if (isUntouchedDefault) {
+                                        delete wordUnits[defName];
+                                        try { await deleteDoc(doc(db, UNITS_PATH, getUnitDocId(defName))); } catch (_) {}
+                                    }
+                                }
+                            }
+
+                            for (const uName of legacyNames) {
+                                wordUnits[uName] = legacyUnits[uName];
+                                try {
+                                    await setDoc(doc(db, UNITS_PATH, getUnitDocId(uName)), {
+                                        name: uName,
+                                        words: legacyUnits[uName]
+                                    });
+                                } catch (_) {}
+                                restoredUnitCount++;
+                            }
+
+                            saveLocalUnitsCache(wordUnits);
+                            updateUnitSelect();
+                            if (typeof window.updateHofUnitSelect === 'function') {
+                                window.updateHofUnitSelect();
+                            }
+                            renderAdminUnits();
+                        }
+                    }
+                    migState.unitsMigrated = true;
+                }
+
+                // 4. 기존 성적표(eng_snake_scores) 복원
+                if (interactive || !migState.scoresMigrated) {
+                    try {
+                        const legacyScoresSnap = await withTimeout(getDocs(collection(legacyDb, SCORES_PATH)), 5000);
+                        if (!legacyScoresSnap.empty) {
+                            const writes = [];
+                            legacyScoresSnap.forEach(docSnap => {
+                                const data = docSnap.data();
+                                if (data) {
+                                    writes.push(
+                                        setDoc(doc(db, SCORES_PATH, docSnap.id), data, { merge: true })
+                                            .then(() => { restoredScoreCount++; })
+                                            .catch(() => {})
+                                    );
+                                }
+                            });
+                            await Promise.all(writes);
+                        }
+                        migState.scoresMigrated = true;
+                    } catch (e) {
+                        console.warn("Legacy scores migration deferred:", e);
+                    }
+                }
+
+                await setDoc(doc(db, SETTINGS_PATH, 'migrationState'), {
+                    ...migState,
+                    migratedAt: Date.now()
+                }, { merge: true }).catch(() => {});
+
+                legacyMigrationPending = !(migState.unitsMigrated && migState.scoresMigrated);
+                updateLegacyBannerUI();
+
+                if (restoredScoreCount > 0) {
+                    loadHallOfFame();
+                    const teacherScreen = document.getElementById('screen-teacher');
+                    if (teacherScreen && !teacherScreen.classList.contains('hidden')) {
+                        loadTeacherScores();
+                    }
+                }
+
+                if (interactive) {
+                    if (restoredUnitCount > 0 || restoredScoreCount > 0) {
+                        showAlert(
+                            `기존 서버에서 <strong>단어집 ${restoredUnitCount}개 단원</strong>과 <strong>성적 ${restoredScoreCount}건</strong>을 성공적으로 복원했습니다!`,
+                            "복원 완료",
+                            "✅"
+                        );
+                    } else {
+                        showAlert("기존 서버에서 추가로 복원할 단어집이 없습니다. (이미 최신 상태입니다.)", "복원 확인", "✅");
+                    }
+                }
+            } catch (e) {
+                console.warn("Legacy eng-activity fetch failed (likely 429 quota exceeded):", e);
+                legacyMigrationPending = true;
+                updateLegacyBannerUI();
+                if (interactive) {
+                    showAlert(
+                        "현재 기존 서버(<strong>eng-activity</strong>)의 일일 할당량이 초과(429)되어 데이터를 읽을 수 없습니다.<br><br>기존 단어집은 삭제되지 않고 안전하게 보관 중이며, <strong>오후 5시(할당량 초기화) 이후</strong> 새로고침하거나 이 버튼을 다시 누르면 자동으로 모두 복원됩니다.",
+                        "기존 서버 할당량 대기 중",
+                        "⏳"
+                    );
+                }
+            }
+        }
+
+        window.restoreLegacyDataManually = async () => {
+            const btn = document.getElementById('btnRestoreLegacy');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 복원 확인 중...';
+            }
+            try {
+                await migrateLegacyDataFromEngActivity(true);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i> 기존 단어집 복원';
+                }
+            }
+        };
 
         async function loadAdminSettings() {
             if (!isAuthReady) return;
@@ -1290,20 +1519,7 @@
         }
 
         async function loadUnits() {
-            const defaultUnits = {
-                '과일과 채소': [
-                    {en:'apple', kr:'사과'}, {en:'banana', kr:'바나나'}, {en:'orange', kr:'오렌지'},
-                    {en:'grape', kr:'포도'}, {en:'carrot', kr:'당근'}, {en:'tomato', kr:'토마토'}
-                ],
-                '귀여운 동물': [
-                    {en:'cat', kr:'고양이'}, {en:'dog', kr:'개'}, {en:'bear', kr:'곰'},
-                    {en:'lion', kr:'사자'}, {en:'tiger', kr:'호랑이'}, {en:'rabbit', kr:'토끼'}
-                ],
-                '학교와 학용품': [
-                    {en:'book', kr:'책'}, {en:'desk', kr:'책상'}, {en:'pencil', kr:'연필'},
-                    {en:'eraser', kr:'지우개'}, {en:'school', kr:'학교'}, {en:'friend', kr:'친구'}
-                ]
-            };
+            const defaultUnits = DEFAULT_UNITS;
 
             if (Object.keys(wordUnits).length === 0) {
                 const localCached = getLocalUnitsCache();
@@ -2732,6 +2948,7 @@
                 return;
             }
             window.showScreen('screen-teacher');
+            updateLegacyBannerUI();
             renderAdminUnits();
             loadTeacherScores();
         };
