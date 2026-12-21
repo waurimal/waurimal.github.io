@@ -4405,7 +4405,10 @@
             // ── 엑셀(CSV) 내보내기 ──
             downloadCsv(filename, rows) {
                 const csvContent = '\uFEFF' + rows.map(row =>
-                    row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
+                    row.map(cell => {
+                        if (typeof cell === 'number' && Number.isFinite(cell)) return String(cell);
+                        return `"${String(cell ?? '').replace(/"/g, '""')}"`;
+                    }).join(',')
                 ).join('\r\n');
                 const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
                 const a = document.createElement('a');
@@ -4422,12 +4425,18 @@
                 if (!records.length) return this.toast('내보낼 성적 데이터가 없습니다.', 'warn');
 
                 const attemptMap = buildAttemptMetaMap(records);
+                const objectiveTypes = new Set(['single', 'multi', 'ox']);
+                const objectiveQuestions = QUESTIONS.filter(q => objectiveTypes.has(q.type));
+                const subjectiveQuestions = QUESTIONS.filter(q => !objectiveTypes.has(q.type));
 
                 const header = [
-                    '반', '번호', '이름', '응시구분', '맞힌문항(30)', '100점환산', '소요시간', '제출시각',
+                    '반', '번호', '이름', '응시구분',
+                    '맞힌문항(30)', `선택형정답(${objectiveQuestions.length})`, `서답형정답(${subjectiveQuestions.length})`,
+                    '100점환산', '소요시간', '제출시각',
                     ...DOMAINS.map(d => `${d.label}(%)`),
                     '교사개별피드백',
-                    ...QUESTIONS.map(q => `${q.id}번(O/X)`),
+                    ...QUESTIONS.map(q => `${q.id}번(1/0)`),
+                    ...subjectiveQuestions.map(q => `서답형_${q.id}번(1/0)`),
                     ...QUESTIONS.map(q => `${q.id}번(학생답안)`)
                 ];
 
@@ -4435,18 +4444,23 @@
                 for (const r of records) {
                     const ev = evaluateSubmission(r.answers || {}, r.overrides || {});
                     const retakeLabel = formatRetakeLabel(attemptMap.get(r.id));
+                    const objCorrect = objectiveQuestions.filter(q => ev.perQuestion[q.id]).length;
+                    const subjCorrect = subjectiveQuestions.filter(q => ev.perQuestion[q.id]).length;
                     rows.push([
                         `${r.classNum}반`,
-                        r.studentNum,
+                        Number(r.studentNum) || r.studentNum,
                         r.name,
                         retakeLabel || '정규',
                         ev.correctCount,
+                        objCorrect,
+                        subjCorrect,
                         ev.score100,
                         formatDuration(r.elapsedSec),
                         formatDateTime(r.createdAtMs),
                         ...DOMAINS.map(d => ev.domainStats[d.key].pct),
                         r.teacherFeedback || '',
-                        ...QUESTIONS.map(q => ev.perQuestion[q.id] ? 'O' : 'X'),
+                        ...QUESTIONS.map(q => ev.perQuestion[q.id] ? 1 : 0),
+                        ...subjectiveQuestions.map(q => ev.perQuestion[q.id] ? 1 : 0),
                         ...QUESTIONS.map(q => formatStudentAnswer(q, (r.answers || {})[q.id]))
                     ]);
                 }
