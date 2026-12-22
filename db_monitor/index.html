@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Firebase DB 사용량 모니터링 센터 - 와우리말 영어 학습 놀이터</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Pretendard Web Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 45%, #f5f3ff 100%);
+            min-height: 100vh;
+            color: #0f172a;
+            margin: 0;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.08), 0 4px 12px -4px rgba(59, 130, 246, 0.04);
+        }
+        .project-card {
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        }
+        .project-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 30px -10px rgba(15, 23, 42, 0.12);
+        }
+        .pulse-dot {
+            animation: pulseRing 2s infinite;
+        }
+        @keyframes pulseRing {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.55; transform: scale(1.2); }
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.35);
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- 상단 네비게이션 -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <a id="home-portal-link" href="../index.html"
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition"
+                   title="영어 학습 놀이터 홈으로">
+                    <i class="fas fa-home"></i>
+                    <span class="hidden sm:inline">놀이터 홈</span>
+                </a>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center text-lg shadow-md">
+                        <i class="fas fa-database"></i>
+                    </span>
+                    <div>
+                        <div class="font-black text-slate-900 text-sm sm:text-base leading-tight tracking-tight flex items-center gap-2">
+                            <span>와우리말 Firebase DB 모니터링 센터</span>
+                            <span class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-dot"></span>
+                                13개 프로젝트 실시간 점검
+                            </span>
+                        </div>
+                        <div class="text-[11px] text-slate-500 font-medium">
+                            관리 계정: <span class="font-bold text-slate-700">waurimal@gmail.com</span> · COUNT 집계 쿼리로 쿼터 소비 최소화 (~0.02%)
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <span id="last-scan-badge" class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg">
+                    스캔 대기 중...
+                </span>
+                <button onclick="Monitor.scanAll(true)" id="btn-scan-all"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-extrabold shadow-sm transition cursor-pointer disabled:opacity-60">
+                    <i class="fas fa-sync-alt" id="scan-icon"></i>
+                    <span>전체 새로고침</span>
+                </button>
+                <button onclick="Monitor.exportCSV()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition cursor-pointer">
+                    <i class="fas fa-file-csv"></i>
+                    <span class="hidden sm:inline">리포트 CSV</span>
+                </button>
+                <a href="https://console.firebase.google.com/" target="_blank" rel="noopener"
+                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold transition">
+                    <i class="fas fa-fire text-amber-500"></i>
+                    <span class="hidden sm:inline">Firebase 콘솔</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- 진행 바 -->
+        <div id="scan-progress-wrap" class="hidden w-full h-1 bg-slate-100 overflow-hidden">
+            <div id="scan-progress-bar" class="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- 429 / 장애 긴급 경보 배너 (문제 발생 시만 표시) -->
+        <section id="alert-banner" class="hidden rounded-2xl bg-rose-50 border-2 border-rose-300 p-4 shadow-sm">
+            <div class="flex items-start gap-3">
+                <span class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 text-lg">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </span>
+                <div class="flex-1">
+                    <h2 class="font-black text-rose-900 text-sm sm:text-base">DB 경고 · 할당량 초과 또는 오류 감지됨</h2>
+                    <div id="alert-banner-list" class="mt-1.5 space-y-1 text-xs sm:text-sm text-rose-800 font-medium"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 핵심 KPI 카드 5개 -->
+        <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center justify-between text-xs font-extrabold text-slate-500 mb-1.5">
+                    <span>Firebase 프로젝트</span>
+                    <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fas fa-server"></i></span>
+                </div>
+                <div class="text-2xl sm:text-3xl font-black text-slate-900" id="kpi-projects">13개</div>
+                <div class="text-[11px] font-bold mt-1" id="kpi-projects-sub">점검 중...</div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center justify-between text-xs font-extrabold text-slate-500 mb-1.5">
+                    <span>전체 누적 문서</span>
+                    <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fas fa-file-alt"></i></span>
+                </div>
+                <div class="text-2xl sm:text-3xl font-black text-indigo-700" id="kpi-total-docs">-</div>
+                <div class="text-[11px] font-bold text-slate-500 mt-1" id="kpi-total-docs-sub">성적·결과 / 임시 방 집계</div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center justify-between text-xs font-extrabold text-slate-500 mb-1.5">
+                    <span>추정 총 저장 용량</span>
+                    <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fas fa-hdd"></i></span>
+                </div>
+                <div class="text-2xl sm:text-3xl font-black text-emerald-700" id="kpi-storage">-</div>
+                <div class="text-[11px] font-bold text-slate-500 mt-1" id="kpi-storage-sub">Spark 13 GiB (프로젝트당 1 GiB)</div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center justify-between text-xs font-extrabold text-slate-500 mb-1.5">
+                    <span>정리 후보 (방/레거시)</span>
+                    <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fas fa-broom"></i></span>
+                </div>
+                <div class="text-2xl sm:text-3xl font-black text-amber-700" id="kpi-cleanup">-</div>
+                <div class="text-[11px] font-bold text-slate-500 mt-1" id="kpi-cleanup-sub">누적 멀티 방 + 이관 레거시</div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 sm:p-5 col-span-2 lg:col-span-1">
+                <div class="flex items-center justify-between text-xs font-extrabold text-slate-500 mb-1.5">
+                    <span>이번 스캔 읽기 비용</span>
+                    <span class="w-7 h-7 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center"><i class="fas fa-bolt"></i></span>
+                </div>
+                <div class="text-2xl sm:text-3xl font-black text-violet-700" id="kpi-read-cost">-</div>
+                <div class="text-[11px] font-bold text-slate-500 mt-1" id="kpi-read-cost-sub">일 총 650,000 무료 읽기 중</div>
+            </div>
+        </section>
+
+        <!-- 자동 진단 인사이트 & Spark 할당량 안내 -->
+        <section class="glass-card rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="font-black text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                    <i class="fas fa-stethoscope text-blue-600"></i>
+                    <span>자동 DB 건강 진단 &amp; 최적화 인사이트</span>
+                </h2>
+                <span class="text-[11px] font-bold text-slate-500">
+                    Spark 무료 기준(프로젝트당): 일 읽기 50,000 · 쓰기 20,000 · 삭제 20,000 · 저장 1 GiB
+                </span>
+            </div>
+            <div id="insights-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 font-medium">
+                    데이터 스캔 완료 후 자동 진단 결과가 표시됩니다...
+                </div>
+            </div>
+        </section>
+
+        <!-- 탭 전환 -->
+        <section class="flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-white/90 border border-slate-200 shadow-sm">
+                <button onclick="Monitor.setTab('overview')" id="tab-overview" class="tab-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 transition cursor-pointer">
+                    <i class="fas fa-th-large mr-1.5"></i>프로젝트별 현황 (13)
+                </button>
+                <button onclick="Monitor.setTab('charts')" id="tab-charts" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 transition cursor-pointer">
+                    <i class="fas fa-chart-bar mr-1.5"></i>시각화 차트
+                </button>
+                <button onclick="Monitor.setTab('collections')" id="tab-collections" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 transition cursor-pointer">
+                    <i class="fas fa-table mr-1.5"></i>전체 컬렉션 상세
+                </button>
+                <button onclick="Monitor.setTab('quota')" id="tab-quota" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 transition cursor-pointer">
+                    <i class="fas fa-tachometer-alt mr-1.5"></i>일일 읽기/쓰기 점검표
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <select id="project-sort" onchange="Monitor.renderProjects()"
+                        class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 outline-none focus:border-blue-500">
+                    <option value="docs_desc">문서 많은 순</option>
+                    <option value="apps_desc">연결 앱 많은 순</option>
+                    <option value="latency_desc">응답 느린 순</option>
+                    <option value="default">기본 순서</option>
+                </select>
+                <select id="project-status-filter" onchange="Monitor.renderProjects()"
+                        class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 outline-none focus:border-blue-500">
+                    <option value="all">모든 상태</option>
+                    <option value="issue">경고·오류만</option>
+                    <option value="heavy">집중 부하(1,000건+)</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- TAB 1: 프로젝트별 현황 카드 그리드 -->
+        <section id="panel-overview" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <!-- JS 렌더링 -->
+        </section>
+
+        <!-- TAB 2: 시각화 차트 -->
+        <section id="panel-charts" class="hidden space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-black text-slate-900 text-sm sm:text-base">프로젝트별 누적 문서 수 (데이터 vs 임시 방)</h3>
+                        <span class="text-[11px] font-bold text-slate-400">13개 샤딩 프로젝트</span>
+                    </div>
+                    <div class="relative h-80">
+                        <canvas id="chart-projects"></canvas>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-black text-slate-900 text-sm sm:text-base">컬렉션별 문서 수 TOP 12</h3>
+                        <span class="text-[11px] font-bold text-slate-400">실제 Firestore COUNT 기준</span>
+                    </div>
+                    <div class="relative h-80">
+                        <canvas id="chart-top-collections"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-black text-slate-900 text-sm sm:text-base">프로젝트별 응답 속도 (Latency ms)</h3>
+                    <span class="text-[11px] font-bold text-slate-400">낮을수록 쾌적 (보통 100~600ms)</span>
+                </div>
+                <div class="relative h-64">
+                    <canvas id="chart-latency"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: 전체 컬렉션 상세 테이블 -->
+        <section id="panel-collections" class="hidden glass-card rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="text" id="col-search" oninput="Monitor.renderCollectionTable()"
+                           placeholder="앱 이름, 프로젝트, 컬렉션 검색..."
+                           class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold outline-none focus:border-blue-500 w-56 sm:w-72">
+                    <select id="col-project-filter" onchange="Monitor.renderCollectionTable()"
+                            class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 outline-none">
+                        <option value="all">전체 프로젝트</option>
+                    </select>
+                    <select id="col-kind-filter" onchange="Monitor.renderCollectionTable()"
+                            class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 outline-none">
+                        <option value="all">전체 유형</option>
+                        <option value="data">성적 · 결과 데이터</option>
+                        <option value="room">실시간 멀티 방 (Rooms)</option>
+                        <option value="meta">단원 · 설정 (Units/Meta)</option>
+                        <option value="legacy">이관 완료 레거시</option>
+                    </select>
+                </div>
+                <div class="text-xs font-extrabold text-slate-500" id="col-table-summary">0개 컬렉션</div>
+            </div>
+
+            <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 font-extrabold border-b border-slate-200">
+                            <th class="py-3 px-3">프로젝트</th>
+                            <th class="py-3 px-3">앱 / 게임</th>
+                            <th class="py-3 px-3">유형</th>
+                            <th class="py-3 px-3">컬렉션 경로</th>
+                            <th class="py-3 px-3 text-right">문서 수</th>
+                            <th class="py-3 px-3 text-right">추정 용량</th>
+                            <th class="py-3 px-3 text-center">상태</th>
+                            <th class="py-3 px-3 text-right">콘솔</th>
+                        </tr>
+                    </thead>
+                    <tbody id="collections-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TAB 4: 일일 읽기/쓰기 점검표 (Firebase 콘솔 Usage 연동 가이드 & 수동 기록) -->
+        <section id="panel-quota" class="hidden space-y-4">
+            <div class="glass-card rounded-2xl p-5 border-l-4 border-blue-600">
+                <h3 class="font-black text-slate-900 text-sm sm:text-base flex items-center gap-2 mb-1.5">
+                    <i class="fas fa-info-circle text-blue-600"></i>
+                    <span>일일 누적 읽기/쓰기 횟수(50,000 / 20,000) 확인 방법</span>
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Google Cloud 보안 정책상 프로젝트의 정확한 <strong>일일 누적 읽기·쓰기·삭제 횟수</strong>는 관리자 계정(<code>waurimal@gmail.com</code>)으로 로그인한 Firebase 콘솔에서만 열람할 수 있습니다.
+                    이 대시보드에서는 <strong>① 실시간 429 할당량 초과 여부</strong>와 <strong>② 전체 컬렉션 실제 문서 수·추정 용량·응답 속도</strong>를 자동 측정하며, 아래 표에서 각 프로젝트의 <strong>사용량(Usage)</strong> 콘솔을 원클릭으로 열어 확인한 수치를 기록하면 Spark 한도 대비 사용률을 한눈에 관리할 수 있습니다.
+                </p>
+            </div>
+
+            <div class="glass-card rounded-2xl p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-black text-slate-900 text-sm sm:text-base">13개 프로젝트 일일 할당량(Spark) 점검표</h3>
+                    <div class="flex items-center gap-2">
+                        <button onclick="Monitor.openTopUsageConsoles()"
+                                class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-extrabold transition cursor-pointer">
+                            <i class="fas fa-external-link-alt mr-1"></i>핵심 4개 프로젝트 콘솔 열기
+                        </button>
+                        <button onclick="Monitor.resetManualQuotas()"
+                                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition cursor-pointer">
+                            메모 초기화
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 font-extrabold border-b border-slate-200">
+                                <th class="py-3 px-3">프로젝트</th>
+                                <th class="py-3 px-3">담당 앱</th>
+                                <th class="py-3 px-3 text-center">실시간 상태</th>
+                                <th class="py-3 px-3">오늘 읽기 (한도 50,000)</th>
+                                <th class="py-3 px-3">오늘 쓰기 (한도 20,000)</th>
+                                <th class="py-3 px-3 text-right">Usage 콘솔</th>
+                            </tr>
+                        </thead>
+                        <tbody id="quota-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="py-6 text-center text-xs text-slate-400 font-medium">
+        와우리말 에듀테크 영어 학습 놀이터 · Firebase 멀티 샤딩 DB 모니터링 센터 (Spark 13개 프로젝트 통합 관제)
+    </footer>
+
+    <!-- 토스트 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300">
+        알림
+    </div>
+
+    <script>
+    (function() {
+        'use strict';
+
+        // ============================================================
+        // 1. 와우리말 전체 13개 Firebase 프로젝트 & 컬렉션 매핑 레지스트리
+        // ============================================================
+        const AVG_DOC_KB = {
+            data: 0.75,   // 성적·결과 1건 평균 추정 크기 (KB)
+            room: 2.4,    // 실시간 멀티플레이 방 문서 평균 추정 크기 (KB)
+            meta: 3.5,    // 단원·설정 문서 평균 추정 크기 (KB)
+            legacy: 0.75  // 이관 완료 레거시 문서
+        };
+
+        const PROJECTS_REGISTRY = [
+            {
+                id: 'eng-activity',
+                label: '메인 통합 공용 DB',
+                tier: '공용 핵심',
+                color: '#2563eb',
+                apps: ['단어 타자', '6학년 총괄평가', 'MBTI', 'Big5', '무비 페스티벌', 'Sparkle DIE', '단어 체인', '무궁화', '도블', '체스', '골든벨', '개구리', 'Crossy Road', '스도쿠', '방탈출'],
+                collections: [
+                    { app: '단어 타자 연습', name: '점수 기록', kind: 'data', parent: 'games/wordtyping', colId: 'scores' },
+                    { app: '6학년 영어 총괄평가', name: '시험 결과 (2026-6G)', kind: 'data', parent: 'artifacts/g6_exam/rooms/2026-6G', colId: 'results' },
+                    { app: 'MBTI 성격유형 검사', name: '검사 결과 (default)', kind: 'data', parent: 'artifacts/mbti/rooms/default', colId: 'results' },
+                    { app: 'Big 5 성격 검사', name: '검사 결과 (default)', kind: 'data', parent: 'artifacts/big5/rooms/default', colId: 'results' },
+                    { app: '쇼 무비 페스티벌', name: '별점 투표', kind: 'data', parent: 'artifacts/movie_festival', colId: 'votes' },
+                    { app: '쇼 무비 페스티벌', name: '출품 영상', kind: 'meta', parent: 'artifacts/movie_festival', colId: 'movies' },
+                    { app: 'Sparkle DIE', name: '랭킹', kind: 'data', parent: 'artifacts/sparkle_die/public/data', colId: 'rankings' },
+                    { app: 'Sparkle DIE', name: '멀티플레이 방', kind: 'room', parent: 'artifacts/sparkle_die/public/data', colId: 'rooms' },
+                    { app: '단어 체인', name: '명예의 전당', kind: 'data', parent: '', colId: 'hallOfFame' },
+                    { app: '단어 체인', name: '멀티플레이 방', kind: 'room', parent: '', colId: 'rooms' },
+                    { app: '무궁화 꽃이 피었습니다', name: '점수 기록', kind: 'data', parent: '', colId: 'mugunghwa_scores' },
+                    { app: '무궁화 꽃이 피었습니다', name: '멀티플레이 방', kind: 'room', parent: '', colId: 'mugunghwa_rooms' },
+                    { app: '영어 도블 대결', name: '명예의 전당', kind: 'data', parent: '', colId: 'dobble_hall_of_fame' },
+                    { app: '영어 도블 대결', name: '멀티플레이 방', kind: 'room', parent: '', colId: 'dobble_rooms' },
+                    { app: '영어 체스 대결', name: '명예의 전당', kind: 'data', parent: '', colId: 'chess_hall_of_fame' },
+                    { app: '영어 체스 대결', name: '멀티플레이 방', kind: 'room', parent: '', colId: 'chess_rooms' },
+                    { app: '도전 골든벨', name: '실시간 방', kind: 'room', parent: 'games/goldenbell', colId: 'rooms' },
+                    { app: '개구리 게임', name: '리더보드', kind: 'data', parent: 'artifacts/crossy-frog-english/public/data', colId: 'leaderboard' },
+                    { app: 'Crossy Road', name: '리더보드', kind: 'data', parent: 'artifacts/word-hopper-app/public/data', colId: 'leaderboard' },
+                    { app: '스도쿠 게임', name: '리더보드', kind: 'data', parent: 'artifacts/sudoku/public/data', colId: 'leaderboard' },
+                    { app: '지렁이 게임 (이전 레거시)', name: '이관 전 구 성적', kind: 'legacy', parent: 'artifacts/eng-word-snake-v2/public/data', colId: 'eng_snake_scores' }
+                ]
+            },
+            {
+                id: 'reading-c0510',
+                label: '영어 읽기 · 말하기 전용',
+                tier: '전용 샤드',
+                color: '#db2777',
+                apps: ['영어 읽기', '영어 말하기'],
+                collections: [
+                    { app: '영어 읽기', name: '읽기 성적 기록', kind: 'data', parent: '', colId: 'scores' },
+                    { app: '영어 읽기', name: '단원 지문', kind: 'meta', parent: '', colId: 'units' },
+                    { app: '영어 말하기', name: '말하기 성적 기록', kind: 'data', parent: '', colId: 'speaking_scores' },
+                    { app: '영어 말하기', name: '말하기 단원', kind: 'meta', parent: '', colId: 'speaking_units' }
+                ]
+            },
+            {
+                id: 'sentence-typing-race',
+                label: '문장 타자 · 아케이드 통합 샤드',
+                tier: '아케이드 샤드',
+                color: '#10b981',
+                apps: ['영어 문장', '지렁이 게임', '점프맨 게임', '스펠링 갤럭시', '카드 뒤집기'],
+                collections: [
+                    { app: '지렁이 게임', name: '성적 기록', kind: 'data', parent: 'artifacts/eng-word-snake-v2/public/data', colId: 'eng_snake_scores' },
+                    { app: '지렁이 게임', name: '단원 단어집', kind: 'meta', parent: 'artifacts/eng-word-snake-v2/public/data', colId: 'eng_snake_units' },
+                    { app: '영어 문장', name: '타자 랭킹', kind: 'data', parent: '', colId: 'rankings' },
+                    { app: '점프맨 게임', name: '점수 기록', kind: 'data', parent: 'games/jumpman', colId: 'scores' },
+                    { app: '스펠링 갤럭시', name: '점수 기록', kind: 'data', parent: 'games/spelling_galaga', colId: 'scores' },
+                    { app: '카드 뒤집기', name: '점수 (이의초등학교)', kind: 'data', parent: 'schools/%EC%9D%B4%EC%9D%98%EC%B4%88%EB%93%B1%ED%95%99%EA%B5%90', colId: 'scores' }
+                ]
+            },
+            {
+                id: 'tournament-267ab',
+                label: '영어 윷놀이 단독 전용',
+                tier: '단독 샤드',
+                color: '#f59e0b',
+                apps: ['영어 윷놀이'],
+                collections: [
+                    { app: '영어 윷놀이', name: '실시간 멀티 방', kind: 'room', parent: '', colId: 'yutnori_rooms' },
+                    { app: '영어 윷놀이', name: '명예의 전당 점수', kind: 'data', parent: 'games/yutnori', colId: 'scores' }
+                ]
+            },
+            {
+                id: 'hangman-e4a7b',
+                label: '행맨 게임 단독 전용',
+                tier: '단독 샤드',
+                color: '#8b5cf6',
+                apps: ['행맨 게임'],
+                collections: [
+                    { app: '행맨 게임', name: '게임 결과', kind: 'data', parent: '', colId: 'hangman_results' },
+                    { app: '행맨 게임', name: '실시간 방', kind: 'room', parent: '', colId: 'hangman_rooms' }
+                ]
+            },
+            {
+                id: 'skribble-2713c',
+                label: 'Skribble 캐치마인드 전용',
+                tier: '단독 샤드',
+                color: '#0ea5e9',
+                apps: ['Skribble 게임'],
+                collections: [
+                    { app: 'Skribble 게임', name: '그림 방 목록', kind: 'room', parent: 'artifacts/catch-mind-game/public/data', colId: 'rooms' },
+                    { app: 'Skribble 게임', name: '점수 기록', kind: 'data', parent: 'artifacts/catch-mind-game/public/data', colId: 'scores' }
+                ]
+            },
+            {
+                id: 'mapia-29b3a',
+                label: '마피아 · 부루마불 전용',
+                tier: '대결 샤드',
+                color: '#e11d48',
+                apps: ['영어 마피아 게임', '부루마불'],
+                collections: [
+                    { app: '영어 마피아 게임', name: '실시간 방', kind: 'room', parent: '', colId: 'mafia_rooms' },
+                    { app: '부루마불', name: '실시간 방', kind: 'room', parent: '', colId: 'rooms' },
+                    { app: '부루마불', name: '명예의 전당', kind: 'data', parent: 'artifacts/bluemarble-default/public/data', colId: 'scores' }
+                ]
+            },
+            {
+                id: 'swarm-c23b4',
+                label: 'Swarm 게임 단독 전용',
+                tier: '단독 샤드',
+                color: '#0891b2',
+                apps: ['Swarm 게임'],
+                collections: [
+                    { app: 'Swarm 게임', name: '점수 기록', kind: 'data', parent: 'artifacts/counting-words-default/public/data', colId: 'scores' },
+                    { app: 'Swarm 게임', name: '단원 세트', kind: 'meta', parent: 'artifacts/counting-words-default/public/data', colId: 'units' }
+                ]
+            },
+            {
+                id: 'alchemist-ef277',
+                label: '단어 연금술사 단독 전용',
+                tier: '단독 샤드',
+                color: '#f97316',
+                apps: ['단어 연금술사'],
+                collections: [
+                    { app: '단어 연금술사', name: '멀티플레이 방', kind: 'room', parent: 'artifacts/word-alchemist-local/public/data', colId: 'word_alchemist_rooms' }
+                ]
+            },
+            {
+                id: 'bingo-1707f',
+                label: '학교 빙고 게임 단독 전용',
+                tier: '단독 샤드',
+                color: '#ec4899',
+                apps: ['학교 빙고 게임'],
+                collections: [
+                    { app: '학교 빙고 게임', name: '빙고 방', kind: 'room', parent: '', colId: 'bingo_rooms' },
+                    { app: '학교 빙고 게임', name: '빙고 점수', kind: 'data', parent: '', colId: 'bingo_scores' }
+                ]
+            },
+            {
+                id: 'where-2599e',
+                label: '길 찾기 게임 단독 전용',
+                tier: '단독 샤드',
+                color: '#65a30d',
+                apps: ['길 찾기 게임'],
+                collections: [
+                    { app: '길 찾기 게임', name: '실시간 방', kind: 'room', parent: 'artifacts/find-the-place-multi/public/data', colId: 'rooms' },
+                    { app: '길 찾기 게임', name: '명예의 전당', kind: 'data', parent: 'artifacts/find-the-place-multi/public/data', colId: 'hallOfFame' }
+                ]
+            },
+            {
+                id: 'baseball-6f677',
+                label: '야구게임 단독 전용',
+                tier: '단독 샤드',
+                color: '#14b8a6',
+                apps: ['야구게임'],
+                collections: [
+                    { app: '야구게임', name: '실시간 방', kind: 'room', parent: 'artifacts/baseball-6f677/public/data', colId: 'rooms' },
+                    { app: '야구게임', name: '리더보드', kind: 'data', parent: 'artifacts/baseball-6f677/public/data', colId: 'leaderboard' }
+                ]
+            },
+            {
+                id: 'tictac-c3d4f',
+                label: 'Tic Tac Toe 단독 전용',
+                tier: '단독 샤드',
+                color: '#d97706',
+                apps: ['Tic Tac Toe'],
+                collections: [
+                    { app: 'Tic Tac Toe', name: '실시간 방', kind: 'room', parent: 'artifacts/tictac-c3d4f/public/data', colId: 'rooms' },
+                    { app: 'Tic Tac Toe', name: '명예의 전당', kind: 'data', parent: 'artifacts/tictac-c3d4f/public/data/stats/hallOfFame', colId: 'records' }
+                ]
+            }
+        ];
+
+        const CACHE_KEY = 'waurimal_db_monitor_cache_v1';
+        const CACHE_TTL_MS = 5 * 60 * 1000; // 5분 캐시로 쿼터 보호
+        const MANUAL_QUOTA_KEY = 'waurimal_db_manual_quota_v1';
+
+        const KIND_META = {
+            data: { label: '성적·결과', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
+            room: { label: '실시간 방', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
+            meta: { label: '단원·설정', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+            legacy: { label: '구 레거시', badge: 'bg-rose-50 text-rose-700 border-rose-200' }
+        };
+
+        // ============================================================
+        // 2. 메인 모니터링 컨트롤러
+        // ============================================================
+        const Monitor = {
+            results: {},       // projectId -> { status, httpCode, latencyMs, totalDocs, dataDocs, roomDocs, metaDocs, legacyDocs, estKb, readCost, collections: [...] }
+            lastScanAt: null,
+            currentTab: 'overview',
+            isScanning: false,
+            charts: { projects: null, topCols: null, latency: null },
+            manualQuotas: {},
+
+            init() {
+                const homeLink = document.getElementById('home-portal-link');
+                if (homeLink) {
+                    if (window.location.hostname.includes('github.io')) {
+                        homeLink.href = 'https://waurimal.github.io/';
+                    } else if (window.location.pathname.includes('/02_teacher_tools/')) {
+                        homeLink.href = '../../01_edtech_games/waurimal.github.io/index.html';
+                    }
+                }
+
+                // 프로젝트 필터 옵션 채우기
+                const projSel = document.getElementById('col-project-filter');
+                if (projSel) {
+                    PROJECTS_REGISTRY.forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p.id;
+                        opt.textContent = `${p.id} (${p.label})`;
+                        projSel.appendChild(opt);
+                    });
+                }
+
+                this.loadManualQuotas();
+
+                // 5분 이내 캐시가 있으면 즉시 복원하여 불필요한 읽기 절약
+                const cached = this.loadCache();
+                if (cached && cached.results && (Date.now() - cached.savedAt) < CACHE_TTL_MS) {
+                    this.results = cached.results;
+                    this.lastScanAt = cached.savedAt;
+                    this.renderAll();
+                    this.toast('최근 캐시 데이터를 불러왔습니다. (최신 조회는 새로고침 클릭)');
+                } else {
+                    this.scanAll(false);
+                }
+            },
+
+            loadCache() {
+                try {
+                    return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+                } catch (e) { return null; }
+            },
+
+            saveCache() {
+                try {
+                    localStorage.setItem(CACHE_KEY, JSON.stringify({
+                        savedAt: this.lastScanAt,
+                        results: this.results
+                    }));
+                } catch (e) {}
+            },
+
+            loadManualQuotas() {
+                try {
+                    const raw = JSON.parse(localStorage.getItem(MANUAL_QUOTA_KEY) || '{}');
+                    const today = new Date().toISOString().slice(0, 10);
+                    if (raw.date === today && raw.items) {
+                        this.manualQuotas = raw.items;
+                    } else {
+                        this.manualQuotas = {};
+                    }
+                } catch (e) {
+                    this.manualQuotas = {};
+                }
+            },
+
+            saveManualQuota(projectId, field, value) {
+                const num = Math.max(0, parseInt(String(value).replace(/[^\d]/g, ''), 10) || 0);
+                if (!this.manualQuotas[projectId]) this.manualQuotas[projectId] = { reads: 0, writes: 0 };
+                this.manualQuotas[projectId][field] = num;
+                try {
+                    localStorage.setItem(MANUAL_QUOTA_KEY, JSON.stringify({
+                        date: new Date().toISOString().slice(0, 10),
+                        items: this.manualQuotas
+                    }));
+                } catch (e) {}
+                this.renderQuotaTable();
+            },
+
+            resetManualQuotas() {
+                this.manualQuotas = {};
+                localStorage.removeItem(MANUAL_QUOTA_KEY);
+                this.renderQuotaTable();
+                this.toast('오늘 일일 읽기/쓰기 메모가 초기화되었습니다.');
+            },
+
+            // 회로 차단기 상태 확인 (다른 와우리말 게임과 같은 sessionStorage 키 공유)
+            isCircuitBroken(projectId) {
+                try {
+                    const raw = sessionStorage.getItem('waurimal_circuit_broken_' + projectId);
+                    if (!raw) return false;
+                    return Date.now() < Number(raw);
+                } catch (e) { return false; }
+            },
+
+            clearCircuitBreaker(projectId) {
+                try {
+                    sessionStorage.removeItem('waurimal_circuit_broken_' + projectId);
+                    this.renderProjects();
+                    this.toast(`${projectId} 브라우저 회로 차단기가 해제되었습니다.`);
+                } catch (e) {}
+            },
+
+            // Firestore REST COUNT(*) 집계 쿼리 (1,000건당 읽기 1회만 소모!)
+            async queryCollectionCount(projectId, col) {
+                const base = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents`;
+                const url = col.parent
+                    ? `${base}/${col.parent}:runAggregationQuery`
+                    : `${base}:runAggregationQuery`;
+                const body = {
+                    structuredAggregationQuery: {
+                        structuredQuery: {
+                            from: [{ collectionId: col.colId }]
+                        },
+                        aggregations: [{ alias: 'cnt', count: {} }]
+                    }
+                };
+                const t0 = performance.now();
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 9000);
+                try {
+                    const resp = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body),
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeoutId);
+                    const latencyMs = Math.round(performance.now() - t0);
+
+                    if (!resp.ok) {
+                        let errMsg = `HTTP ${resp.status}`;
+                        try {
+                            const errJson = await resp.json();
+                            const statusStr = (errJson[0]?.error?.status) || errJson.error?.status || '';
+                            if (statusStr) errMsg = `${resp.status} ${statusStr}`;
+                        } catch (e) {}
+                        return {
+                            ...col,
+                            ok: false,
+                            httpCode: resp.status,
+                            isQuotaExceeded: resp.status === 429,
+                            count: null,
+                            readCost: 0,
+                            latencyMs,
+                            error: errMsg
+                        };
+                    }
+
+                    const data = await resp.json();
+                    const rawVal = data?.[0]?.result?.aggregateFields?.cnt?.integerValue;
+                    const count = rawVal !== undefined ? parseInt(rawVal, 10) : 0;
+                    const readCost = Math.max(1, Math.ceil(count / 1000));
+                    return {
+                        ...col,
+                        ok: true,
+                        httpCode: 200,
+                        isQuotaExceeded: false,
+                        count,
+                        readCost,
+                        latencyMs,
+                        error: null
+                    };
+                } catch (e) {
+                    clearTimeout(timeoutId);
+                    return {
+                        ...col,
+                        ok: false,
+                        httpCode: 0,
+                        isQuotaExceeded: false,
+                        count: null,
+                        readCost: 0,
+                        latencyMs: Math.round(performance.now() - t0),
+                        error: e.name === 'AbortError' ? '시간 초과(Timeout)' : '네트워크 오류'
+                    };
+                }
+            },
+
+            async scanProject(proj) {
+                const colResults = await Promise.all(
+                    proj.collections.map(col => this.queryCollectionCount(proj.id, col))
+                );
+
+                let totalDocs = 0, dataDocs = 0, roomDocs = 0, metaDocs = 0, legacyDocs = 0;
+                let estKb = 0, readCost = 0, latencySum = 0, latencyCount = 0;
+                let anyQuota = false, okCount = 0, firstErr = null, firstCode = 200;
+
+                for (const r of colResults) {
+                    if (r.ok) {
+                        okCount++;
+                        totalDocs += r.count;
+                        readCost += r.readCost;
+                        estKb += r.count * (AVG_DOC_KB[r.kind] || 0.75);
+                        if (r.kind === 'data') dataDocs += r.count;
+                        else if (r.kind === 'room') roomDocs += r.count;
+                        else if (r.kind === 'meta') metaDocs += r.count;
+                        else if (r.kind === 'legacy') legacyDocs += r.count;
+                    } else {
+                        if (r.isQuotaExceeded) anyQuota = true;
+                        if (!firstErr) {
+                            firstErr = r.error;
+                            firstCode = r.httpCode;
+                        }
+                    }
+                    if (r.latencyMs > 0) {
+                        latencySum += r.latencyMs;
+                        latencyCount++;
+                    }
+                }
+
+                let status = 'ok';
+                if (anyQuota) status = 'quota';
+                else if (okCount === 0) status = 'error';
+                else if (okCount < colResults.length) status = 'partial';
+
+                return {
+                    projectId: proj.id,
+                    status,
+                    httpCode: anyQuota ? 429 : (okCount === colResults.length ? 200 : firstCode),
+                    error: firstErr,
+                    latencyMs: latencyCount ? Math.round(latencySum / latencyCount) : 0,
+                    totalDocs,
+                    dataDocs,
+                    roomDocs,
+                    metaDocs,
+                    legacyDocs,
+                    estKb,
+                    readCost,
+                    collections: colResults,
+                    scannedAt: Date.now()
+                };
+            },
+
+            async scanAll(forceNotify = false) {
+                if (this.isScanning) return;
+                this.isScanning = true;
+
+                const btn = document.getElementById('btn-scan-all');
+                const icon = document.getElementById('scan-icon');
+                const progWrap = document.getElementById('scan-progress-wrap');
+                const progBar = document.getElementById('scan-progress-bar');
+
+                if (btn) btn.disabled = true;
+                if (icon) icon.classList.add('fa-spin');
+                if (progWrap) progWrap.classList.remove('hidden');
+                if (progBar) progBar.style.width = '8%';
+
+                let done = 0;
+                const total = PROJECTS_REGISTRY.length;
+
+                // 모든 프로젝트 병렬 실행 (프로젝트당 독립 엔드포인트이므로 초고속 완료)
+                await Promise.all(PROJECTS_REGISTRY.map(async (proj) => {
+                    const res = await this.scanProject(proj);
+                    this.results[proj.id] = res;
+                    done++;
+                    if (progBar) progBar.style.width = `${Math.round((done / total) * 100)}%`;
+                    this.renderKPIs();
+                    if (this.currentTab === 'overview') this.renderProjects();
+                }));
+
+                this.lastScanAt = Date.now();
+                this.saveCache();
+                this.renderAll();
+
+                setTimeout(() => {
+                    if (progWrap) progWrap.classList.add('hidden');
+                    if (progBar) progBar.style.width = '0%';
+                }, 400);
+
+                if (btn) btn.disabled = false;
+                if (icon) icon.classList.remove('fa-spin');
+                this.isScanning = false;
+
+                if (forceNotify) {
+                    this.toast('전체 13개 Firebase 프로젝트 최신 스캔을 완료했습니다!');
+                }
+            },
+
+            async rescanSingle(projectId) {
+                const proj = PROJECTS_REGISTRY.find(p => p.id === projectId);
+                if (!proj) return;
+                this.toast(`${projectId} 재스캔 중...`);
+                const res = await this.scanProject(proj);
+                this.results[proj.id] = res;
+                this.lastScanAt = Date.now();
+                this.saveCache();
+                this.renderAll();
+                this.toast(`${projectId} 업데이트 완료 (${res.totalDocs.toLocaleString()}건)`);
+            },
+
+            setTab(tab) {
+                this.currentTab = tab;
+                ['overview', 'charts', 'collections', 'quota'].forEach(t => {
+                    const btn = document.getElementById('tab-' + t);
+                    const panel = document.getElementById('panel-' + t);
+                    if (btn) btn.classList.toggle('active', t === tab);
+                    if (panel) panel.classList.toggle('hidden', t !== tab);
+                });
+                if (tab === 'charts') this.renderCharts();
+                if (tab === 'collections') this.renderCollectionTable();
+                if (tab === 'quota') this.renderQuotaTable();
+            },
+
+            renderAll() {
+                this.renderLastScanBadge();
+                this.renderAlertBanner();
+                this.renderKPIs();
+                this.renderInsights();
+                this.renderProjects();
+                if (this.currentTab === 'charts') this.renderCharts();
+                if (this.currentTab === 'collections') this.renderCollectionTable();
+                if (this.currentTab === 'quota') this.renderQuotaTable();
+            },
+
+            renderLastScanBadge() {
+                const el = document.getElementById('last-scan-badge');
+                if (!el || !this.lastScanAt) return;
+                const d = new Date(this.lastScanAt);
+                el.innerHTML = `<i class="far fa-clock mr-1 text-blue-600"></i>최근 측정: ${d.toLocaleTimeString('ko-KR')}`;
+            },
+
+            renderAlertBanner() {
+                const banner = document.getElementById('alert-banner');
+                const list = document.getElementById('alert-banner-list');
+                const issues = [];
+                for (const p of PROJECTS_REGISTRY) {
+                    const r = this.results[p.id];
+                    if (!r) continue;
+                    if (r.status === 'quota') {
+                        issues.push(`<div>• <strong>${p.id}</strong> (${p.label}): <span class="font-black text-rose-700">429 RESOURCE_EXHAUSTED</span> — 일일 무료 할당량이 초과되었습니다!</div>`);
+                    } else if (r.status === 'error' || r.status === 'partial') {
+                        issues.push(`<div>• <strong>${p.id}</strong> (${p.label}): 연결/조회 오류 (${this.esc(r.error || '확인 필요')})</div>`);
+                    }
+                    if (this.isCircuitBroken(p.id)) {
+                        issues.push(`<div>• <strong>${p.id}</strong>: 현재 브라우저 세션의 회로 차단기(Circuit Breaker)가 작동 중입니다.</div>`);
+                    }
+                }
+                if (issues.length > 0) {
+                    list.innerHTML = issues.join('');
+                    banner.classList.remove('hidden');
+                } else {
+                    banner.classList.add('hidden');
+                }
+            },
+
+            renderKPIs() {
+                let okCnt = 0, quotaCnt = 0, errCnt = 0;
+                let totalDocs = 0, dataDocs = 0, roomDocs = 0, legacyDocs = 0, estKb = 0, readCost = 0;
+
+                for (const p of PROJECTS_REGISTRY) {
+                    const r = this.results[p.id];
+                    if (!r) continue;
+                    if (r.status === 'ok') okCnt++;
+                    else if (r.status === 'quota') quotaCnt++;
+                    else errCnt++;
+                    totalDocs += r.totalDocs;
+                    dataDocs += r.dataDocs;
+                    roomDocs += r.roomDocs;
+                    legacyDocs += r.legacyDocs;
+                    estKb += r.estKb;
+                    readCost += r.readCost;
+                }
+
+                document.getElementById('kpi-projects').textContent = `${PROJECTS_REGISTRY.length}개`;
+                const subProj = document.getElementById('kpi-projects-sub');
+                if (quotaCnt > 0) {
+                    subProj.className = 'text-[11px] font-extrabold mt-1 text-rose-600';
+                    subProj.textContent = `정상 ${okCnt} · 할당량초과 ${quotaCnt} · 오류 ${errCnt}`;
+                } else if (errCnt > 0) {
+                    subProj.className = 'text-[11px] font-extrabold mt-1 text-amber-600';
+                    subProj.textContent = `정상 ${okCnt} · 일부 오류 ${errCnt}`;
+                } else {
+                    subProj.className = 'text-[11px] font-extrabold mt-1 text-emerald-600';
+                    subProj.textContent = `전체 ${okCnt}개 프로젝트 정상 가동 중`;
+                }
+
+                document.getElementById('kpi-total-docs').textContent = `${totalDocs.toLocaleString()}건`;
+                document.getElementById('kpi-total-docs-sub').textContent = `성적·결과 ${dataDocs.toLocaleString()} · 방 ${roomDocs.toLocaleString()}`;
+
+                const mb = estKb / 1024;
+                document.getElementById('kpi-storage').textContent = mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(estKb)} KB`;
+                const pctStorage = ((mb / (13 * 1024)) * 100).toFixed(2);
+                document.getElementById('kpi-storage-sub').textContent = `Spark 총 13 GiB 중 약 ${pctStorage}% 사용`;
+
+                const cleanupTotal = roomDocs + legacyDocs;
+                document.getElementById('kpi-cleanup').textContent = `${cleanupTotal.toLocaleString()}건`;
+                document.getElementById('kpi-cleanup-sub').textContent = `종료 방 ${roomDocs.toLocaleString()} + 레거시 ${legacyDocs.toLocaleString()}`;
+
+                document.getElementById('kpi-read-cost').textContent = `${readCost.toLocaleString()} reads`;
+                const readPct = ((readCost / (PROJECTS_REGISTRY.length * 50000)) * 100).toFixed(3);
+                document.getElementById('kpi-read-cost-sub').textContent = `일 총 650,000 한도 중 ${readPct}% 소모`;
+            },
+
+            renderInsights() {
+                const box = document.getElementById('insights-grid');
+                const cards = [];
+
+                const sortedByDocs = PROJECTS_REGISTRY
+                    .map(p => ({ p, r: this.results[p.id] }))
+                    .filter(x => x.r)
+                    .sort((a, b) => b.r.totalDocs - a.r.totalDocs);
+
+                if (sortedByDocs.length === 0) return;
+
+                // 1. 최다 누적 프로젝트
+                const top = sortedByDocs[0];
+                cards.push(`
+                    <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80">
+                        <div class="text-xs font-extrabold text-blue-800 mb-1 flex items-center gap-1.5">
+                            <i class="fas fa-crown text-blue-600"></i> 최다 데이터 집중 프로젝트
+                        </div>
+                        <div class="text-xs text-slate-700 leading-relaxed">
+                            <strong class="text-blue-950">${top.p.id}</strong>에 총 <strong>${top.r.totalDocs.toLocaleString()}건</strong>(추정 ${(top.r.estKb / 1024).toFixed(1)} MB)이 누적되어 있습니다.
+                            연결 앱이 많은 <strong>eng-activity</strong>는 수업 집중 시간대 429 주의가 필요합니다.
+                        </div>
+                    </div>
+                `);
+
+                // 2. 레거시/정리 후보
+                const engRes = this.results['eng-activity'];
+                const legacyCnt = engRes ? engRes.legacyDocs : 0;
+                const highRoomProjs = sortedByDocs.filter(x => x.r.roomDocs >= 200);
+                cards.push(`
+                    <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80">
+                        <div class="text-xs font-extrabold text-amber-900 mb-1 flex items-center gap-1.5">
+                            <i class="fas fa-broom text-amber-600"></i> 정리 권장 데이터 감지
+                        </div>
+                        <div class="text-xs text-slate-700 leading-relaxed">
+                            ${legacyCnt > 0 ? `<strong>eng-activity</strong>에 이관 완료된 지렁이 구 성적 <strong>${legacyCnt.toLocaleString()}건</strong>이 남아 있습니다. ` : ''}
+                            ${highRoomProjs.length > 0 ? `실시간 방 200개 이상 누적: <strong>${highRoomProjs.map(x => x.p.id).join(', ')}</strong>` : '임시 방 누적량이 안정적인 수준입니다.'}
+                        </div>
+                    </div>
+                `);
+
+                // 3. 샤딩 분산 효과
+                const totalDailyFreeReads = PROJECTS_REGISTRY.length * 50000;
+                const totalDailyFreeWrites = PROJECTS_REGISTRY.length * 20000;
+                cards.push(`
+                    <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                        <div class="text-xs font-extrabold text-emerald-900 mb-1 flex items-center gap-1.5">
+                            <i class="fas fa-shield-alt text-emerald-600"></i> 13-프로젝트 샤딩 무료 한도
+                        </div>
+                        <div class="text-xs text-slate-700 leading-relaxed">
+                            단일 프로젝트 대비 <strong>13배 확장</strong>되어 일일 총 <strong>읽기 ${totalDailyFreeReads.toLocaleString()}회 · 쓰기 ${totalDailyFreeWrites.toLocaleString()}회</strong> 무료 쿼터를 확보 중입니다.
+                        </div>
+                    </div>
+                `);
+
+                box.innerHTML = cards.join('');
+            },
+
+            renderProjects() {
+                const grid = document.getElementById('panel-overview');
+                const sortMode = document.getElementById('project-sort')?.value || 'docs_desc';
+                const filterMode = document.getElementById('project-status-filter')?.value || 'all';
+
+                let items = PROJECTS_REGISTRY.map(p => ({ p, r: this.results[p.id] || null }));
+
+                if (filterMode === 'issue') {
+                    items = items.filter(x => !x.r || x.r.status !== 'ok' || this.isCircuitBroken(x.p.id));
+                } else if (filterMode === 'heavy') {
+                    items = items.filter(x => x.r && x.r.totalDocs >= 1000);
+                }
+
+                if (sortMode === 'docs_desc') {
+                    items.sort((a, b) => (b.r?.totalDocs ?? -1) - (a.r?.totalDocs ?? -1));
+                } else if (sortMode === 'apps_desc') {
+                    items.sort((a, b) => b.p.apps.length - a.p.apps.length);
+                } else if (sortMode === 'latency_desc') {
+                    items.sort((a, b) => (b.r?.latencyMs ?? -1) - (a.r?.latencyMs ?? -1));
+                }
+
+                if (items.length === 0) {
+                    grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-10 text-center text-sm font-bold text-slate-400">해당 조건에 맞는 프로젝트가 없습니다.</div>`;
+                    return;
+                }
+
+                grid.innerHTML = items.map(({ p, r }) => {
+                    const cbBroken = this.isCircuitBroken(p.id);
+                    let statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-500"><i class="fas fa-spinner fa-spin"></i> 스캔 중</span>`;
+                    let borderAccent = 'border-slate-200/90';
+
+                    if (r) {
+                        if (r.status === 'ok') {
+                            statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>정상 · ${r.latencyMs}ms</span>`;
+                        } else if (r.status === 'quota') {
+                            statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-700 border border-rose-300"><i class="fas fa-fire"></i> 429 할당량 초과</span>`;
+                            borderAccent = 'border-rose-400 ring-2 ring-rose-100';
+                        } else {
+                            statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300"><i class="fas fa-exclamation-circle"></i> ${this.esc(r.error || '오류')}</span>`;
+                            borderAccent = 'border-amber-300';
+                        }
+                    }
+
+                    const totalDocs = r ? r.totalDocs : 0;
+                    const estMb = r ? (r.estKb / 1024) : 0;
+                    const loadLevel = totalDocs >= 10000
+                        ? { label: '집중 관리', cls: 'bg-rose-50 text-rose-700 border-rose-200', bar: 'bg-rose-500' }
+                        : totalDocs >= 1500
+                        ? { label: '활발 사용', cls: 'bg-amber-50 text-amber-800 border-amber-200', bar: 'bg-amber-500' }
+                        : { label: '여유', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', bar: 'bg-emerald-500' };
+
+                    // 저장 용량 바 (1 GiB = 1024 MB 대비, 시각적 최소 2%)
+                    const storagePct = Math.min(100, Math.max(totalDocs > 0 ? 2 : 0, (estMb / 1024) * 100));
+
+                    const colRowsHtml = (r ? r.collections : p.collections).map(c => {
+                        const km = KIND_META[c.kind] || KIND_META.data;
+                        const cntHtml = r
+                            ? (c.ok ? `<span class="font-black text-slate-900">${c.count.toLocaleString()}</span>` : `<span class="font-bold text-rose-600 text-[11px]">${this.esc(c.error)}</span>`)
+                            : `<span class="text-slate-300">...</span>`;
+                        return `
+                            <div class="flex items-center justify-between gap-2 py-1.5 px-2 rounded-lg hover:bg-slate-50 text-xs">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <span class="px-1.5 py-0.5 rounded border text-[10px] font-extrabold shrink-0 ${km.badge}">${km.label}</span>
+                                    <span class="font-bold text-slate-700 truncate" title="${this.esc(c.app)} · ${this.esc(c.parent ? c.parent + '/' + c.colId : c.colId)}">${this.esc(c.app)}</span>
+                                    <span class="text-[11px] text-slate-400 truncate hidden sm:inline">· ${this.esc(c.name)}</span>
+                                </div>
+                                <div class="shrink-0">${cntHtml}</div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    const usageUrl = `https://console.firebase.google.com/project/${p.id}/firestore/usage`;
+                    const dataUrl = `https://console.firebase.google.com/project/${p.id}/firestore/data`;
+
+                    return `
+                        <article class="project-card glass-card rounded-2xl p-4 sm:p-5 border ${borderAccent} flex flex-col justify-between gap-3">
+                            <div>
+                                <!-- 헤더 -->
+                                <div class="flex items-start justify-between gap-2 mb-2">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color}"></span>
+                                            <h3 class="font-black text-slate-900 text-sm sm:text-base font-mono truncate">${p.id}</h3>
+                                            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold border ${loadLevel.cls}">${loadLevel.label}</span>
+                                        </div>
+                                        <div class="text-xs font-bold text-slate-500 mt-0.5">${this.esc(p.label)} · ${p.apps.length}개 앱</div>
+                                    </div>
+                                    <div class="shrink-0">${statusBadge}</div>
+                                </div>
+
+                                ${cbBroken ? `
+                                    <div class="mb-2.5 p-2 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-2 text-[11px] font-bold text-amber-900">
+                                        <span><i class="fas fa-bolt text-amber-600 mr-1"></i>회로 차단기 활성 중</span>
+                                        <button onclick="Monitor.clearCircuitBreaker('${p.id}')" class="px-2 py-0.5 rounded-lg bg-amber-600 text-white font-extrabold cursor-pointer">해제</button>
+                                    </div>
+                                ` : ''}
+
+                                <!-- 핵심 수치 3칸 -->
+                                <div class="grid grid-cols-3 gap-2 my-3">
+                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-center">
+                                        <div class="text-[10px] font-bold text-slate-400">누적 문서</div>
+                                        <div class="text-sm sm:text-base font-black text-slate-900 mt-0.5">${r ? totalDocs.toLocaleString() : '-'}</div>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-center">
+                                        <div class="text-[10px] font-bold text-slate-400">추정 용량</div>
+                                        <div class="text-sm sm:text-base font-black text-emerald-700 mt-0.5">${r ? (estMb >= 1 ? estMb.toFixed(1) + 'MB' : Math.round(r.estKb) + 'KB') : '-'}</div>
+                                    </div>
+                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-center">
+                                        <div class="text-[10px] font-bold text-slate-400">임시 방</div>
+                                        <div class="text-sm sm:text-base font-black text-amber-700 mt-0.5">${r ? r.roomDocs.toLocaleString() : '-'}</div>
+                                    </div>
+                                </div>
+
+                                <!-- 저장 용량 게이지 (Spark 1 GiB 기준) -->
+                                <div class="mb-3">
+                                    <div class="flex items-center justify-between text-[10px] font-bold text-slate-400 mb-1">
+                                        <span>Spark 1 GiB 저장 추정치</span>
+                                        <span>${((estMb / 1024) * 100).toFixed(2)}%</span>
+                                    </div>
+                                    <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                        <div class="h-full rounded-full ${loadLevel.bar}" style="width: ${storagePct}%"></div>
+                                    </div>
+                                </div>
+
+                                <!-- 연결 앱 태그 -->
+                                <div class="flex flex-wrap gap-1 mb-3">
+                                    ${p.apps.map(a => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">${this.esc(a)}</span>`).join('')}
+                                </div>
+
+                                <!-- 컬렉션 세부 목록 -->
+                                <div class="border-t border-slate-100 pt-2 max-h-44 overflow-y-auto space-y-0.5">
+                                    ${colRowsHtml}
+                                </div>
+                            </div>
+
+                            <!-- 하단 액션 -->
+                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                                <button onclick="Monitor.rescanSingle('${p.id}')"
+                                        class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold transition cursor-pointer">
+                                    <i class="fas fa-redo-alt mr-1"></i>재스캔
+                                </button>
+                                <div class="flex items-center gap-1.5">
+                                    <a href="${dataUrl}" target="_blank" rel="noopener"
+                                       class="px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-extrabold transition">
+                                        <i class="fas fa-table mr-1"></i>데이터
+                                    </a>
+                                    <a href="${usageUrl}" target="_blank" rel="noopener"
+                                       class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-extrabold transition">
+                                        <i class="fas fa-chart-line mr-1"></i>사용량 콘솔
+                                    </a>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+            },
+
+            renderCharts() {
+                if (typeof Chart === 'undefined') return;
+
+                const projSorted = PROJECTS_REGISTRY
+                    .map(p => ({ p, r: this.results[p.id] || { totalDocs: 0, dataDocs: 0, roomDocs: 0, metaDocs: 0, legacyDocs: 0, latencyMs: 0 } }))
+                    .sort((a, b) => b.r.totalDocs - a.r.totalDocs);
+
+                // 1. 프로젝트별 누적 문서 스택 차트
+                const ctx1 = document.getElementById('chart-projects');
+                if (ctx1) {
+                    if (this.charts.projects) this.charts.projects.destroy();
+                    this.charts.projects = new Chart(ctx1, {
+                        type: 'bar',
+                        data: {
+                            labels: projSorted.map(x => x.p.id),
+                            datasets: [
+                                {
+                                    label: '성적·결과',
+                                    data: projSorted.map(x => x.r.dataDocs + x.r.metaDocs),
+                                    backgroundColor: '#3b82f6',
+                                    borderRadius: 4
+                                },
+                                {
+                                    label: '실시간 방',
+                                    data: projSorted.map(x => x.r.roomDocs),
+                                    backgroundColor: '#f59e0b',
+                                    borderRadius: 4
+                                },
+                                {
+                                    label: '구 레거시',
+                                    data: projSorted.map(x => x.r.legacyDocs),
+                                    backgroundColor: '#f43f5e',
+                                    borderRadius: 4
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            indexAxis: 'y',
+                            scales: {
+                                x: { stacked: true, grid: { color: '#f1f5f9' } },
+                                y: { stacked: true, grid: { display: false } }
+                            },
+                            plugins: { legend: { position: 'bottom' } }
+                        }
+                    });
+                }
+
+                // 2. 컬렉션 TOP 12 차트
+                const allCols = [];
+                for (const p of PROJECTS_REGISTRY) {
+                    const r = this.results[p.id];
+                    if (!r) continue;
+                    for (const c of r.collections) {
+                        if (c.ok && c.count > 0) {
+                            allCols.push({ label: `${c.app} (${c.name})`, count: c.count, color: p.color });
+                        }
+                    }
+                }
+                allCols.sort((a, b) => b.count - a.count);
+                const top12 = allCols.slice(0, 12);
+
+                const ctx2 = document.getElementById('chart-top-collections');
+                if (ctx2) {
+                    if (this.charts.topCols) this.charts.topCols.destroy();
+                    this.charts.topCols = new Chart(ctx2, {
+                        type: 'bar',
+                        data: {
+                            labels: top12.map(x => x.label),
+                            datasets: [{
+                                label: '문서 수',
+                                data: top12.map(x => x.count),
+                                backgroundColor: top12.map(x => x.color),
+                                borderRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            indexAxis: 'y',
+                            scales: {
+                                x: { grid: { color: '#f1f5f9' } },
+                                y: { grid: { display: false } }
+                            },
+                            plugins: { legend: { display: false } }
+                        }
+                    });
+                }
+
+                // 3. 응답 속도 차트
+                const ctx3 = document.getElementById('chart-latency');
+                if (ctx3) {
+                    if (this.charts.latency) this.charts.latency.destroy();
+                    const latSorted = [...projSorted].sort((a, b) => b.r.latencyMs - a.r.latencyMs);
+                    this.charts.latency = new Chart(ctx3, {
+                        type: 'bar',
+                        data: {
+                            labels: latSorted.map(x => x.p.id),
+                            datasets: [{
+                                label: '평균 응답 시간 (ms)',
+                                data: latSorted.map(x => x.r.latencyMs),
+                                backgroundColor: latSorted.map(x => x.r.latencyMs > 800 ? '#f43f5e' : (x.r.latencyMs > 450 ? '#f59e0b' : '#10b981')),
+                                borderRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                                x: { grid: { display: false } }
+                            },
+                            plugins: { legend: { display: false } }
+                        }
+                    });
+                }
+            },
+
+            renderCollectionTable() {
+                const q = (document.getElementById('col-search')?.value || '').trim().toLowerCase();
+                const projFilter = document.getElementById('col-project-filter')?.value || 'all';
+                const kindFilter = document.getElementById('col-kind-filter')?.value || 'all';
+
+                const rows = [];
+                for (const p of PROJECTS_REGISTRY) {
+                    if (projFilter !== 'all' && p.id !== projFilter) continue;
+                    const r = this.results[p.id];
+                    const cols = r ? r.collections : p.collections.map(c => ({ ...c, ok: null, count: 0 }));
+                    for (const c of cols) {
+                        if (kindFilter !== 'all' && c.kind !== kindFilter) continue;
+                        const pathStr = c.parent ? `${c.parent}/${c.colId}` : c.colId;
+                        if (q && !(p.id.toLowerCase().includes(q) || c.app.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || pathStr.toLowerCase().includes(q))) {
+                            continue;
+                        }
+                        rows.push({ p, c, pathStr });
+                    }
+                }
+
+                rows.sort((a, b) => (b.c.count ?? -1) - (a.c.count ?? -1));
+                document.getElementById('col-table-summary').textContent = `총 ${rows.length}개 컬렉션 · 합계 ${rows.reduce((s, x) => s + (x.c.count || 0), 0).toLocaleString()}건`;
+
+                const tbody = document.getElementById('collections-tbody');
+                if (rows.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 font-bold">조건에 맞는 컬렉션이 없습니다.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = rows.map(({ p, c, pathStr }) => {
+                    const km = KIND_META[c.kind] || KIND_META.data;
+                    const kb = (c.count || 0) * (AVG_DOC_KB[c.kind] || 0.75);
+                    const sizeStr = kb >= 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${Math.round(kb)} KB`;
+                    const statusHtml = c.ok === true
+                        ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">200 OK</span>`
+                        : c.ok === false
+                        ? `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[11px] font-extrabold">${this.esc(c.error)}</span>`
+                        : `<span class="text-slate-400 text-[11px]">대기</span>`;
+                    return `
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="py-2.5 px-3 font-mono font-bold text-slate-800 whitespace-nowrap">
+                                <span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${p.color}"></span>${p.id}
+                            </td>
+                            <td class="py-2.5 px-3 font-bold text-slate-800">${this.esc(c.app)} <span class="text-slate-400 font-normal">(${this.esc(c.name)})</span></td>
+                            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold ${km.badge}">${km.label}</span></td>
+                            <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500 max-w-xs truncate" title="${this.esc(pathStr)}">${this.esc(pathStr)}</td>
+                            <td class="py-2.5 px-3 text-right font-black text-slate-900">${c.ok ? c.count.toLocaleString() : '-'}</td>
+                            <td class="py-2.5 px-3 text-right text-slate-600 font-semibold">${c.ok ? sizeStr : '-'}</td>
+                            <td class="py-2.5 px-3 text-center">${statusHtml}</td>
+                            <td class="py-2.5 px-3 text-right">
+                                <a href="https://console.firebase.google.com/project/${p.id}/firestore/data" target="_blank" rel="noopener"
+                                   class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-extrabold">열기</a>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            },
+
+            renderQuotaTable() {
+                const tbody = document.getElementById('quota-tbody');
+                if (!tbody) return;
+                tbody.innerHTML = PROJECTS_REGISTRY.map(p => {
+                    const r = this.results[p.id];
+                    const mq = this.manualQuotas[p.id] || { reads: 0, writes: 0 };
+                    const readPct = Math.min(100, Math.round((mq.reads / 50000) * 100));
+                    const writePct = Math.min(100, Math.round((mq.writes / 20000) * 100));
+                    const rBarCls = readPct >= 85 ? 'bg-rose-500' : (readPct >= 60 ? 'bg-amber-500' : 'bg-blue-500');
+                    const wBarCls = writePct >= 85 ? 'bg-rose-500' : (writePct >= 60 ? 'bg-amber-500' : 'bg-emerald-500');
+                    const statusBadge = !r ? `<span class="text-slate-400">대기</span>`
+                        : r.status === 'ok' ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">정상</span>`
+                        : r.status === 'quota' ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-extrabold">429 초과</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">오류</span>`;
+
+                    return `
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="py-3 px-3 font-mono font-extrabold text-slate-900 whitespace-nowrap">
+                                <span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${p.color}"></span>${p.id}
+                            </td>
+                            <td class="py-3 px-3 text-xs text-slate-600 font-semibold">${this.esc(p.label)}</td>
+                            <td class="py-3 px-3 text-center">${statusBadge}</td>
+                            <td class="py-3 px-3">
+                                <div class="flex items-center gap-2">
+                                    <input type="number" min="0" value="${mq.reads || ''}" placeholder="0"
+                                           onchange="Monitor.saveManualQuota('${p.id}', 'reads', this.value)"
+                                           class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold text-right outline-none focus:border-blue-500">
+                                    <div class="flex-1 min-w-[70px]">
+                                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full ${rBarCls}" style="width:${readPct}%"></div>
+                                        </div>
+                                        <div class="text-[10px] font-bold text-slate-400 mt-0.5">${readPct}%</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-3 px-3">
+                                <div class="flex items-center gap-2">
+                                    <input type="number" min="0" value="${mq.writes || ''}" placeholder="0"
+                                           onchange="Monitor.saveManualQuota('${p.id}', 'writes', this.value)"
+                                           class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold text-right outline-none focus:border-blue-500">
+                                    <div class="flex-1 min-w-[70px]">
+                                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                            <div class="h-full ${wBarCls}" style="width:${writePct}%"></div>
+                                        </div>
+                                        <div class="text-[10px] font-bold text-slate-400 mt-0.5">${writePct}%</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-3 px-3 text-right">
+                                <a href="https://console.firebase.google.com/project/${p.id}/firestore/usage" target="_blank" rel="noopener"
+                                   class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-extrabold">
+                                    <i class="fas fa-chart-area"></i> Usage
+                                </a>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            },
+
+            openTopUsageConsoles() {
+                ['eng-activity', 'reading-c0510', 'sentence-typing-race', 'tournament-267ab'].forEach(pid => {
+                    window.open(`https://console.firebase.google.com/project/${pid}/firestore/usage`, '_blank', 'noopener');
+                });
+                this.toast('핵심 4개 프로젝트의 Firebase 사용량 콘솔을 열었습니다. (팝업 허용 필요)');
+            },
+
+            exportCSV() {
+                const headers = ['프로젝트ID', '역할', '연결앱수', '상태', '응답속도(ms)', '앱이름', '컬렉션명', '유형', '경로', '문서수', '추정용량(KB)', '측정시각'];
+                const rows = [headers];
+                const ts = this.lastScanAt ? new Date(this.lastScanAt).toLocaleString('ko-KR') : '';
+
+                for (const p of PROJECTS_REGISTRY) {
+                    const r = this.results[p.id];
+                    if (!r) continue;
+                    for (const c of r.collections) {
+                        const pathStr = c.parent ? `${c.parent}/${c.colId}` : c.colId;
+                        const kb = c.ok ? Number((c.count * (AVG_DOC_KB[c.kind] || 0.75)).toFixed(1)) : 0;
+                        rows.push([
+                            p.id,
+                            p.label,
+                            p.apps.length,
+                            r.status === 'ok' ? '정상' : (r.status === 'quota' ? '429할당량초과' : (r.error || '오류')),
+                            r.latencyMs,
+                            c.app,
+                            c.name,
+                            (KIND_META[c.kind] && KIND_META[c.kind].label) || c.kind,
+                            pathStr,
+                            c.ok ? c.count : '',
+                            kb,
+                            ts
+                        ]);
+                    }
+                }
+
+                const csv = '\uFEFF' + rows.map(row =>
+                    row.map(cell => (typeof cell === 'number' && Number.isFinite(cell))
+                        ? String(cell)
+                        : `"${String(cell ?? '').replace(/"/g, '""')}"`
+                    ).join(',')
+                ).join('\r\n');
+
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `와우리말_DB모니터링_${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+                URL.revokeObjectURL(a.href);
+                this.toast('DB 모니터링 리포트 CSV가 다운로드되었습니다.');
+            },
+
+            toastTimer: null,
+            toast(msg) {
+                const el = document.getElementById('toast');
+                if (!el) return;
+                el.textContent = msg;
+                el.classList.remove('opacity-0');
+                el.classList.add('opacity-100');
+                clearTimeout(this.toastTimer);
+                this.toastTimer = setTimeout(() => {
+                    el.classList.remove('opacity-100');
+                    el.classList.add('opacity-0');
+                }, 2800);
+            },
+
+            esc(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+        };
+
+        window.Monitor = Monitor;
+        document.addEventListener('DOMContentLoaded', () => Monitor.init());
+    })();
+    </script>
+</body>
+</html>
