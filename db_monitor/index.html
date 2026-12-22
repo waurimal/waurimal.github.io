@@ -52,6 +52,10 @@
             color: #ffffff;
             box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.35);
         }
+        .sub-toggle-btn.active {
+            background: #1e293b;
+            color: #ffffff;
+        }
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
@@ -119,7 +123,7 @@
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
 
-        <!-- 429 / 장애 긴급 경보 배너 (문제 발생 시만 표시) -->
+        <!-- 429 / 장애 긴급 경보 배너 -->
         <section id="alert-banner" class="hidden rounded-2xl bg-rose-50 border-2 border-rose-300 p-4 shadow-sm">
             <div class="flex items-start gap-3">
                 <span class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 text-lg">
@@ -134,10 +138,19 @@
 
         <!-- 핵심 KPI 카드 5개 -->
         <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+            <div class="glass-card rounded-2xl p-4 sm:p-5 border-2 border-blue-200/80 bg-gradient-to-br from-white to-blue-50/50">
+                <div class="flex items-center justify-between text-xs font-extrabold text-blue-700 mb-1.5">
+                    <span>오늘(당일) DB 활동</span>
+                    <span class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-sm"><i class="fas fa-fire-alt"></i></span>
+                </div>
+                <div class="text-2xl sm:text-3xl font-black text-blue-700" id="kpi-today-docs">-</div>
+                <div class="text-[11px] font-bold text-slate-600 mt-1" id="kpi-today-sub">오늘 00:00 ~ 현재 실측 중...</div>
+            </div>
+
             <div class="glass-card rounded-2xl p-4 sm:p-5">
                 <div class="flex items-center justify-between text-xs font-extrabold text-slate-500 mb-1.5">
                     <span>Firebase 프로젝트</span>
-                    <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fas fa-server"></i></span>
+                    <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fas fa-server"></i></span>
                 </div>
                 <div class="text-2xl sm:text-3xl font-black text-slate-900" id="kpi-projects">13개</div>
                 <div class="text-[11px] font-bold mt-1" id="kpi-projects-sub">점검 중...</div>
@@ -155,19 +168,10 @@
             <div class="glass-card rounded-2xl p-4 sm:p-5">
                 <div class="flex items-center justify-between text-xs font-extrabold text-slate-500 mb-1.5">
                     <span>추정 총 저장 용량</span>
-                    <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fas fa-hdd"></i></span>
+                    <span class="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center"><i class="fas fa-hdd"></i></span>
                 </div>
-                <div class="text-2xl sm:text-3xl font-black text-emerald-700" id="kpi-storage">-</div>
+                <div class="text-2xl sm:text-3xl font-black text-teal-700" id="kpi-storage">-</div>
                 <div class="text-[11px] font-bold text-slate-500 mt-1" id="kpi-storage-sub">Spark 13 GiB (프로젝트당 1 GiB)</div>
-            </div>
-
-            <div class="glass-card rounded-2xl p-4 sm:p-5">
-                <div class="flex items-center justify-between text-xs font-extrabold text-slate-500 mb-1.5">
-                    <span>정리 후보 (방/레거시)</span>
-                    <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fas fa-broom"></i></span>
-                </div>
-                <div class="text-2xl sm:text-3xl font-black text-amber-700" id="kpi-cleanup">-</div>
-                <div class="text-[11px] font-bold text-slate-500 mt-1" id="kpi-cleanup-sub">누적 멀티 방 + 이관 레거시</div>
             </div>
 
             <div class="glass-card rounded-2xl p-4 sm:p-5 col-span-2 lg:col-span-1">
@@ -180,7 +184,107 @@
             </div>
         </section>
 
-        <!-- 자동 진단 인사이트 & Spark 할당량 안내 -->
+        <!-- ============================================================ -->
+        <!-- 📊 오늘(당일) 사용량 한눈에 보기 (항상 최상단 노출 그래프)     -->
+        <!-- ============================================================ -->
+        <section class="glass-card rounded-3xl p-5 sm:p-6 border border-blue-200/70 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-extrabold">
+                            <i class="fas fa-calendar-day"></i> TODAY LIVE
+                        </span>
+                        <h2 class="font-black text-slate-900 text-base sm:text-lg tracking-tight">
+                            당일 DB 사용량 한눈에 보기
+                        </h2>
+                        <span id="today-date-label" class="text-xs font-bold text-slate-500"></span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">
+                        오늘 00:00(한국시간) 이후 전 프로젝트에 새로 저장되거나 갱신된 <strong>성적·결과·투표·실시간 방</strong> 건수를 실시간 집계합니다.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200">
+                        <button onclick="Monitor.setTodayChartMode('activity')" id="today-mode-activity"
+                                class="sub-toggle-btn active px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 transition cursor-pointer">
+                            실시간 당일 활동
+                        </button>
+                        <button onclick="Monitor.setTodayChartMode('quota')" id="today-mode-quota"
+                                class="sub-toggle-btn px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 transition cursor-pointer">
+                            Spark 한도 대비(%)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 모드 A: 실시간 당일 활동 그래프 2종 (프로젝트별 + 앱별) -->
+            <div id="today-charts-activity" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h3 class="font-extrabold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                            <i class="fas fa-server text-blue-600"></i> 프로젝트별 당일 사용량 (신규 기록 vs 실시간 방)
+                        </h3>
+                        <span class="text-[11px] font-bold text-slate-400" id="today-proj-active-badge">집계 중...</span>
+                    </div>
+                    <div class="relative h-72">
+                        <canvas id="chart-today-projects"></canvas>
+                        <div id="today-proj-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-xs font-bold">
+                            <i class="far fa-moon text-2xl mb-2 text-slate-300"></i>
+                            <span>오늘 아직 신규 DB 활동이 없습니다.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h3 class="font-extrabold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                            <i class="fas fa-gamepad text-indigo-600"></i> 앱별 당일 사용량 TOP 10
+                        </h3>
+                        <span class="text-[11px] font-bold text-slate-400" id="today-app-top-badge">집계 중...</span>
+                    </div>
+                    <div class="relative h-72">
+                        <canvas id="chart-today-apps"></canvas>
+                        <div id="today-apps-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-xs font-bold">
+                            <i class="far fa-calendar-check text-2xl mb-2 text-slate-300"></i>
+                            <span>오늘 사용된 앱 기록이 아직 없습니다.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 모드 B: Spark 일일 한도 대비 (콘솔 기록 기반 + 추정 트래픽) -->
+            <div id="today-charts-quota" class="hidden space-y-3">
+                <div class="p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <h3 class="font-extrabold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                            <i class="fas fa-tachometer-alt text-emerald-600"></i> 프로젝트별 Spark 일일 무료 한도 대비 사용률 (%)
+                        </h3>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold text-slate-500">기준: 읽기 50,000/일 · 쓰기 20,000/일</span>
+                            <button onclick="Monitor.setTab('quota')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold cursor-pointer">
+                                콘솔 수치 입력하기
+                            </button>
+                        </div>
+                    </div>
+                    <div class="relative h-72">
+                        <canvas id="chart-today-quota"></canvas>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-2">
+                        * <strong>일일 읽기/쓰기 점검표</strong> 탭에 콘솔 수치를 입력하면 실측 사용률이 표시되며, 미입력 프로젝트는 당일 실시간 활동량 기준 <strong>추정 읽기/쓰기 부하</strong>(성적 1건≈읽기 25·쓰기 2, 실시간 방 1개≈읽기 180·쓰기 45)로 자동 환산되어 표시됩니다.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 당일 요약 한줄 바 -->
+            <div id="today-summary-strip" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                <div class="px-3.5 py-2.5 rounded-xl bg-blue-50/80 border border-blue-100 text-xs text-blue-950 font-semibold">
+                    당일 사용량 분석 중...
+                </div>
+            </div>
+        </section>
+
+        <!-- 자동 진단 인사이트 -->
         <section class="glass-card rounded-2xl p-4 sm:p-5">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h2 class="font-black text-slate-900 text-sm sm:text-base flex items-center gap-2">
@@ -205,7 +309,7 @@
                     <i class="fas fa-th-large mr-1.5"></i>프로젝트별 현황 (13)
                 </button>
                 <button onclick="Monitor.setTab('charts')" id="tab-charts" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 transition cursor-pointer">
-                    <i class="fas fa-chart-bar mr-1.5"></i>시각화 차트
+                    <i class="fas fa-chart-bar mr-1.5"></i>누적 통계 차트
                 </button>
                 <button onclick="Monitor.setTab('collections')" id="tab-collections" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-slate-600 transition cursor-pointer">
                     <i class="fas fa-table mr-1.5"></i>전체 컬렉션 상세
@@ -218,7 +322,8 @@
             <div class="flex items-center gap-2">
                 <select id="project-sort" onchange="Monitor.renderProjects()"
                         class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 outline-none focus:border-blue-500">
-                    <option value="docs_desc">문서 많은 순</option>
+                    <option value="today_desc">오늘 사용량 많은 순</option>
+                    <option value="docs_desc">누적 문서 많은 순</option>
                     <option value="apps_desc">연결 앱 많은 순</option>
                     <option value="latency_desc">응답 느린 순</option>
                     <option value="default">기본 순서</option>
@@ -226,6 +331,7 @@
                 <select id="project-status-filter" onchange="Monitor.renderProjects()"
                         class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 outline-none focus:border-blue-500">
                     <option value="all">모든 상태</option>
+                    <option value="today">오늘 활동 있음</option>
                     <option value="issue">경고·오류만</option>
                     <option value="heavy">집중 부하(1,000건+)</option>
                 </select>
@@ -237,7 +343,7 @@
             <!-- JS 렌더링 -->
         </section>
 
-        <!-- TAB 2: 시각화 차트 -->
+        <!-- TAB 2: 누적 시각화 차트 -->
         <section id="panel-charts" class="hidden space-y-5">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <div class="glass-card rounded-2xl p-5">
@@ -252,7 +358,7 @@
 
                 <div class="glass-card rounded-2xl p-5">
                     <div class="flex items-center justify-between mb-3">
-                        <h3 class="font-black text-slate-900 text-sm sm:text-base">컬렉션별 문서 수 TOP 12</h3>
+                        <h3 class="font-black text-slate-900 text-sm sm:text-base">누적 컬렉션 문서 수 TOP 12</h3>
                         <span class="text-[11px] font-bold text-slate-400">실제 Firestore COUNT 기준</span>
                     </div>
                     <div class="relative h-80">
@@ -286,6 +392,7 @@
                     <select id="col-kind-filter" onchange="Monitor.renderCollectionTable()"
                             class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 outline-none">
                         <option value="all">전체 유형</option>
+                        <option value="today">오늘 활동 있음만</option>
                         <option value="data">성적 · 결과 데이터</option>
                         <option value="room">실시간 멀티 방 (Rooms)</option>
                         <option value="meta">단원 · 설정 (Units/Meta)</option>
@@ -303,7 +410,8 @@
                             <th class="py-3 px-3">앱 / 게임</th>
                             <th class="py-3 px-3">유형</th>
                             <th class="py-3 px-3">컬렉션 경로</th>
-                            <th class="py-3 px-3 text-right">문서 수</th>
+                            <th class="py-3 px-3 text-right">오늘</th>
+                            <th class="py-3 px-3 text-right">누적 문서</th>
                             <th class="py-3 px-3 text-right">추정 용량</th>
                             <th class="py-3 px-3 text-center">상태</th>
                             <th class="py-3 px-3 text-right">콘솔</th>
@@ -314,16 +422,16 @@
             </div>
         </section>
 
-        <!-- TAB 4: 일일 읽기/쓰기 점검표 (Firebase 콘솔 Usage 연동 가이드 & 수동 기록) -->
+        <!-- TAB 4: 일일 읽기/쓰기 점검표 -->
         <section id="panel-quota" class="hidden space-y-4">
             <div class="glass-card rounded-2xl p-5 border-l-4 border-blue-600">
                 <h3 class="font-black text-slate-900 text-sm sm:text-base flex items-center gap-2 mb-1.5">
                     <i class="fas fa-info-circle text-blue-600"></i>
-                    <span>일일 누적 읽기/쓰기 횟수(50,000 / 20,000) 확인 방법</span>
+                    <span>일일 누적 읽기/쓰기 횟수(50,000 / 20,000) 확인 및 그래프 연동</span>
                 </h3>
                 <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    Google Cloud 보안 정책상 프로젝트의 정확한 <strong>일일 누적 읽기·쓰기·삭제 횟수</strong>는 관리자 계정(<code>waurimal@gmail.com</code>)으로 로그인한 Firebase 콘솔에서만 열람할 수 있습니다.
-                    이 대시보드에서는 <strong>① 실시간 429 할당량 초과 여부</strong>와 <strong>② 전체 컬렉션 실제 문서 수·추정 용량·응답 속도</strong>를 자동 측정하며, 아래 표에서 각 프로젝트의 <strong>사용량(Usage)</strong> 콘솔을 원클릭으로 열어 확인한 수치를 기록하면 Spark 한도 대비 사용률을 한눈에 관리할 수 있습니다.
+                    Google Cloud 보안 정책상 프로젝트의 정확한 <strong>일일 누적 읽기·쓰기·삭제 횟수</strong>는 관리자 계정(<code>waurimal@gmail.com</code>)으로 로그인한 Firebase 콘솔에서 확인합니다.
+                    아래 표에 콘솔 수치를 입력하면 상단 <strong>「Spark 한도 대비(%)」</strong> 그래프에 즉시 실측값이 반영됩니다.
                 </p>
             </div>
 
@@ -348,6 +456,7 @@
                             <tr class="bg-slate-100 text-slate-600 font-extrabold border-b border-slate-200">
                                 <th class="py-3 px-3">프로젝트</th>
                                 <th class="py-3 px-3">담당 앱</th>
+                                <th class="py-3 px-3 text-center">오늘 활동</th>
                                 <th class="py-3 px-3 text-center">실시간 상태</th>
                                 <th class="py-3 px-3">오늘 읽기 (한도 50,000)</th>
                                 <th class="py-3 px-3">오늘 쓰기 (한도 20,000)</th>
@@ -377,12 +486,13 @@
 
         // ============================================================
         // 1. 와우리말 전체 13개 Firebase 프로젝트 & 컬렉션 매핑 레지스트리
+        //    (tsField / tsType: 당일 00:00 KST 기준 실시간 활동량 집계용)
         // ============================================================
         const AVG_DOC_KB = {
-            data: 0.75,   // 성적·결과 1건 평균 추정 크기 (KB)
-            room: 2.4,    // 실시간 멀티플레이 방 문서 평균 추정 크기 (KB)
-            meta: 3.5,    // 단원·설정 문서 평균 추정 크기 (KB)
-            legacy: 0.75  // 이관 완료 레거시 문서
+            data: 0.75,
+            room: 2.4,
+            meta: 3.5,
+            legacy: 0.75
         };
 
         const PROJECTS_REGISTRY = [
@@ -393,26 +503,26 @@
                 color: '#2563eb',
                 apps: ['단어 타자', '6학년 총괄평가', 'MBTI', 'Big5', '무비 페스티벌', 'Sparkle DIE', '단어 체인', '무궁화', '도블', '체스', '골든벨', '개구리', 'Crossy Road', '스도쿠', '방탈출'],
                 collections: [
-                    { app: '단어 타자 연습', name: '점수 기록', kind: 'data', parent: 'games/wordtyping', colId: 'scores' },
-                    { app: '6학년 영어 총괄평가', name: '시험 결과 (2026-6G)', kind: 'data', parent: 'artifacts/g6_exam/rooms/2026-6G', colId: 'results' },
-                    { app: 'MBTI 성격유형 검사', name: '검사 결과 (default)', kind: 'data', parent: 'artifacts/mbti/rooms/default', colId: 'results' },
-                    { app: 'Big 5 성격 검사', name: '검사 결과 (default)', kind: 'data', parent: 'artifacts/big5/rooms/default', colId: 'results' },
-                    { app: '쇼 무비 페스티벌', name: '별점 투표', kind: 'data', parent: 'artifacts/movie_festival', colId: 'votes' },
+                    { app: '단어 타자 연습', name: '점수 기록', kind: 'data', parent: 'games/wordtyping', colId: 'scores', tsField: 'timestamp', tsType: 'ts' },
+                    { app: '6학년 영어 총괄평가', name: '시험 결과 (2026-6G)', kind: 'data', parent: 'artifacts/g6_exam/rooms/2026-6G', colId: 'results', tsField: 'createdAtMs', tsType: 'ms' },
+                    { app: 'MBTI 성격유형 검사', name: '검사 결과 (default)', kind: 'data', parent: 'artifacts/mbti/rooms/default', colId: 'results', tsField: 'createdAtMs', tsType: 'ms' },
+                    { app: 'Big 5 성격 검사', name: '검사 결과 (default)', kind: 'data', parent: 'artifacts/big5/rooms/default', colId: 'results', tsField: 'createdAtMs', tsType: 'ms' },
+                    { app: '쇼 무비 페스티벌', name: '별점 투표', kind: 'data', parent: 'artifacts/movie_festival', colId: 'votes', tsField: 'createdAt', tsType: 'ts' },
                     { app: '쇼 무비 페스티벌', name: '출품 영상', kind: 'meta', parent: 'artifacts/movie_festival', colId: 'movies' },
-                    { app: 'Sparkle DIE', name: '랭킹', kind: 'data', parent: 'artifacts/sparkle_die/public/data', colId: 'rankings' },
-                    { app: 'Sparkle DIE', name: '멀티플레이 방', kind: 'room', parent: 'artifacts/sparkle_die/public/data', colId: 'rooms' },
-                    { app: '단어 체인', name: '명예의 전당', kind: 'data', parent: '', colId: 'hallOfFame' },
-                    { app: '단어 체인', name: '멀티플레이 방', kind: 'room', parent: '', colId: 'rooms' },
-                    { app: '무궁화 꽃이 피었습니다', name: '점수 기록', kind: 'data', parent: '', colId: 'mugunghwa_scores' },
-                    { app: '무궁화 꽃이 피었습니다', name: '멀티플레이 방', kind: 'room', parent: '', colId: 'mugunghwa_rooms' },
-                    { app: '영어 도블 대결', name: '명예의 전당', kind: 'data', parent: '', colId: 'dobble_hall_of_fame' },
-                    { app: '영어 도블 대결', name: '멀티플레이 방', kind: 'room', parent: '', colId: 'dobble_rooms' },
-                    { app: '영어 체스 대결', name: '명예의 전당', kind: 'data', parent: '', colId: 'chess_hall_of_fame' },
-                    { app: '영어 체스 대결', name: '멀티플레이 방', kind: 'room', parent: '', colId: 'chess_rooms' },
-                    { app: '도전 골든벨', name: '실시간 방', kind: 'room', parent: 'games/goldenbell', colId: 'rooms' },
-                    { app: '개구리 게임', name: '리더보드', kind: 'data', parent: 'artifacts/crossy-frog-english/public/data', colId: 'leaderboard' },
-                    { app: 'Crossy Road', name: '리더보드', kind: 'data', parent: 'artifacts/word-hopper-app/public/data', colId: 'leaderboard' },
-                    { app: '스도쿠 게임', name: '리더보드', kind: 'data', parent: 'artifacts/sudoku/public/data', colId: 'leaderboard' },
+                    { app: 'Sparkle DIE', name: '랭킹', kind: 'data', parent: 'artifacts/sparkle_die/public/data', colId: 'rankings', tsField: 'timestamp', tsType: 'ms' },
+                    { app: 'Sparkle DIE', name: '멀티플레이 방', kind: 'room', parent: 'artifacts/sparkle_die/public/data', colId: 'rooms', tsField: 'createdAt', tsType: 'ms' },
+                    { app: '단어 체인', name: '명예의 전당', kind: 'data', parent: '', colId: 'hallOfFame', tsField: 'date', tsType: 'ms' },
+                    { app: '단어 체인', name: '멀티플레이 방', kind: 'room', parent: '', colId: 'rooms', tsField: 'createdAt', tsType: 'ms' },
+                    { app: '무궁화 꽃이 피었습니다', name: '점수 기록', kind: 'data', parent: '', colId: 'mugunghwa_scores', tsField: 'timestamp', tsType: 'ms' },
+                    { app: '무궁화 꽃이 피었습니다', name: '멀티플레이 방', kind: 'room', parent: '', colId: 'mugunghwa_rooms', tsField: 'createdAt', tsType: 'ts' },
+                    { app: '영어 도블 대결', name: '명예의 전당', kind: 'data', parent: '', colId: 'dobble_hall_of_fame', tsField: 'createdAt', tsType: 'ms' },
+                    { app: '영어 도블 대결', name: '멀티플레이 방', kind: 'room', parent: '', colId: 'dobble_rooms', tsField: 'updatedAt', tsType: 'ms' },
+                    { app: '영어 체스 대결', name: '명예의 전당', kind: 'data', parent: '', colId: 'chess_hall_of_fame', tsField: 'createdAt', tsType: 'ms' },
+                    { app: '영어 체스 대결', name: '멀티플레이 방', kind: 'room', parent: '', colId: 'chess_rooms', tsField: 'updatedAt', tsType: 'ms' },
+                    { app: '도전 골든벨', name: '실시간 방', kind: 'room', parent: 'games/goldenbell', colId: 'rooms', tsField: 'createdAt', tsType: 'ms' },
+                    { app: '개구리 게임', name: '리더보드', kind: 'data', parent: 'artifacts/crossy-frog-english/public/data', colId: 'leaderboard', tsField: 'timestamp', tsType: 'ts' },
+                    { app: 'Crossy Road', name: '리더보드', kind: 'data', parent: 'artifacts/word-hopper-app/public/data', colId: 'leaderboard', tsField: 'timestamp', tsType: 'ts' },
+                    { app: '스도쿠 게임', name: '리더보드', kind: 'data', parent: 'artifacts/sudoku/public/data', colId: 'leaderboard', tsField: 'timestamp', tsType: 'ms' },
                     { app: '지렁이 게임 (이전 레거시)', name: '이관 전 구 성적', kind: 'legacy', parent: 'artifacts/eng-word-snake-v2/public/data', colId: 'eng_snake_scores' }
                 ]
             },
@@ -423,9 +533,9 @@
                 color: '#db2777',
                 apps: ['영어 읽기', '영어 말하기'],
                 collections: [
-                    { app: '영어 읽기', name: '읽기 성적 기록', kind: 'data', parent: '', colId: 'scores' },
+                    { app: '영어 읽기', name: '읽기 성적 기록', kind: 'data', parent: '', colId: 'scores', tsField: 'timestamp', tsType: 'ts' },
                     { app: '영어 읽기', name: '단원 지문', kind: 'meta', parent: '', colId: 'units' },
-                    { app: '영어 말하기', name: '말하기 성적 기록', kind: 'data', parent: '', colId: 'speaking_scores' },
+                    { app: '영어 말하기', name: '말하기 성적 기록', kind: 'data', parent: '', colId: 'speaking_scores', tsField: 'timestamp', tsType: 'ts' },
                     { app: '영어 말하기', name: '말하기 단원', kind: 'meta', parent: '', colId: 'speaking_units' }
                 ]
             },
@@ -436,12 +546,12 @@
                 color: '#10b981',
                 apps: ['영어 문장', '지렁이 게임', '점프맨 게임', '스펠링 갤럭시', '카드 뒤집기'],
                 collections: [
-                    { app: '지렁이 게임', name: '성적 기록', kind: 'data', parent: 'artifacts/eng-word-snake-v2/public/data', colId: 'eng_snake_scores' },
+                    { app: '지렁이 게임', name: '성적 기록', kind: 'data', parent: 'artifacts/eng-word-snake-v2/public/data', colId: 'eng_snake_scores', tsField: 'timestamp', tsType: 'ms' },
                     { app: '지렁이 게임', name: '단원 단어집', kind: 'meta', parent: 'artifacts/eng-word-snake-v2/public/data', colId: 'eng_snake_units' },
-                    { app: '영어 문장', name: '타자 랭킹', kind: 'data', parent: '', colId: 'rankings' },
-                    { app: '점프맨 게임', name: '점수 기록', kind: 'data', parent: 'games/jumpman', colId: 'scores' },
-                    { app: '스펠링 갤럭시', name: '점수 기록', kind: 'data', parent: 'games/spelling_galaga', colId: 'scores' },
-                    { app: '카드 뒤집기', name: '점수 (이의초등학교)', kind: 'data', parent: 'schools/%EC%9D%B4%EC%9D%98%EC%B4%88%EB%93%B1%ED%95%99%EA%B5%90', colId: 'scores' }
+                    { app: '영어 문장', name: '타자 랭킹', kind: 'data', parent: '', colId: 'rankings', tsField: 'timestamp', tsType: 'ms' },
+                    { app: '점프맨 게임', name: '점수 기록', kind: 'data', parent: 'games/jumpman', colId: 'scores', tsField: 'timestamp', tsType: 'ms' },
+                    { app: '스펠링 갤럭시', name: '점수 기록', kind: 'data', parent: 'games/spelling_galaga', colId: 'scores', tsField: 'timestamp', tsType: 'ms' },
+                    { app: '카드 뒤집기', name: '점수 (이의초등학교)', kind: 'data', parent: 'schools/%EC%9D%B4%EC%9D%98%EC%B4%88%EB%93%B1%ED%95%99%EA%B5%90', colId: 'scores', tsField: 'updatedAt', tsType: 'ms' }
                 ]
             },
             {
@@ -451,8 +561,8 @@
                 color: '#f59e0b',
                 apps: ['영어 윷놀이'],
                 collections: [
-                    { app: '영어 윷놀이', name: '실시간 멀티 방', kind: 'room', parent: '', colId: 'yutnori_rooms' },
-                    { app: '영어 윷놀이', name: '명예의 전당 점수', kind: 'data', parent: 'games/yutnori', colId: 'scores' }
+                    { app: '영어 윷놀이', name: '실시간 멀티 방', kind: 'room', parent: '', colId: 'yutnori_rooms', tsField: 'updatedAt', tsType: 'ms' },
+                    { app: '영어 윷놀이', name: '명예의 전당 점수', kind: 'data', parent: 'games/yutnori', colId: 'scores', tsField: 'updatedAt', tsType: 'ms' }
                 ]
             },
             {
@@ -462,8 +572,8 @@
                 color: '#8b5cf6',
                 apps: ['행맨 게임'],
                 collections: [
-                    { app: '행맨 게임', name: '게임 결과', kind: 'data', parent: '', colId: 'hangman_results' },
-                    { app: '행맨 게임', name: '실시간 방', kind: 'room', parent: '', colId: 'hangman_rooms' }
+                    { app: '행맨 게임', name: '게임 결과', kind: 'data', parent: '', colId: 'hangman_results', tsField: 'timestamp', tsType: 'ms' },
+                    { app: '행맨 게임', name: '실시간 방', kind: 'room', parent: '', colId: 'hangman_rooms', tsField: 'timestamp', tsType: 'ms' }
                 ]
             },
             {
@@ -473,8 +583,8 @@
                 color: '#0ea5e9',
                 apps: ['Skribble 게임'],
                 collections: [
-                    { app: 'Skribble 게임', name: '그림 방 목록', kind: 'room', parent: 'artifacts/catch-mind-game/public/data', colId: 'rooms' },
-                    { app: 'Skribble 게임', name: '점수 기록', kind: 'data', parent: 'artifacts/catch-mind-game/public/data', colId: 'scores' }
+                    { app: 'Skribble 게임', name: '그림 방 목록', kind: 'room', parent: 'artifacts/catch-mind-game/public/data', colId: 'rooms', tsField: 'createdAt', tsType: 'ms' },
+                    { app: 'Skribble 게임', name: '점수 기록', kind: 'data', parent: 'artifacts/catch-mind-game/public/data', colId: 'scores', tsField: 'timestamp', tsType: 'ms' }
                 ]
             },
             {
@@ -484,9 +594,9 @@
                 color: '#e11d48',
                 apps: ['영어 마피아 게임', '부루마불'],
                 collections: [
-                    { app: '영어 마피아 게임', name: '실시간 방', kind: 'room', parent: '', colId: 'mafia_rooms' },
-                    { app: '부루마불', name: '실시간 방', kind: 'room', parent: '', colId: 'rooms' },
-                    { app: '부루마불', name: '명예의 전당', kind: 'data', parent: 'artifacts/bluemarble-default/public/data', colId: 'scores' }
+                    { app: '영어 마피아 게임', name: '실시간 방', kind: 'room', parent: '', colId: 'mafia_rooms', tsField: 'updatedAt', tsType: 'ms' },
+                    { app: '부루마불', name: '실시간 방', kind: 'room', parent: '', colId: 'rooms', tsField: 'lastActionTime', tsType: 'ms' },
+                    { app: '부루마불', name: '명예의 전당', kind: 'data', parent: 'artifacts/bluemarble-default/public/data', colId: 'scores', tsField: 'createdAt', tsType: 'ms' }
                 ]
             },
             {
@@ -496,7 +606,7 @@
                 color: '#0891b2',
                 apps: ['Swarm 게임'],
                 collections: [
-                    { app: 'Swarm 게임', name: '점수 기록', kind: 'data', parent: 'artifacts/counting-words-default/public/data', colId: 'scores' },
+                    { app: 'Swarm 게임', name: '점수 기록', kind: 'data', parent: 'artifacts/counting-words-default/public/data', colId: 'scores', tsField: 'createdAt', tsType: 'ms' },
                     { app: 'Swarm 게임', name: '단원 세트', kind: 'meta', parent: 'artifacts/counting-words-default/public/data', colId: 'units' }
                 ]
             },
@@ -507,7 +617,7 @@
                 color: '#f97316',
                 apps: ['단어 연금술사'],
                 collections: [
-                    { app: '단어 연금술사', name: '멀티플레이 방', kind: 'room', parent: 'artifacts/word-alchemist-local/public/data', colId: 'word_alchemist_rooms' }
+                    { app: '단어 연금술사', name: '멀티플레이 방', kind: 'room', parent: 'artifacts/word-alchemist-local/public/data', colId: 'word_alchemist_rooms', tsField: 'endTime', tsType: 'ms' }
                 ]
             },
             {
@@ -518,7 +628,7 @@
                 apps: ['학교 빙고 게임'],
                 collections: [
                     { app: '학교 빙고 게임', name: '빙고 방', kind: 'room', parent: '', colId: 'bingo_rooms' },
-                    { app: '학교 빙고 게임', name: '빙고 점수', kind: 'data', parent: '', colId: 'bingo_scores' }
+                    { app: '학교 빙고 게임', name: '빙고 점수', kind: 'data', parent: '', colId: 'bingo_scores', tsField: 'timestamp', tsType: 'ms' }
                 ]
             },
             {
@@ -529,7 +639,7 @@
                 apps: ['길 찾기 게임'],
                 collections: [
                     { app: '길 찾기 게임', name: '실시간 방', kind: 'room', parent: 'artifacts/find-the-place-multi/public/data', colId: 'rooms' },
-                    { app: '길 찾기 게임', name: '명예의 전당', kind: 'data', parent: 'artifacts/find-the-place-multi/public/data', colId: 'hallOfFame' }
+                    { app: '길 찾기 게임', name: '명예의 전당', kind: 'data', parent: 'artifacts/find-the-place-multi/public/data', colId: 'hallOfFame', tsField: 'ts', tsType: 'ms' }
                 ]
             },
             {
@@ -556,8 +666,8 @@
             }
         ];
 
-        const CACHE_KEY = 'waurimal_db_monitor_cache_v1';
-        const CACHE_TTL_MS = 5 * 60 * 1000; // 5분 캐시로 쿼터 보호
+        const CACHE_KEY = 'waurimal_db_monitor_cache_v2';
+        const CACHE_TTL_MS = 5 * 60 * 1000;
         const MANUAL_QUOTA_KEY = 'waurimal_db_manual_quota_v1';
 
         const KIND_META = {
@@ -567,15 +677,38 @@
             legacy: { label: '구 레거시', badge: 'bg-rose-50 text-rose-700 border-rose-200' }
         };
 
+        // 한국 시간(KST) 기준 오늘 00:00:00 계산
+        function getKstTodayBounds() {
+            const now = new Date();
+            const kstOffsetMs = 9 * 60 * 60 * 1000;
+            const kstNow = new Date(now.getTime() + kstOffsetMs);
+            const y = kstNow.getUTCFullYear();
+            const m = kstNow.getUTCMonth();
+            const d = kstNow.getUTCDate();
+            const startMs = Date.UTC(y, m, d, 0, 0, 0) - kstOffsetMs;
+            const startIso = new Date(startMs).toISOString();
+            const dateStr = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            const labelStr = `${y}년 ${m + 1}월 ${d}일 (KST 00:00 ~ 현재)`;
+            return { startMs, startIso, dateStr, labelStr };
+        }
+
         // ============================================================
         // 2. 메인 모니터링 컨트롤러
         // ============================================================
         const Monitor = {
-            results: {},       // projectId -> { status, httpCode, latencyMs, totalDocs, dataDocs, roomDocs, metaDocs, legacyDocs, estKb, readCost, collections: [...] }
+            results: {},
             lastScanAt: null,
             currentTab: 'overview',
+            todayChartMode: 'activity',
             isScanning: false,
-            charts: { projects: null, topCols: null, latency: null },
+            charts: {
+                todayProjects: null,
+                todayApps: null,
+                todayQuota: null,
+                projects: null,
+                topCols: null,
+                latency: null
+            },
             manualQuotas: {},
 
             init() {
@@ -588,7 +721,10 @@
                     }
                 }
 
-                // 프로젝트 필터 옵션 채우기
+                const todayInfo = getKstTodayBounds();
+                const dateLabel = document.getElementById('today-date-label');
+                if (dateLabel) dateLabel.textContent = todayInfo.labelStr;
+
                 const projSel = document.getElementById('col-project-filter');
                 if (projSel) {
                     PROJECTS_REGISTRY.forEach(p => {
@@ -601,9 +737,8 @@
 
                 this.loadManualQuotas();
 
-                // 5분 이내 캐시가 있으면 즉시 복원하여 불필요한 읽기 절약
                 const cached = this.loadCache();
-                if (cached && cached.results && (Date.now() - cached.savedAt) < CACHE_TTL_MS) {
+                if (cached && cached.results && cached.dateStr === todayInfo.dateStr && (Date.now() - cached.savedAt) < CACHE_TTL_MS) {
                     this.results = cached.results;
                     this.lastScanAt = cached.savedAt;
                     this.renderAll();
@@ -621,8 +756,10 @@
 
             saveCache() {
                 try {
+                    const todayInfo = getKstTodayBounds();
                     localStorage.setItem(CACHE_KEY, JSON.stringify({
                         savedAt: this.lastScanAt,
+                        dateStr: todayInfo.dateStr,
                         results: this.results
                     }));
                 } catch (e) {}
@@ -631,7 +768,7 @@
             loadManualQuotas() {
                 try {
                     const raw = JSON.parse(localStorage.getItem(MANUAL_QUOTA_KEY) || '{}');
-                    const today = new Date().toISOString().slice(0, 10);
+                    const today = getKstTodayBounds().dateStr;
                     if (raw.date === today && raw.items) {
                         this.manualQuotas = raw.items;
                     } else {
@@ -648,21 +785,22 @@
                 this.manualQuotas[projectId][field] = num;
                 try {
                     localStorage.setItem(MANUAL_QUOTA_KEY, JSON.stringify({
-                        date: new Date().toISOString().slice(0, 10),
+                        date: getKstTodayBounds().dateStr,
                         items: this.manualQuotas
                     }));
                 } catch (e) {}
                 this.renderQuotaTable();
+                if (this.todayChartMode === 'quota') this.renderTodayQuotaChart();
             },
 
             resetManualQuotas() {
                 this.manualQuotas = {};
                 localStorage.removeItem(MANUAL_QUOTA_KEY);
                 this.renderQuotaTable();
+                if (this.todayChartMode === 'quota') this.renderTodayQuotaChart();
                 this.toast('오늘 일일 읽기/쓰기 메모가 초기화되었습니다.');
             },
 
-            // 회로 차단기 상태 확인 (다른 와우리말 게임과 같은 sessionStorage 키 공유)
             isCircuitBroken(projectId) {
                 try {
                     const raw = sessionStorage.getItem('waurimal_circuit_broken_' + projectId);
@@ -675,21 +813,20 @@
                 try {
                     sessionStorage.removeItem('waurimal_circuit_broken_' + projectId);
                     this.renderProjects();
+                    this.renderAlertBanner();
                     this.toast(`${projectId} 브라우저 회로 차단기가 해제되었습니다.`);
                 } catch (e) {}
             },
 
-            // Firestore REST COUNT(*) 집계 쿼리 (1,000건당 읽기 1회만 소모!)
-            async queryCollectionCount(projectId, col) {
+            // 단일 Firestore COUNT(*) 집계 호출 헬퍼
+            async runCountAggregation(projectId, parent, structuredQuery) {
                 const base = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents`;
-                const url = col.parent
-                    ? `${base}/${col.parent}:runAggregationQuery`
+                const url = parent
+                    ? `${base}/${parent}:runAggregationQuery`
                     : `${base}:runAggregationQuery`;
                 const body = {
                     structuredAggregationQuery: {
-                        structuredQuery: {
-                            from: [{ collectionId: col.colId }]
-                        },
+                        structuredQuery,
                         aggregations: [{ alias: 'cnt', count: {} }]
                     }
                 };
@@ -705,7 +842,6 @@
                     });
                     clearTimeout(timeoutId);
                     const latencyMs = Math.round(performance.now() - t0);
-
                     if (!resp.ok) {
                         let errMsg = `HTTP ${resp.status}`;
                         try {
@@ -713,53 +849,73 @@
                             const statusStr = (errJson[0]?.error?.status) || errJson.error?.status || '';
                             if (statusStr) errMsg = `${resp.status} ${statusStr}`;
                         } catch (e) {}
-                        return {
-                            ...col,
-                            ok: false,
-                            httpCode: resp.status,
-                            isQuotaExceeded: resp.status === 429,
-                            count: null,
-                            readCost: 0,
-                            latencyMs,
-                            error: errMsg
-                        };
+                        return { ok: false, httpCode: resp.status, isQuotaExceeded: resp.status === 429, count: null, readCost: 0, latencyMs, error: errMsg };
                     }
-
                     const data = await resp.json();
                     const rawVal = data?.[0]?.result?.aggregateFields?.cnt?.integerValue;
                     const count = rawVal !== undefined ? parseInt(rawVal, 10) : 0;
                     const readCost = Math.max(1, Math.ceil(count / 1000));
-                    return {
-                        ...col,
-                        ok: true,
-                        httpCode: 200,
-                        isQuotaExceeded: false,
-                        count,
-                        readCost,
-                        latencyMs,
-                        error: null
-                    };
+                    return { ok: true, httpCode: 200, isQuotaExceeded: false, count, readCost, latencyMs, error: null };
                 } catch (e) {
                     clearTimeout(timeoutId);
                     return {
-                        ...col,
                         ok: false,
                         httpCode: 0,
                         isQuotaExceeded: false,
                         count: null,
                         readCost: 0,
                         latencyMs: Math.round(performance.now() - t0),
-                        error: e.name === 'AbortError' ? '시간 초과(Timeout)' : '네트워크 오류'
+                        error: e.name === 'AbortError' ? '시간 초과' : '네트워크 오류'
                     };
                 }
             },
 
-            async scanProject(proj) {
+            // 컬렉션 전체 건수 + 오늘(당일) 건수 병렬 집계
+            async queryCollectionStats(projectId, col, todayBounds) {
+                const totalPromise = this.runCountAggregation(projectId, col.parent, {
+                    from: [{ collectionId: col.colId }]
+                });
+
+                let todayPromise = Promise.resolve({ ok: true, count: 0, readCost: 0, supported: false });
+                if (col.tsField && col.tsType) {
+                    const val = col.tsType === 'ts'
+                        ? { timestampValue: todayBounds.startIso }
+                        : { integerValue: String(todayBounds.startMs) };
+                    todayPromise = this.runCountAggregation(projectId, col.parent, {
+                        from: [{ collectionId: col.colId }],
+                        where: {
+                            fieldFilter: {
+                                field: { fieldPath: col.tsField },
+                                op: 'GREATER_THAN_OR_EQUAL',
+                                value: val
+                            }
+                        }
+                    }).then(r => ({ ...r, supported: true }));
+                }
+
+                const [totalRes, todayRes] = await Promise.all([totalPromise, todayPromise]);
+
+                return {
+                    ...col,
+                    ok: totalRes.ok,
+                    httpCode: totalRes.httpCode,
+                    isQuotaExceeded: totalRes.isQuotaExceeded || todayRes.isQuotaExceeded,
+                    count: totalRes.count,
+                    todayCount: todayRes.ok ? (todayRes.count || 0) : 0,
+                    todaySupported: Boolean(col.tsField),
+                    readCost: (totalRes.readCost || 0) + (todayRes.readCost || 0),
+                    latencyMs: totalRes.latencyMs,
+                    error: totalRes.error
+                };
+            },
+
+            async scanProject(proj, todayBounds) {
                 const colResults = await Promise.all(
-                    proj.collections.map(col => this.queryCollectionCount(proj.id, col))
+                    proj.collections.map(col => this.queryCollectionStats(proj.id, col, todayBounds))
                 );
 
                 let totalDocs = 0, dataDocs = 0, roomDocs = 0, metaDocs = 0, legacyDocs = 0;
+                let todayTotal = 0, todayData = 0, todayRooms = 0;
                 let estKb = 0, readCost = 0, latencySum = 0, latencyCount = 0;
                 let anyQuota = false, okCount = 0, firstErr = null, firstCode = 200;
 
@@ -773,6 +929,10 @@
                         else if (r.kind === 'room') roomDocs += r.count;
                         else if (r.kind === 'meta') metaDocs += r.count;
                         else if (r.kind === 'legacy') legacyDocs += r.count;
+
+                        todayTotal += r.todayCount;
+                        if (r.kind === 'room') todayRooms += r.todayCount;
+                        else todayData += r.todayCount;
                     } else {
                         if (r.isQuotaExceeded) anyQuota = true;
                         if (!firstErr) {
@@ -802,6 +962,9 @@
                     roomDocs,
                     metaDocs,
                     legacyDocs,
+                    todayTotal,
+                    todayData,
+                    todayRooms,
                     estKb,
                     readCost,
                     collections: colResults,
@@ -812,6 +975,10 @@
             async scanAll(forceNotify = false) {
                 if (this.isScanning) return;
                 this.isScanning = true;
+
+                const todayBounds = getKstTodayBounds();
+                const dateLabel = document.getElementById('today-date-label');
+                if (dateLabel) dateLabel.textContent = todayBounds.labelStr;
 
                 const btn = document.getElementById('btn-scan-all');
                 const icon = document.getElementById('scan-icon');
@@ -826,9 +993,8 @@
                 let done = 0;
                 const total = PROJECTS_REGISTRY.length;
 
-                // 모든 프로젝트 병렬 실행 (프로젝트당 독립 엔드포인트이므로 초고속 완료)
                 await Promise.all(PROJECTS_REGISTRY.map(async (proj) => {
-                    const res = await this.scanProject(proj);
+                    const res = await this.scanProject(proj, todayBounds);
                     this.results[proj.id] = res;
                     done++;
                     if (progBar) progBar.style.width = `${Math.round((done / total) * 100)}%`;
@@ -850,7 +1016,7 @@
                 this.isScanning = false;
 
                 if (forceNotify) {
-                    this.toast('전체 13개 Firebase 프로젝트 최신 스캔을 완료했습니다!');
+                    this.toast('전체 13개 Firebase 프로젝트 당일 및 누적 스캔을 완료했습니다!');
                 }
             },
 
@@ -858,12 +1024,22 @@
                 const proj = PROJECTS_REGISTRY.find(p => p.id === projectId);
                 if (!proj) return;
                 this.toast(`${projectId} 재스캔 중...`);
-                const res = await this.scanProject(proj);
+                const res = await this.scanProject(proj, getKstTodayBounds());
                 this.results[proj.id] = res;
                 this.lastScanAt = Date.now();
                 this.saveCache();
                 this.renderAll();
-                this.toast(`${projectId} 업데이트 완료 (${res.totalDocs.toLocaleString()}건)`);
+                this.toast(`${projectId} 업데이트 완료 (오늘 +${res.todayTotal}건 / 누적 ${res.totalDocs.toLocaleString()}건)`);
+            },
+
+            setTodayChartMode(mode) {
+                this.todayChartMode = mode;
+                document.getElementById('today-mode-activity').classList.toggle('active', mode === 'activity');
+                document.getElementById('today-mode-quota').classList.toggle('active', mode === 'quota');
+                document.getElementById('today-charts-activity').classList.toggle('hidden', mode !== 'activity');
+                document.getElementById('today-charts-quota').classList.toggle('hidden', mode !== 'quota');
+                if (mode === 'activity') this.renderTodayActivityCharts();
+                else this.renderTodayQuotaChart();
             },
 
             setTab(tab) {
@@ -883,6 +1059,7 @@
                 this.renderLastScanBadge();
                 this.renderAlertBanner();
                 this.renderKPIs();
+                this.renderTodaySection();
                 this.renderInsights();
                 this.renderProjects();
                 if (this.currentTab === 'charts') this.renderCharts();
@@ -923,7 +1100,8 @@
 
             renderKPIs() {
                 let okCnt = 0, quotaCnt = 0, errCnt = 0;
-                let totalDocs = 0, dataDocs = 0, roomDocs = 0, legacyDocs = 0, estKb = 0, readCost = 0;
+                let totalDocs = 0, dataDocs = 0, roomDocs = 0, estKb = 0, readCost = 0;
+                let todayTotal = 0, todayData = 0, todayRooms = 0, activeProjToday = 0;
 
                 for (const p of PROJECTS_REGISTRY) {
                     const r = this.results[p.id];
@@ -934,10 +1112,16 @@
                     totalDocs += r.totalDocs;
                     dataDocs += r.dataDocs;
                     roomDocs += r.roomDocs;
-                    legacyDocs += r.legacyDocs;
                     estKb += r.estKb;
                     readCost += r.readCost;
+                    todayTotal += (r.todayTotal || 0);
+                    todayData += (r.todayData || 0);
+                    todayRooms += (r.todayRooms || 0);
+                    if ((r.todayTotal || 0) > 0) activeProjToday++;
                 }
+
+                document.getElementById('kpi-today-docs').textContent = `${todayTotal.toLocaleString()}건`;
+                document.getElementById('kpi-today-sub').textContent = `기록 ${todayData.toLocaleString()} · 방 ${todayRooms.toLocaleString()} (${activeProjToday}개 DB 활성)`;
 
                 document.getElementById('kpi-projects').textContent = `${PROJECTS_REGISTRY.length}개`;
                 const subProj = document.getElementById('kpi-projects-sub');
@@ -960,13 +1144,261 @@
                 const pctStorage = ((mb / (13 * 1024)) * 100).toFixed(2);
                 document.getElementById('kpi-storage-sub').textContent = `Spark 총 13 GiB 중 약 ${pctStorage}% 사용`;
 
-                const cleanupTotal = roomDocs + legacyDocs;
-                document.getElementById('kpi-cleanup').textContent = `${cleanupTotal.toLocaleString()}건`;
-                document.getElementById('kpi-cleanup-sub').textContent = `종료 방 ${roomDocs.toLocaleString()} + 레거시 ${legacyDocs.toLocaleString()}`;
-
                 document.getElementById('kpi-read-cost').textContent = `${readCost.toLocaleString()} reads`;
                 const readPct = ((readCost / (PROJECTS_REGISTRY.length * 50000)) * 100).toFixed(3);
                 document.getElementById('kpi-read-cost-sub').textContent = `일 총 650,000 한도 중 ${readPct}% 소모`;
+            },
+
+            // ============================================================
+            // 3. 오늘(당일) 사용량 그래프 렌더링
+            // ============================================================
+            renderTodaySection() {
+                if (this.todayChartMode === 'activity') {
+                    this.renderTodayActivityCharts();
+                } else {
+                    this.renderTodayQuotaChart();
+                }
+
+                // 하단 당일 요약 스트립
+                const projList = PROJECTS_REGISTRY
+                    .map(p => ({ p, r: this.results[p.id] }))
+                    .filter(x => x.r)
+                    .sort((a, b) => (b.r.todayTotal || 0) - (a.r.todayTotal || 0));
+
+                const appTotals = this.getTodayAppTotals();
+                const totalToday = projList.reduce((s, x) => s + (x.r.todayTotal || 0), 0);
+                const topProj = projList[0];
+                const topApp = appTotals[0];
+                const activeAppsCount = appTotals.length;
+
+                const strip = document.getElementById('today-summary-strip');
+                if (!strip) return;
+                strip.innerHTML = `
+                    <div class="px-3.5 py-2.5 rounded-xl bg-blue-50/80 border border-blue-200/70 text-xs text-blue-950">
+                        <span class="font-extrabold text-blue-700 block mb-0.5"><i class="fas fa-trophy mr-1"></i>오늘 최다 사용 DB</span>
+                        ${topProj && topProj.r.todayTotal > 0
+                            ? `<strong>${topProj.p.id}</strong> (${topProj.r.todayTotal.toLocaleString()}건 · 전체의 ${Math.round((topProj.r.todayTotal / Math.max(totalToday, 1)) * 100)}%)`
+                            : '오늘 신규 활동 없음'}
+                    </div>
+                    <div class="px-3.5 py-2.5 rounded-xl bg-indigo-50/80 border border-indigo-200/70 text-xs text-indigo-950">
+                        <span class="font-extrabold text-indigo-700 block mb-0.5"><i class="fas fa-star mr-1"></i>오늘 가장 활발한 앱</span>
+                        ${topApp
+                            ? `<strong>${this.esc(topApp.app)}</strong> (${topApp.count.toLocaleString()}건 · 오늘 총 ${activeAppsCount}개 앱 활동)`
+                            : '오늘 활동한 앱 없음'}
+                    </div>
+                    <div class="px-3.5 py-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/70 text-xs text-emerald-950">
+                        <span class="font-extrabold text-emerald-700 block mb-0.5"><i class="fas fa-check-circle mr-1"></i>당일 할당량 안전도</span>
+                        ${projList.some(x => x.r.status === 'quota')
+                            ? '<strong class="text-rose-700">429 할당량 초과 프로젝트 감지!</strong> 즉시 확인 필요'
+                            : '전 프로젝트 429 초과 없음 · 정상 응답 중'}
+                    </div>
+                `;
+            },
+
+            getTodayAppTotals() {
+                const map = new Map();
+                for (const p of PROJECTS_REGISTRY) {
+                    const r = this.results[p.id];
+                    if (!r) continue;
+                    for (const c of r.collections) {
+                        if (c.ok && c.todayCount > 0) {
+                            const key = `${c.app}|${p.id}`;
+                            const prev = map.get(key) || { app: c.app, projectId: p.id, color: p.color, count: 0, data: 0, rooms: 0 };
+                            prev.count += c.todayCount;
+                            if (c.kind === 'room') prev.rooms += c.todayCount;
+                            else prev.data += c.todayCount;
+                            map.set(key, prev);
+                        }
+                    }
+                }
+                return Array.from(map.values()).sort((a, b) => b.count - a.count);
+            },
+
+            renderTodayActivityCharts() {
+                if (typeof Chart === 'undefined') return;
+
+                const projSorted = PROJECTS_REGISTRY
+                    .map(p => ({ p, r: this.results[p.id] || { todayTotal: 0, todayData: 0, todayRooms: 0 } }))
+                    .sort((a, b) => (b.r.todayTotal || 0) - (a.r.todayTotal || 0));
+
+                const activeProjs = projSorted.filter(x => x.r.todayTotal > 0);
+                const projEmpty = document.getElementById('today-proj-empty');
+                const projBadge = document.getElementById('today-proj-active-badge');
+                if (projBadge) projBadge.textContent = `${activeProjs.length} / ${PROJECTS_REGISTRY.length}개 프로젝트 활성`;
+
+                const ctxProj = document.getElementById('chart-today-projects');
+                if (ctxProj) {
+                    if (this.charts.todayProjects) this.charts.todayProjects.destroy();
+                    if (activeProjs.length === 0) {
+                        if (projEmpty) projEmpty.classList.remove('hidden');
+                        this.charts.todayProjects = null;
+                    } else {
+                        if (projEmpty) projEmpty.classList.add('hidden');
+                        // 활성 프로젝트 우선 + 나머지 상위 표시 (보기 좋게 최소 6개 또는 활성 전체)
+                        const displayList = activeProjs.length >= 6 ? activeProjs : projSorted.slice(0, Math.max(activeProjs.length + 2, 6));
+                        this.charts.todayProjects = new Chart(ctxProj, {
+                            type: 'bar',
+                            data: {
+                                labels: displayList.map(x => x.p.id),
+                                datasets: [
+                                    {
+                                        label: '오늘 신규 성적·결과·투표',
+                                        data: displayList.map(x => x.r.todayData || 0),
+                                        backgroundColor: '#2563eb',
+                                        borderRadius: 6
+                                    },
+                                    {
+                                        label: '오늘 활성 실시간 방',
+                                        data: displayList.map(x => x.r.todayRooms || 0),
+                                        backgroundColor: '#f59e0b',
+                                        borderRadius: 6
+                                    }
+                                ]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    x: { stacked: true, grid: { display: false } },
+                                    y: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#e2e8f0' } }
+                                },
+                                plugins: {
+                                    legend: { position: 'bottom' },
+                                    tooltip: {
+                                        callbacks: {
+                                            afterBody: (items) => {
+                                                const idx = items[0]?.dataIndex;
+                                                const item = displayList[idx];
+                                                if (!item) return '';
+                                                return `합계: ${item.r.todayTotal}건 (${item.p.label})`;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }
+
+                // 앱별 당일 TOP 10 차트
+                const appTotals = this.getTodayAppTotals();
+                const topApps = appTotals.slice(0, 10);
+                const appsEmpty = document.getElementById('today-apps-empty');
+                const appBadge = document.getElementById('today-app-top-badge');
+                if (appBadge) appBadge.textContent = appTotals.length ? `총 ${appTotals.length}개 앱 사용됨` : '오늘 기록 없음';
+
+                const ctxApps = document.getElementById('chart-today-apps');
+                if (ctxApps) {
+                    if (this.charts.todayApps) this.charts.todayApps.destroy();
+                    if (topApps.length === 0) {
+                        if (appsEmpty) appsEmpty.classList.remove('hidden');
+                        this.charts.todayApps = null;
+                    } else {
+                        if (appsEmpty) appsEmpty.classList.add('hidden');
+                        this.charts.todayApps = new Chart(ctxApps, {
+                            type: 'bar',
+                            data: {
+                                labels: topApps.map(x => x.app),
+                                datasets: [{
+                                    label: '오늘 활동 건수',
+                                    data: topApps.map(x => x.count),
+                                    backgroundColor: topApps.map(x => x.color),
+                                    borderRadius: 6
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                indexAxis: 'y',
+                                scales: {
+                                    x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#e2e8f0' } },
+                                    y: { grid: { display: false } }
+                                },
+                                plugins: {
+                                    legend: { display: false },
+                                    tooltip: {
+                                        callbacks: {
+                                            label: (ctx) => {
+                                                const item = topApps[ctx.dataIndex];
+                                                return ` ${item.count}건 (DB: ${item.projectId})`;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }
+            },
+
+            renderTodayQuotaChart() {
+                if (typeof Chart === 'undefined') return;
+                const ctx = document.getElementById('chart-today-quota');
+                if (!ctx) return;
+
+                const rows = PROJECTS_REGISTRY.map(p => {
+                    const r = this.results[p.id] || { todayData: 0, todayRooms: 0 };
+                    const mq = this.manualQuotas[p.id];
+                    const hasManualReads = mq && mq.reads > 0;
+                    const hasManualWrites = mq && mq.writes > 0;
+
+                    const estReads = (r.todayData || 0) * 25 + (r.todayRooms || 0) * 180;
+                    const estWrites = (r.todayData || 0) * 2 + (r.todayRooms || 0) * 45;
+
+                    const reads = hasManualReads ? mq.reads : estReads;
+                    const writes = hasManualWrites ? mq.writes : estWrites;
+                    return {
+                        id: p.id,
+                        readPct: Number(Math.min(100, (reads / 50000) * 100).toFixed(2)),
+                        writePct: Number(Math.min(100, (writes / 20000) * 100).toFixed(2)),
+                        reads,
+                        writes,
+                        isManual: hasManualReads || hasManualWrites
+                    };
+                }).sort((a, b) => Math.max(b.readPct, b.writePct) - Math.max(a.readPct, a.writePct));
+
+                if (this.charts.todayQuota) this.charts.todayQuota.destroy();
+                this.charts.todayQuota = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: rows.map(x => x.isManual ? `${x.id} ★` : x.id),
+                        datasets: [
+                            {
+                                label: '일일 읽기 사용률 (% / 50,000)',
+                                data: rows.map(x => x.readPct),
+                                backgroundColor: '#2563eb',
+                                borderRadius: 4
+                            },
+                            {
+                                label: '일일 쓰기 사용률 (% / 20,000)',
+                                data: rows.map(x => x.writePct),
+                                backgroundColor: '#10b981',
+                                borderRadius: 4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { beginAtZero: true, suggestedMax: 20, ticks: { callback: v => v + '%' }, grid: { color: '#e2e8f0' } },
+                            x: { grid: { display: false } }
+                        },
+                        plugins: {
+                            legend: { position: 'bottom' },
+                            tooltip: {
+                                callbacks: {
+                                    label: (c) => {
+                                        const item = rows[c.dataIndex];
+                                        const tag = item.isManual ? '콘솔 실측' : '당일 활동 추정';
+                                        if (c.datasetIndex === 0) return ` 읽기: ${item.reads.toLocaleString()}회 (${item.readPct}%, ${tag})`;
+                                        return ` 쓰기: ${item.writes.toLocaleString()}회 (${item.writePct}%, ${tag})`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
             },
 
             renderInsights() {
@@ -980,7 +1412,6 @@
 
                 if (sortedByDocs.length === 0) return;
 
-                // 1. 최다 누적 프로젝트
                 const top = sortedByDocs[0];
                 cards.push(`
                     <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80">
@@ -994,7 +1425,6 @@
                     </div>
                 `);
 
-                // 2. 레거시/정리 후보
                 const engRes = this.results['eng-activity'];
                 const legacyCnt = engRes ? engRes.legacyDocs : 0;
                 const highRoomProjs = sortedByDocs.filter(x => x.r.roomDocs >= 200);
@@ -1010,7 +1440,6 @@
                     </div>
                 `);
 
-                // 3. 샤딩 분산 효과
                 const totalDailyFreeReads = PROJECTS_REGISTRY.length * 50000;
                 const totalDailyFreeWrites = PROJECTS_REGISTRY.length * 20000;
                 cards.push(`
@@ -1029,18 +1458,22 @@
 
             renderProjects() {
                 const grid = document.getElementById('panel-overview');
-                const sortMode = document.getElementById('project-sort')?.value || 'docs_desc';
+                const sortMode = document.getElementById('project-sort')?.value || 'today_desc';
                 const filterMode = document.getElementById('project-status-filter')?.value || 'all';
 
                 let items = PROJECTS_REGISTRY.map(p => ({ p, r: this.results[p.id] || null }));
 
-                if (filterMode === 'issue') {
+                if (filterMode === 'today') {
+                    items = items.filter(x => x.r && (x.r.todayTotal || 0) > 0);
+                } else if (filterMode === 'issue') {
                     items = items.filter(x => !x.r || x.r.status !== 'ok' || this.isCircuitBroken(x.p.id));
                 } else if (filterMode === 'heavy') {
                     items = items.filter(x => x.r && x.r.totalDocs >= 1000);
                 }
 
-                if (sortMode === 'docs_desc') {
+                if (sortMode === 'today_desc') {
+                    items.sort((a, b) => ((b.r?.todayTotal ?? -1) - (a.r?.todayTotal ?? -1)) || ((b.r?.totalDocs ?? -1) - (a.r?.totalDocs ?? -1)));
+                } else if (sortMode === 'docs_desc') {
                     items.sort((a, b) => (b.r?.totalDocs ?? -1) - (a.r?.totalDocs ?? -1));
                 } else if (sortMode === 'apps_desc') {
                     items.sort((a, b) => b.p.apps.length - a.p.apps.length);
@@ -1061,6 +1494,7 @@
                     if (r) {
                         if (r.status === 'ok') {
                             statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>정상 · ${r.latencyMs}ms</span>`;
+                            if (r.todayTotal > 0) borderAccent = 'border-blue-300/80';
                         } else if (r.status === 'quota') {
                             statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-700 border border-rose-300"><i class="fas fa-fire"></i> 429 할당량 초과</span>`;
                             borderAccent = 'border-rose-400 ring-2 ring-rose-100';
@@ -1071,6 +1505,7 @@
                     }
 
                     const totalDocs = r ? r.totalDocs : 0;
+                    const todayTotal = r ? (r.todayTotal || 0) : 0;
                     const estMb = r ? (r.estKb / 1024) : 0;
                     const loadLevel = totalDocs >= 10000
                         ? { label: '집중 관리', cls: 'bg-rose-50 text-rose-700 border-rose-200', bar: 'bg-rose-500' }
@@ -1078,13 +1513,15 @@
                         ? { label: '활발 사용', cls: 'bg-amber-50 text-amber-800 border-amber-200', bar: 'bg-amber-500' }
                         : { label: '여유', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', bar: 'bg-emerald-500' };
 
-                    // 저장 용량 바 (1 GiB = 1024 MB 대비, 시각적 최소 2%)
                     const storagePct = Math.min(100, Math.max(totalDocs > 0 ? 2 : 0, (estMb / 1024) * 100));
 
                     const colRowsHtml = (r ? r.collections : p.collections).map(c => {
                         const km = KIND_META[c.kind] || KIND_META.data;
+                        const todayChip = (r && c.ok && c.todayCount > 0)
+                            ? `<span class="px-1.5 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-black mr-1">+${c.todayCount}</span>`
+                            : '';
                         const cntHtml = r
-                            ? (c.ok ? `<span class="font-black text-slate-900">${c.count.toLocaleString()}</span>` : `<span class="font-bold text-rose-600 text-[11px]">${this.esc(c.error)}</span>`)
+                            ? (c.ok ? `${todayChip}<span class="font-black text-slate-900">${c.count.toLocaleString()}</span>` : `<span class="font-bold text-rose-600 text-[11px]">${this.esc(c.error)}</span>`)
                             : `<span class="text-slate-300">...</span>`;
                         return `
                             <div class="flex items-center justify-between gap-2 py-1.5 px-2 rounded-lg hover:bg-slate-50 text-xs">
@@ -1093,7 +1530,7 @@
                                     <span class="font-bold text-slate-700 truncate" title="${this.esc(c.app)} · ${this.esc(c.parent ? c.parent + '/' + c.colId : c.colId)}">${this.esc(c.app)}</span>
                                     <span class="text-[11px] text-slate-400 truncate hidden sm:inline">· ${this.esc(c.name)}</span>
                                 </div>
-                                <div class="shrink-0">${cntHtml}</div>
+                                <div class="shrink-0 flex items-center">${cntHtml}</div>
                             </div>
                         `;
                     }).join('');
@@ -1104,13 +1541,12 @@
                     return `
                         <article class="project-card glass-card rounded-2xl p-4 sm:p-5 border ${borderAccent} flex flex-col justify-between gap-3">
                             <div>
-                                <!-- 헤더 -->
                                 <div class="flex items-start justify-between gap-2 mb-2">
                                     <div class="min-w-0">
                                         <div class="flex items-center gap-1.5 flex-wrap">
                                             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color}"></span>
                                             <h3 class="font-black text-slate-900 text-sm sm:text-base font-mono truncate">${p.id}</h3>
-                                            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold border ${loadLevel.cls}">${loadLevel.label}</span>
+                                            ${todayTotal > 0 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-blue-600 text-white">오늘 +${todayTotal}</span>` : `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold border ${loadLevel.cls}">${loadLevel.label}</span>`}
                                         </div>
                                         <div class="text-xs font-bold text-slate-500 mt-0.5">${this.esc(p.label)} · ${p.apps.length}개 앱</div>
                                     </div>
@@ -1124,8 +1560,11 @@
                                     </div>
                                 ` : ''}
 
-                                <!-- 핵심 수치 3칸 -->
                                 <div class="grid grid-cols-3 gap-2 my-3">
+                                    <div class="p-2.5 rounded-xl ${todayTotal > 0 ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-slate-200/70'} border text-center">
+                                        <div class="text-[10px] font-bold ${todayTotal > 0 ? 'text-blue-600' : 'text-slate-400'}">오늘 활동</div>
+                                        <div class="text-sm sm:text-base font-black ${todayTotal > 0 ? 'text-blue-700' : 'text-slate-400'} mt-0.5">${r ? (todayTotal > 0 ? '+' + todayTotal.toLocaleString() : '0') : '-'}</div>
+                                    </div>
                                     <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-center">
                                         <div class="text-[10px] font-bold text-slate-400">누적 문서</div>
                                         <div class="text-sm sm:text-base font-black text-slate-900 mt-0.5">${r ? totalDocs.toLocaleString() : '-'}</div>
@@ -1134,13 +1573,8 @@
                                         <div class="text-[10px] font-bold text-slate-400">추정 용량</div>
                                         <div class="text-sm sm:text-base font-black text-emerald-700 mt-0.5">${r ? (estMb >= 1 ? estMb.toFixed(1) + 'MB' : Math.round(r.estKb) + 'KB') : '-'}</div>
                                     </div>
-                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 text-center">
-                                        <div class="text-[10px] font-bold text-slate-400">임시 방</div>
-                                        <div class="text-sm sm:text-base font-black text-amber-700 mt-0.5">${r ? r.roomDocs.toLocaleString() : '-'}</div>
-                                    </div>
                                 </div>
 
-                                <!-- 저장 용량 게이지 (Spark 1 GiB 기준) -->
                                 <div class="mb-3">
                                     <div class="flex items-center justify-between text-[10px] font-bold text-slate-400 mb-1">
                                         <span>Spark 1 GiB 저장 추정치</span>
@@ -1151,18 +1585,15 @@
                                     </div>
                                 </div>
 
-                                <!-- 연결 앱 태그 -->
                                 <div class="flex flex-wrap gap-1 mb-3">
                                     ${p.apps.map(a => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">${this.esc(a)}</span>`).join('')}
                                 </div>
 
-                                <!-- 컬렉션 세부 목록 -->
                                 <div class="border-t border-slate-100 pt-2 max-h-44 overflow-y-auto space-y-0.5">
                                     ${colRowsHtml}
                                 </div>
                             </div>
 
-                            <!-- 하단 액션 -->
                             <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                                 <button onclick="Monitor.rescanSingle('${p.id}')"
                                         class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold transition cursor-pointer">
@@ -1191,7 +1622,6 @@
                     .map(p => ({ p, r: this.results[p.id] || { totalDocs: 0, dataDocs: 0, roomDocs: 0, metaDocs: 0, legacyDocs: 0, latencyMs: 0 } }))
                     .sort((a, b) => b.r.totalDocs - a.r.totalDocs);
 
-                // 1. 프로젝트별 누적 문서 스택 차트
                 const ctx1 = document.getElementById('chart-projects');
                 if (ctx1) {
                     if (this.charts.projects) this.charts.projects.destroy();
@@ -1200,24 +1630,9 @@
                         data: {
                             labels: projSorted.map(x => x.p.id),
                             datasets: [
-                                {
-                                    label: '성적·결과',
-                                    data: projSorted.map(x => x.r.dataDocs + x.r.metaDocs),
-                                    backgroundColor: '#3b82f6',
-                                    borderRadius: 4
-                                },
-                                {
-                                    label: '실시간 방',
-                                    data: projSorted.map(x => x.r.roomDocs),
-                                    backgroundColor: '#f59e0b',
-                                    borderRadius: 4
-                                },
-                                {
-                                    label: '구 레거시',
-                                    data: projSorted.map(x => x.r.legacyDocs),
-                                    backgroundColor: '#f43f5e',
-                                    borderRadius: 4
-                                }
+                                { label: '성적·결과', data: projSorted.map(x => x.r.dataDocs + x.r.metaDocs), backgroundColor: '#3b82f6', borderRadius: 4 },
+                                { label: '실시간 방', data: projSorted.map(x => x.r.roomDocs), backgroundColor: '#f59e0b', borderRadius: 4 },
+                                { label: '구 레거시', data: projSorted.map(x => x.r.legacyDocs), backgroundColor: '#f43f5e', borderRadius: 4 }
                             ]
                         },
                         options: {
@@ -1233,7 +1648,6 @@
                     });
                 }
 
-                // 2. 컬렉션 TOP 12 차트
                 const allCols = [];
                 for (const p of PROJECTS_REGISTRY) {
                     const r = this.results[p.id];
@@ -1254,27 +1668,18 @@
                         type: 'bar',
                         data: {
                             labels: top12.map(x => x.label),
-                            datasets: [{
-                                label: '문서 수',
-                                data: top12.map(x => x.count),
-                                backgroundColor: top12.map(x => x.color),
-                                borderRadius: 6
-                            }]
+                            datasets: [{ label: '문서 수', data: top12.map(x => x.count), backgroundColor: top12.map(x => x.color), borderRadius: 6 }]
                         },
                         options: {
                             responsive: true,
                             maintainAspectRatio: false,
                             indexAxis: 'y',
-                            scales: {
-                                x: { grid: { color: '#f1f5f9' } },
-                                y: { grid: { display: false } }
-                            },
+                            scales: { x: { grid: { color: '#f1f5f9' } }, y: { grid: { display: false } } },
                             plugins: { legend: { display: false } }
                         }
                     });
                 }
 
-                // 3. 응답 속도 차트
                 const ctx3 = document.getElementById('chart-latency');
                 if (ctx3) {
                     if (this.charts.latency) this.charts.latency.destroy();
@@ -1293,10 +1698,7 @@
                         options: {
                             responsive: true,
                             maintainAspectRatio: false,
-                            scales: {
-                                y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
-                                x: { grid: { display: false } }
-                            },
+                            scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } },
                             plugins: { legend: { display: false } }
                         }
                     });
@@ -1312,9 +1714,13 @@
                 for (const p of PROJECTS_REGISTRY) {
                     if (projFilter !== 'all' && p.id !== projFilter) continue;
                     const r = this.results[p.id];
-                    const cols = r ? r.collections : p.collections.map(c => ({ ...c, ok: null, count: 0 }));
+                    const cols = r ? r.collections : p.collections.map(c => ({ ...c, ok: null, count: 0, todayCount: 0 }));
                     for (const c of cols) {
-                        if (kindFilter !== 'all' && c.kind !== kindFilter) continue;
+                        if (kindFilter === 'today') {
+                            if (!c.todayCount || c.todayCount <= 0) continue;
+                        } else if (kindFilter !== 'all' && c.kind !== kindFilter) {
+                            continue;
+                        }
                         const pathStr = c.parent ? `${c.parent}/${c.colId}` : c.colId;
                         if (q && !(p.id.toLowerCase().includes(q) || c.app.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || pathStr.toLowerCase().includes(q))) {
                             continue;
@@ -1323,12 +1729,14 @@
                     }
                 }
 
-                rows.sort((a, b) => (b.c.count ?? -1) - (a.c.count ?? -1));
-                document.getElementById('col-table-summary').textContent = `총 ${rows.length}개 컬렉션 · 합계 ${rows.reduce((s, x) => s + (x.c.count || 0), 0).toLocaleString()}건`;
+                rows.sort((a, b) => ((b.c.todayCount || 0) - (a.c.todayCount || 0)) || ((b.c.count ?? -1) - (a.c.count ?? -1)));
+                const sumToday = rows.reduce((s, x) => s + (x.c.todayCount || 0), 0);
+                const sumAll = rows.reduce((s, x) => s + (x.c.count || 0), 0);
+                document.getElementById('col-table-summary').textContent = `총 ${rows.length}개 컬렉션 · 오늘 +${sumToday.toLocaleString()}건 · 누적 ${sumAll.toLocaleString()}건`;
 
                 const tbody = document.getElementById('collections-tbody');
                 if (rows.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 font-bold">조건에 맞는 컬렉션이 없습니다.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400 font-bold">조건에 맞는 컬렉션이 없습니다.</td></tr>`;
                     return;
                 }
 
@@ -1341,6 +1749,9 @@
                         : c.ok === false
                         ? `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[11px] font-extrabold">${this.esc(c.error)}</span>`
                         : `<span class="text-slate-400 text-[11px]">대기</span>`;
+                    const todayHtml = c.ok
+                        ? (c.todayCount > 0 ? `<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white font-black text-xs">+${c.todayCount.toLocaleString()}</span>` : (c.todaySupported ? `<span class="text-slate-400">0</span>` : `<span class="text-slate-300">-</span>`))
+                        : '-';
                     return `
                         <tr class="hover:bg-slate-50 transition">
                             <td class="py-2.5 px-3 font-mono font-bold text-slate-800 whitespace-nowrap">
@@ -1349,6 +1760,7 @@
                             <td class="py-2.5 px-3 font-bold text-slate-800">${this.esc(c.app)} <span class="text-slate-400 font-normal">(${this.esc(c.name)})</span></td>
                             <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold ${km.badge}">${km.label}</span></td>
                             <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500 max-w-xs truncate" title="${this.esc(pathStr)}">${this.esc(pathStr)}</td>
+                            <td class="py-2.5 px-3 text-right">${todayHtml}</td>
                             <td class="py-2.5 px-3 text-right font-black text-slate-900">${c.ok ? c.count.toLocaleString() : '-'}</td>
                             <td class="py-2.5 px-3 text-right text-slate-600 font-semibold">${c.ok ? sizeStr : '-'}</td>
                             <td class="py-2.5 px-3 text-center">${statusHtml}</td>
@@ -1375,6 +1787,7 @@
                         : r.status === 'ok' ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">정상</span>`
                         : r.status === 'quota' ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-extrabold">429 초과</span>`
                         : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">오류</span>`;
+                    const todayVal = r ? (r.todayTotal || 0) : 0;
 
                     return `
                         <tr class="hover:bg-slate-50 transition">
@@ -1382,6 +1795,9 @@
                                 <span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${p.color}"></span>${p.id}
                             </td>
                             <td class="py-3 px-3 text-xs text-slate-600 font-semibold">${this.esc(p.label)}</td>
+                            <td class="py-3 px-3 text-center">
+                                ${todayVal > 0 ? `<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-black">+${todayVal}</span>` : `<span class="text-slate-400 text-xs">0</span>`}
+                            </td>
                             <td class="py-3 px-3 text-center">${statusBadge}</td>
                             <td class="py-3 px-3">
                                 <div class="flex items-center gap-2">
@@ -1428,7 +1844,7 @@
             },
 
             exportCSV() {
-                const headers = ['프로젝트ID', '역할', '연결앱수', '상태', '응답속도(ms)', '앱이름', '컬렉션명', '유형', '경로', '문서수', '추정용량(KB)', '측정시각'];
+                const headers = ['프로젝트ID', '역할', '연결앱수', '상태', '응답속도(ms)', '앱이름', '컬렉션명', '유형', '경로', '오늘활동', '누적문서수', '추정용량(KB)', '측정시각'];
                 const rows = [headers];
                 const ts = this.lastScanAt ? new Date(this.lastScanAt).toLocaleString('ko-KR') : '';
 
@@ -1448,6 +1864,7 @@
                             c.name,
                             (KIND_META[c.kind] && KIND_META[c.kind].label) || c.kind,
                             pathStr,
+                            c.ok ? (c.todayCount || 0) : '',
                             c.ok ? c.count : '',
                             kb,
                             ts
@@ -1465,10 +1882,10 @@
                 const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = `와우리말_DB모니터링_${new Date().toISOString().slice(0, 10)}.csv`;
+                a.download = `와우리말_DB모니터링_${getKstTodayBounds().dateStr}.csv`;
                 a.click();
                 URL.revokeObjectURL(a.href);
-                this.toast('DB 모니터링 리포트 CSV가 다운로드되었습니다.');
+                this.toast('당일 및 누적 DB 모니터링 리포트 CSV가 다운로드되었습니다.');
             },
 
             toastTimer: null,
